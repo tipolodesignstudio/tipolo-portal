@@ -1,150 +1,223 @@
+/* Clients: companies and the people at them. Click a row to open its side panel; the
+   last column's Edit opens the edit pop-up. The open record is kept in the address, so
+   /clients?company=<id> links straight to it. */
+
 import * as React from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Navigate, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Segmented, Select, Textarea } from "@/components/ui/fields";
+import { Checkbox, Field, Select } from "@/components/ui/fields";
+import { Dialog } from "@/components/ui/dialog";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
+import { cn } from "@/lib/utils";
 import { relTime } from "@/lib/format";
+import { categoriesQuery } from "@/lib/data/clients";
 import {
-  categoriesQuery, clientsQuery, useAddNote, type Client, type ClientFilters,
-} from "@/lib/data/clients";
-import { ClientDialog } from "./ClientDialog";
+  CLIENT_STATUSES, STATUS_TONE, companiesQuery, createCompany, createPerson, peopleQuery, type Company, type Person,
+} from "@/lib/data/crm";
+import { CompanyPanel, EditDialog, PersonPanel, UnsavedPrompt, type Guard, type Open } from "./panel";
 
-/* The newest note, editable in place. Saving it adds a dated entry to the client's
-   history rather than overwriting the old one. */
-function NoteCell({ client }: { client: Client }) {
-  const [editing, setEditing] = React.useState(false);
-  const [text, setText] = React.useState(client.latest_note ?? "");
-  const add = useAddNote();
-  const start = () => { setText(client.latest_note ?? ""); setEditing(true); };
+export type ClientsSearch = { tab?: "people"; company?: string; person?: string };
+export const validateClientsSearch = (s: Record<string, unknown>): ClientsSearch => ({
+  ...(s.tab === "people" ? { tab: "people" as const } : {}),
+  ...(typeof s.company === "string" ? { company: s.company } : {}),
+  ...(typeof s.person === "string" ? { person: s.person } : {}),
+});
 
-  const changed = text.trim() !== "" && text.trim() !== (client.latest_note ?? "").trim();
-  const save = async () => {
-    try {
-      await add.mutateAsync({ clientId: client.id, body: text });
-      setEditing(false);
-      toast.success("Note added to the history");
-    } catch (e) { toast.error((e as Error).message); }
+const cut = "block truncate";
+const ago = (d: string | null) => (d ? <span className="text-ink-soft">{relTime(d)}</span> : <span className="text-ink-faint">—</span>);
+function editCol<T>(onEdit: (r: T) => void): ColumnDef<T, unknown> {
+  return {
+    id: "edit", header: "", enableSorting: false, meta: { className: "w-16 text-right" },
+    cell: ({ row }) => <button type="button" onClick={() => onEdit(row.original)} className="rounded-md px-2 py-1 text-[12.5px] text-ink-soft hover:bg-bg-alt hover:text-ink">Edit</button>,
   };
-
-  if (!editing) {
-    return (
-      <button type="button" onClick={start} data-stop
-              className="block w-full rounded-md px-2 py-1 -mx-2 -my-1 text-left hover:bg-bg-alt">
-        {client.latest_note
-          ? <span className="line-clamp-2 text-ink-soft">{client.latest_note}</span>
-          : <span className="text-ink-faint">Add a note…</span>}
-        {client.latest_note_at && <span className="mt-0.5 block text-[11.5px] text-ink-faint">{relTime(client.latest_note_at)}</span>}
-      </button>
-    );
-  }
-  return (
-    <div data-stop className="space-y-1.5">
-      <Textarea autoFocus rows={2} value={text} onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") setEditing(false);
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && changed) save();
-                }} />
-      <div className="flex items-center gap-2">
-        <Button size="sm" onClick={save} disabled={!changed || add.isPending}>{add.isPending ? "Saving…" : "Save note"}</Button>
-        <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
-        <span className="ml-auto text-[11px] text-ink-faint">⌘↵ to save</span>
-      </div>
-    </div>
-  );
 }
-
-const columns: ColumnDef<Client, unknown>[] = [
-  {
-    id: "name", header: "Client", accessorFn: (c) => c.name,
-    meta: { className: "w-[30%]" },
-    cell: ({ row: { original: c } }) => (
-      <div>
-        <div className="flex items-center gap-2 font-medium text-ink">
-          {c.name}{c.status === "archived" && <Badge>archived</Badge>}
-        </div>
-        <div className="mt-0.5 text-[12.5px] text-ink-faint">
-          {c.is_individual ? "Individual" : c.primary_contact?.name ?? "No contact"}
-          {c.primary_contact?.email && <> · {c.primary_contact.email}</>}
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "category", header: "Category", accessorFn: (c) => c.category?.name ?? "",
-    meta: { className: "w-40" },
-    cell: ({ row: { original: c } }) => c.category ? <Badge tone="accent">{c.category.name}</Badge> : <span className="text-ink-faint">—</span>,
-  },
-  {
-    id: "projects", header: "Projects", accessorFn: (c) => c.project_count,
-    meta: { align: "right", className: "w-24" },
-    cell: ({ getValue }) => <span className={getValue() ? "text-ink" : "text-ink-faint"}>{getValue() as number}</span>,
-  },
-  {
-    id: "note", header: "Latest note", accessorFn: (c) => c.latest_note_at ?? "", sortDescFirst: true,
-    cell: ({ row: { original: c } }) => <NoteCell client={c} />,
-  },
-];
 
 export function ClientsList() {
   const navigate = useNavigate();
-  const [filters, setFilters] = React.useState<ClientFilters>({ search: "", status: "active", categoryId: "" });
-  const [search, setSearch] = React.useState("");
-  const [creating, setCreating] = React.useState(false);
-
-  React.useEffect(() => {
-    const t = setTimeout(() => setFilters((f) => ({ ...f, search })), 220);
-    return () => clearTimeout(t);
-  }, [search]);
-
-  const { data: clients = [], isLoading, error } = useQuery({ ...clientsQuery(filters), placeholderData: (p) => p });
+  const search = useSearch({ from: "/clients" });
+  const tab = search.tab === "people" ? "people" : "companies";
+  const { data: companies = [], isLoading: lc, error: ec } = useQuery(companiesQuery);
+  const { data: people = [], isLoading: lp, error: ep } = useQuery(peopleQuery);
   const { data: categories = [] } = useQuery(categoriesQuery);
-  const filtered = !!(filters.search || filters.categoryId);
+
+  const [q, setQ] = React.useState("");
+  const [status, setStatus] = React.useState("");
+  const [category, setCategory] = React.useState("");
+  const [archived, setArchived] = React.useState(false);
+  const [editing, setEditing] = React.useState<{ kind: "company" | "person"; record: Company | Person } | null>(null);
+  const [adding, setAdding] = React.useState(false);
+
+  /* the open record, with a guard against leaving unsaved changes */
+  const open: Open = search.company ? { kind: "company", id: search.company } : search.person ? { kind: "person", id: search.person } : null;
+  const guard = React.useRef<Guard>({ dirty: false, save: async () => true });
+  const [pending, setPending] = React.useState<{ next: Open } | null>(null);
+  const apply = (next: Open) => {
+    guard.current = { dirty: false, save: async () => true };
+    navigate({ to: "/clients", search: { ...(tab === "people" ? { tab: "people" as const } : {}),
+      ...(next?.kind === "company" ? { company: next.id } : next?.kind === "person" ? { person: next.id } : {}) }, replace: !!open && !!next });
+  };
+  const go = (next: Open) => (guard.current.dirty ? setPending({ next }) : apply(next));
+  const setTab = (t: "companies" | "people") => navigate({ to: "/clients", search: { ...(t === "people" ? { tab: "people" as const } : {}), ...(search.company ? { company: search.company } : {}), ...(search.person ? { person: search.person } : {}) } });
+
+  const term = q.trim().toLowerCase();
+  const has = (...v: (string | null | undefined)[]) => !term || v.some((x) => (x ?? "").toLowerCase().includes(term));
+  const shownCompanies = companies.filter((c) => (archived || c.status !== "archived") && (!status || c.client_status === status)
+    && (!category || c.category_id === category) && has(c.name, c.email, c.city, c.website));
+  const archivedIds = new Set(companies.filter((c) => c.status === "archived").map((c) => c.id));
+  const shownPeople = people.filter((p) => (archived || !archivedIds.has(p.client_id)) && has(p.name, p.email, p.title, p.client?.name));
+
+  const companyCols: ColumnDef<Company, unknown>[] = [
+    { id: "name", header: "Company", accessorFn: (c) => c.name, meta: { className: "max-w-0 w-[30%]" },
+      cell: ({ row: { original: c } }) => <span className={cn(cut, "font-medium")}>{c.name}{c.status === "archived" && <Badge className="ml-2">archived</Badge>}</span> },
+    { id: "status", header: "Status", accessorFn: (c) => CLIENT_STATUSES.indexOf(c.client_status as never), meta: { className: "w-28" },
+      cell: ({ row: { original: c } }) => <Badge tone={STATUS_TONE[c.client_status]}>{c.client_status}</Badge> },
+    { id: "category", header: "Category", accessorFn: (c) => c.category?.name ?? "", meta: { className: "w-36" },
+      cell: ({ getValue }) => <span className={cn(cut, "max-w-[9rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
+    { id: "city", header: "City", accessorFn: (c) => c.city ?? "", meta: { className: "w-32" },
+      cell: ({ getValue }) => <span className={cn(cut, "max-w-[8rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
+    { id: "people", header: "People", accessorFn: (c) => c.people?.[0]?.count ?? 0, meta: { align: "right", className: "w-20" } },
+    { id: "projects", header: "Projects", accessorFn: (c) => c.projects?.[0]?.count ?? 0, meta: { align: "right", className: "w-20" } },
+    { id: "last", header: "Last contacted", accessorFn: (c) => c.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32" },
+      cell: ({ row: { original: c } }) => ago(c.last_contacted) },
+    editCol<Company>((c) => setEditing({ kind: "company", record: c })),
+  ];
+  const personCols: ColumnDef<Person, unknown>[] = [
+    { id: "name", header: "Name", accessorFn: (p) => p.name, meta: { className: "max-w-0 w-[22%]" },
+      cell: ({ row: { original: p } }) => <span className={cn(cut, "font-medium")}>{p.name}</span> },
+    { id: "title", header: "Job title", accessorFn: (p) => p.title ?? "", meta: { className: "max-w-0 w-[16%]" },
+      cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
+    { id: "company", header: "Company", accessorFn: (p) => p.client?.name ?? "", meta: { className: "max-w-0 w-[20%]" },
+      cell: ({ getValue }) => <span className={cut}>{getValue() as string}</span> },
+    { id: "email", header: "Email", accessorFn: (p) => p.email ?? "", meta: { className: "max-w-0 w-[22%]" },
+      cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
+    { id: "phone", header: "Phone", accessorFn: (p) => p.phone ?? "", meta: { className: "w-32" },
+      cell: ({ getValue }) => <span className={cn(cut, "max-w-[8rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
+    { id: "last", header: "Last contacted", accessorFn: (p) => p.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32" },
+      cell: ({ row: { original: p } }) => ago(p.last_contacted) },
+    editCol<Person>((p) => setEditing({ kind: "person", record: p })),
+  ];
+
+  const error = (ec ?? ep) as Error | null;
+  const loading = tab === "companies" ? lc : lp;
+  const openCompany = open?.kind === "company" ? companies.find((c) => c.id === open.id) : undefined;
+  const openPerson = open?.kind === "person" ? people.find((p) => p.id === open.id) : undefined;
+  const filtered = !!(term || status || category);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl">Clients</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            {isLoading ? "Loading…" : `${clients.length} ${filters.status === "all" ? "" : filters.status + " "}client${clients.length === 1 ? "" : "s"}`}
-          </p>
+          <p className="mt-1 text-sm text-ink-soft">{loading ? "Loading…" : tab === "companies" ? `${shownCompanies.length} compan${shownCompanies.length === 1 ? "y" : "ies"}` : `${shownPeople.length} ${shownPeople.length === 1 ? "person" : "people"}`}</p>
         </div>
-        <Button onClick={() => setCreating(true)}><Plus />New client</Button>
+        <Button onClick={() => setAdding(true)}><Plus />{tab === "companies" ? "New company" : "New person"}</Button>
+      </div>
+
+      <div className="flex flex-wrap gap-1 border-b border-border">
+        {([["companies", "Companies"], ["people", "People"]] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setTab(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
+        ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-faint" />
-          <Input className="pl-9" placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="pl-9" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <Select className="w-48" value={filters.categoryId} onChange={(e) => setFilters((f) => ({ ...f, categoryId: e.target.value }))}>
-          <option value="">All categories</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </Select>
-        <Segmented value={filters.status} onChange={(status) => setFilters((f) => ({ ...f, status }))}
-          options={[{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }, { value: "all", label: "All" }]} />
+        {tab === "companies" && <>
+          <Select className="w-40" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">All statuses</option>{CLIENT_STATUSES.map((s) => <option key={s}>{s}</option>)}
+          </Select>
+          <Select className="w-44" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </>}
+        <Checkbox label="Show archived" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
       </div>
 
-      {error ? (
-        <EmptyState title="Couldn't load clients">{(error as Error).message}</EmptyState>
-      ) : isLoading ? (
-        <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-      ) : (
-        <DataTable data={clients} columns={columns} initialSort={[{ id: "name", desc: false }]}
-          onRowClick={(c) => navigate({ to: "/clients/$id", params: { id: c.id } })}
-          empty={<EmptyState title={filtered ? "No clients match" : "No clients yet"}>
-            {filtered ? "Try a different search or category." : "Add a client to start proposals and projects."}
-          </EmptyState>} />
-      )}
+      {error ? <EmptyState title="Couldn't load clients">{error.message}</EmptyState>
+        : loading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
+        : tab === "companies"
+          ? <DataTable data={shownCompanies} columns={companyCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(c) => go({ kind: "company", id: c.id })}
+              empty={<EmptyState title={filtered ? "No companies match" : "No companies yet"}>{filtered ? "Try a different search or filter." : ""}</EmptyState>} />
+          : <DataTable data={shownPeople} columns={personCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(p) => go({ kind: "person", id: p.id })}
+              empty={<EmptyState title={term ? "No one matches" : "No people yet"}>{term ? "Try a different search." : ""}</EmptyState>} />}
 
-      <ClientDialog open={creating} onOpenChange={setCreating}
-        onSaved={(id) => navigate({ to: "/clients/$id", params: { id } })} />
+      {openCompany && <CompanyPanel key={openCompany.id} company={openCompany} guard={guard} onClose={() => go(null)} onOpen={go} />}
+      {openPerson && <PersonPanel key={openPerson.id} person={openPerson} guard={guard} onClose={() => go(null)} onOpen={go} />}
+      {pending && <UnsavedPrompt onKeep={() => setPending(null)}
+        onDiscard={() => { const n = pending.next; setPending(null); apply(n); }}
+        onSave={async () => { const n = pending.next; if (await guard.current.save()) { setPending(null); apply(n); } }} />}
+
+      {editing && <EditDialog kind={editing.kind} record={editing.record} onClose={() => setEditing(null)} />}
+      {adding && (tab === "companies"
+        ? <NewCompany onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); go({ kind: "company", id }); }} />
+        : <NewPerson companies={companies} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); go({ kind: "person", id }); }} />)}
     </div>
   );
+}
+
+function NewCompany({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const qc = useQueryClient();
+  const [name, setName] = React.useState("");
+  const [individual, setIndividual] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const c = await createCompany(name, individual);
+      if (individual) await createPerson(c.id, name);
+      await qc.invalidateQueries({ queryKey: ["clients"] });
+      onCreated(c.id);
+    } catch (e) { toast.error((e as Error).message); setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()} title="New company"
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={go} disabled={busy || !name.trim()}>Create</Button></>}>
+      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (name.trim()) go(); }}>
+        <Field label={individual ? "Client's name" : "Company name"}><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Checkbox label="An individual, not a business" checked={individual} onChange={(e) => setIndividual(e.target.checked)} />
+      </form>
+    </Dialog>
+  );
+}
+
+function NewPerson({ companies, onClose, onCreated }: { companies: Company[]; onClose: () => void; onCreated: (id: string) => void }) {
+  const qc = useQueryClient();
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [company, setCompany] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const p = await createPerson(company, name, email);
+      await qc.invalidateQueries({ queryKey: ["clients"] });
+      onCreated(p.id);
+    } catch (e) { toast.error((e as Error).message); setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()} title="New person"
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={go} disabled={busy || !name.trim() || !company}>Create</Button></>}>
+      <div className="grid gap-3">
+        <Field label="Name"><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Company"><Select value={company} onChange={(e) => setCompany(e.target.value)}>
+          <option value="">Choose…</option>{companies.filter((c) => c.status !== "archived").map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select></Field>
+      </div>
+    </Dialog>
+  );
+}
+
+/* Old links to /clients/<id> open the company's panel. */
+export function ClientRedirect() {
+  const { id } = useParams({ from: "/clients/$id" });
+  return <Navigate to="/clients" search={{ company: id }} replace />;
 }

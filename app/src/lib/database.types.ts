@@ -14,6 +14,141 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          id: string
+          kind: string
+          body: string
+          occurred_at: string
+          client_id: string | null
+          contact_id: string | null
+          deal_id: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          kind?: string
+          body?: string
+          occurred_at?: string
+          client_id?: string | null
+          contact_id?: string | null
+          deal_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          body?: string
+          occurred_at?: string
+          client_id?: string | null
+          contact_id?: string | null
+          deal_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      deals: {
+        Row: {
+          id: string
+          title: string
+          client_id: string | null
+          contact_id: string | null
+          stage: string
+          value: number | null
+          expected_close: string | null
+          proposal_id: string | null
+          notes: string | null
+          closed_at: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          client_id?: string | null
+          contact_id?: string | null
+          stage?: string
+          value?: number | null
+          expected_close?: string | null
+          proposal_id?: string | null
+          notes?: string | null
+          closed_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          client_id?: string | null
+          contact_id?: string | null
+          stage?: string
+          value?: number | null
+          expected_close?: string | null
+          proposal_id?: string | null
+          notes?: string | null
+          closed_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          id: string
+          title: string
+          due_date: string | null
+          done: boolean
+          done_at: string | null
+          client_id: string | null
+          contact_id: string | null
+          deal_id: string | null
+          project_id: string | null
+          assigned_to: string | null
+          notes: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          due_date?: string | null
+          done?: boolean
+          done_at?: string | null
+          client_id?: string | null
+          contact_id?: string | null
+          deal_id?: string | null
+          project_id?: string | null
+          assigned_to?: string | null
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          due_date?: string | null
+          done?: boolean
+          done_at?: string | null
+          client_id?: string | null
+          contact_id?: string | null
+          deal_id?: string | null
+          project_id?: string | null
+          assigned_to?: string | null
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           address: string | null
@@ -127,6 +262,11 @@ export type Database = {
       }
       client_contacts: {
         Row: {
+          linkedin: string | null
+          prefer: string | null
+          source: string | null
+          about: string | null
+          last_contacted: string | null
           client_id: string
           created_at: string
           email: string | null
@@ -138,6 +278,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          linkedin?: string | null
+          prefer?: string | null
+          source?: string | null
+          about?: string | null
+          last_contacted?: string | null
           client_id: string
           created_at?: string
           email?: string | null
@@ -149,6 +294,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          linkedin?: string | null
+          prefer?: string | null
+          source?: string | null
+          about?: string | null
+          last_contacted?: string | null
           client_id?: string
           created_at?: string
           email?: string | null
@@ -203,6 +353,11 @@ export type Database = {
       }
       clients: {
         Row: {
+          client_status: string
+          website: string | null
+          founded: string | null
+          about: string | null
+          last_contacted: string | null
           category_id: string | null
           city: string | null
           created_at: string
@@ -224,6 +379,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          client_status?: string
+          website?: string | null
+          founded?: string | null
+          about?: string | null
+          last_contacted?: string | null
           category_id?: string | null
           city?: string | null
           created_at?: string
@@ -245,6 +405,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          client_status?: string
+          website?: string | null
+          founded?: string | null
+          about?: string | null
+          last_contacted?: string | null
           category_id?: string | null
           city?: string | null
           created_at?: string

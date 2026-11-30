@@ -1,7 +1,6 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/shell/AppShell";
-import { ClientsList } from "@/pages/clients/ClientsList";
-import { ClientDetail } from "@/pages/clients/ClientDetail";
+import { ClientRedirect, ClientsList, validateClientsSearch } from "@/pages/clients/ClientsList";
 import { ProposalsList } from "@/pages/proposals/ProposalsList";
 import { ProjectsList } from "@/pages/projects/ProjectsList";
 import { ProjectDetail } from "@/pages/projects/ProjectDetail";
@@ -34,8 +33,8 @@ const root = createRootRoute({
 });
 
 const home = createRoute({ getParentRoute: () => root, path: "/", component: Home });
-const clients = createRoute({ getParentRoute: () => root, path: "/clients", component: ClientsList });
-const client = createRoute({ getParentRoute: () => root, path: "/clients/$id", component: ClientDetail });
+const clients = createRoute({ getParentRoute: () => root, path: "/clients", component: ClientsList, validateSearch: validateClientsSearch });
+const client = createRoute({ getParentRoute: () => root, path: "/clients/$id", component: ClientRedirect });
 const proposals = createRoute({ getParentRoute: () => root, path: "/proposals", component: ProposalsList });
 // the builder uses the whole window, beside the sidebar
 const projects = createRoute({ getParentRoute: () => root, path: "/projects", component: ProjectsList });
