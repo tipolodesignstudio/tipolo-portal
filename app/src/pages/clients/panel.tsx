@@ -258,7 +258,7 @@ function ActivityLog({ kind, id, clientId, people }: { kind: "client" | "contact
                   <span className={cn("font-medium", upd ? "text-ink-faint" : "text-ink-soft")}>{a.kind}</span>
                   {kind === "client" && a.contact && <span>· {a.contact.name}</span>}
                   {kind === "contact" && a.client && <span>· {a.client.name}</span>}
-                  <span title={new Date(a.occurred_at).toLocaleString()}>· {date(a.occurred_at)} ({relTime(a.occurred_at)})</span>
+                  <span title={new Date(a.occurred_at).toLocaleString()}>· {date(a.occurred_at)}{relTime(a.occurred_at) !== date(a.occurred_at) && ` (${relTime(a.occurred_at)})`}</span>
                 </div>
                 {a.body && <div className={cn("mt-0.5 whitespace-pre-wrap", upd ? "text-[12.5px] text-ink-faint" : "text-sm text-ink")}>{a.body}</div>}
               </div>
