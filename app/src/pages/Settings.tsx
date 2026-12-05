@@ -97,6 +97,7 @@ function Business({ s }: { s: S }) {
           <div className="sm:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>
       </Card>
+      <AddressLookup s={s} />
       <ImageSetting s={s} field="logo_url" prefix="logo" title="Logo" hint="Shown on documents where a logo is used." box="h-16 w-32" />
       <ImageSetting s={s} field="signature_url" prefix="signature" title="Signature"
         hint="Printed on a proposal's cover letter between “Sincerely,” and your name. A PNG with a transparent background works best." box="h-20 w-48" />
@@ -219,6 +220,22 @@ function StaffCosts() {
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+/* The key the client address field uses to suggest addresses. */
+function AddressLookup({ s }: { s: S }) {
+  const { save, busy } = useSave();
+  const [key, setKey] = React.useState(s.geoapify_key ?? "");
+  return (
+    <Card>
+      <CardTitle>Address lookup</CardTitle>
+      <p className="mt-1 text-[13px] text-ink-soft">A Geoapify API key turns on address suggestions in client forms. Picking a suggestion fills the city, province and postal code.</p>
+      <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); save({ geoapify_key: key.trim() || null }, key.trim() ? "Address lookup on" : "Address lookup off"); }}>
+        <Input className="max-w-sm font-mono text-[13px]" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Geoapify API key" autoComplete="off" spellCheck={false} />
+        <Button type="submit" disabled={busy || key.trim() === (s.geoapify_key ?? "")}>Save</Button>
+      </form>
     </Card>
   );
 }

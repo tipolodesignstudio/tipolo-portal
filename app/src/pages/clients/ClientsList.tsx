@@ -10,6 +10,7 @@ import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AddressInput, type Address } from "@/components/ui/address-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox, Field, Select } from "@/components/ui/fields";
 import { Dialog } from "@/components/ui/dialog";
@@ -167,11 +168,13 @@ function NewCompany({ onClose, onCreated }: { onClose: () => void; onCreated: (i
   const qc = useQueryClient();
   const [name, setName] = React.useState("");
   const [individual, setIndividual] = React.useState(false);
+  const [addr, setAddr] = React.useState<Address>({ street: "", city: "", province: "", postal_code: "" });
   const [busy, setBusy] = React.useState(false);
   const go = async () => {
     setBusy(true);
     try {
-      const c = await createCompany(name, individual);
+      const trim = Object.fromEntries(Object.entries(addr).map(([k, v]) => [k, v.trim() || null]));
+      const c = await createCompany(name, individual, trim);
       if (individual) await createPerson(c.id, name);
       await qc.invalidateQueries({ queryKey: ["clients"] });
       onCreated(c.id);
@@ -183,6 +186,13 @@ function NewCompany({ onClose, onCreated }: { onClose: () => void; onCreated: (i
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (name.trim()) go(); }}>
         <Field label={individual ? "Client's name" : "Company name"}><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Checkbox label="An individual, not a business" checked={individual} onChange={(e) => setIndividual(e.target.checked)} />
+        <Field label="Street address"><AddressInput value={addr.street} onChange={(v) => setAddr((a) => ({ ...a, street: v }))} onPick={setAddr} placeholder="Start typing an address" /></Field>
+        <div className="grid grid-cols-[1fr_80px_100px] gap-3">
+          <Field label="City"><Input value={addr.city} onChange={(e) => setAddr((a) => ({ ...a, city: e.target.value }))} /></Field>
+          <Field label="Prov."><Input value={addr.province} onChange={(e) => setAddr((a) => ({ ...a, province: e.target.value }))} /></Field>
+          <Field label="Postal code"><Input value={addr.postal_code} onChange={(e) => setAddr((a) => ({ ...a, postal_code: e.target.value }))} /></Field>
+        </div>
+        <button type="submit" hidden />
       </form>
     </Dialog>
   );

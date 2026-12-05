@@ -151,6 +151,7 @@ export type Database = {
       }
       app_settings: {
         Row: {
+          geoapify_key: string | null
           address: string | null
           books_changed_at: string
           business_name: string | null
@@ -180,6 +181,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          geoapify_key?: string | null
           address?: string | null
           books_changed_at?: string
           business_name?: string | null
@@ -209,6 +211,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          geoapify_key?: string | null
           address?: string | null
           books_changed_at?: string
           business_name?: string | null

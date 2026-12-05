@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { AddressInput } from "@/components/ui/address-input";
 import { Checkbox, Field, Segmented, Select, Textarea } from "@/components/ui/fields";
 import { Dialog } from "@/components/ui/dialog";
 import { useConfirm } from "@/components/ui/confirm";
@@ -155,7 +156,8 @@ export function CompanyForm({ d, set }: { d: Draft; set: (k: string, v: string |
         <Field label="Main phone"><Input {...t("phone")} /></Field>
         <Field label="Email"><Input {...t("email")} type="email" /></Field>
       </div>
-      <Field label="Street"><Input {...t("street")} /></Field>
+      <Field label="Street"><AddressInput value={String(d.street)} onChange={(v) => set("street", v)}
+        onPick={(x) => { set("street", x.street); set("city", x.city); set("province", x.province); set("postal_code", x.postal_code); }} /></Field>
       <div className="grid grid-cols-[1fr_80px_100px] gap-3">
         <Field label="City"><Input {...t("city")} /></Field>
         <Field label="Prov."><Input {...t("province")} /></Field>

@@ -86,8 +86,8 @@ export async function saveCompany(id: string, patch: TablesUpdate<"clients">, ch
   unwrap(await supabase.from("clients").update(patch).eq("id", id).select("id").single());
   await logUpdate({ client_id: id, body: changes.join("\n") });
 }
-export async function createCompany(name: string, individual = false) {
-  return unwrap(await supabase.from("clients").insert({ name: name.trim(), is_individual: individual, client_status: "Lead" }).select("id").single());
+export async function createCompany(name: string, individual = false, more: TablesUpdate<"clients"> = {}) {
+  return unwrap(await supabase.from("clients").insert({ ...more, name: name.trim(), is_individual: individual, client_status: "Lead" }).select("id").single());
 }
 export async function deleteCompany(id: string) {
   const [{ count: projects }, { count: proposals }] = await Promise.all([

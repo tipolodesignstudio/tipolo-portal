@@ -127,7 +127,7 @@ const db: Record<string, Row[]> = {
     { id: "u-other", email: "staff@example.com", full_name: "staff", cost_rate: null },
   ],
   staff_tiers: [{ id: "st1", name: "Principal Designer", hourly_rate: 85, is_default: true, sort_order: 0 }],
-  app_settings: [{ id: "1", business_name: "Tipolo Design Studio", email: "hello@tipolo.ca", phone: "604.729.0597",
+  app_settings: [{ id: "1", geoapify_key: "mock-key", business_name: "Tipolo Design Studio", email: "hello@tipolo.ca", phone: "604.729.0597",
     address: "Port Moody, BC", hours_per_day: 8, currency: "CAD", gst_number: "", pst_number: "",
     job_seq_year: 2026, job_seq_next: 104, job_seq_start: 101, logo_url: null, signature_url: null,
     tax_lines: [{ label: "GST", rate: 5, enabled: true }, { label: "PST", rate: 7, enabled: true }],
@@ -272,6 +272,11 @@ async function driveApi(url: URL) {
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href);
   if (url.hostname === "www.googleapis.com" && url.pathname.startsWith("/drive/v3/")) return driveApi(url);
+  // address suggestions: two canned Port Moody results
+  if (url.hostname === "api.geoapify.com") return json({ results: [
+    { housenumber: "100", street: "Newport Drive", city: "Port Moody", state_code: "BC", postcode: "V3H 5C3", address_line1: "100 Newport Drive", address_line2: "Port Moody, BC V3H 5C3, Canada" },
+    { housenumber: "100", street: "Ioco Road", city: "Port Moody", state_code: "BC", postcode: "V3H", address_line1: "100 Ioco Road", address_line2: "Port Moody, BC V3H, Canada" },
+  ] });
   if (url.pathname.startsWith("/storage/v1/object/")) {           // uploads: accept and forget
     return json({ Key: url.pathname.split("/object/")[1], Id: uid() });
   }
