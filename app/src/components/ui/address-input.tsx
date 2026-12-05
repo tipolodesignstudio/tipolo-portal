@@ -25,7 +25,9 @@ async function lookUp(text: string, key: string, signal: AbortSignal): Promise<H
     const street = [x.housenumber, x.street].filter(Boolean).join(" ") || x.address_line1 || "";
     return {
       street, city: x.city ?? x.town ?? x.village ?? x.county ?? "", province: x.state_code ?? x.state ?? "",
-      postal_code: (x.postcode ?? "").toUpperCase(), label: x.address_line1 ?? street, sub: x.address_line2 ?? "",
+      postal_code: (x.postcode ?? "").toUpperCase(),
+      label: street || x.address_line1 || "",
+      sub: [x.city ?? x.town ?? x.village, x.state_code, x.postcode].filter(Boolean).join(", "),
     };
   }).filter((h, i, all) => h.label && all.findIndex((o) => o.label === h.label && o.sub === h.sub) === i);
 }
