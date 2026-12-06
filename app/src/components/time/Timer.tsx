@@ -11,7 +11,7 @@ import { TimeEntryDialog, type TimePrefill } from "./TimeEntryDialog";
 
 /* The running timer, in the sidebar. Stopping it opens the time-entry dialog with the
    elapsed time filled in. */
-export function Timer() {
+export function Timer({ compact = false }: { compact?: boolean } = {}) {
   const [state, setState] = React.useState<TimerState | null>(readTimer);
   const [now, setNow] = React.useState(() => Date.now());
   const [starting, setStarting] = React.useState(false);
@@ -44,7 +44,18 @@ export function Timer() {
 
   return (
     <>
-      {state ? (
+      {compact ? (
+        state ? (
+          <button title={`${state.projectTitle} · ${clock(now - new Date(state.startedAt).getTime())} — stop`} onClick={stop}
+            className="relative mx-auto mb-3 flex size-8 items-center justify-center rounded-md border border-accent/30 bg-accent/5 text-ink hover:bg-accent/10">
+            <Square className="size-3.5 fill-current" /><span className="absolute -right-0.5 -top-0.5 size-2 animate-pulse rounded-full bg-bad" />
+          </button>
+        ) : (
+          <button title="Start timer" onClick={() => setStarting(true)} className="mx-auto mb-3 flex size-8 items-center justify-center rounded-md border border-border bg-card text-ink-soft hover:text-ink">
+            <Play className="size-3.5" />
+          </button>
+        )
+      ) : state ? (
         <div className="mb-3 rounded-md border border-accent/30 bg-accent/5 px-2.5 py-2">
           <div className="flex items-center gap-2">
             <span className="size-2 animate-pulse rounded-full bg-accent" />

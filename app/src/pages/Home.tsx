@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { projectsQuery } from "@/lib/data/projects";
 import { effectiveStatus, invoicesQuery } from "@/lib/data/invoices";
 import { proposalsQuery } from "@/lib/data/proposals";
+import { pipelineProjectsQuery } from "@/lib/data/pipeline";
 import { expensesQuery, incomeQuery, labourCost, labourQuery } from "@/lib/data/books";
 import { weekStartOf, weekQuery } from "@/lib/data/time";
 import { BudgetBar } from "@/pages/projects/ProjectsList";
@@ -42,6 +43,7 @@ export function Home() {
   const projects = useQuery(projectsQuery({ search: "", status: "open", scope: "" }));
   const invoices = useQuery(invoicesQuery(""));
   const proposals = useQuery(proposalsQuery(""));
+  const allProjects = useQuery(pipelineProjectsQuery);
   const income = useQuery(incomeQuery);
   const expenses = useQuery(expensesQuery({ ...NO_FILTER }));
   const labour = useQuery(labourQuery);
@@ -75,11 +77,18 @@ export function Home() {
 
   const active = (projects.data ?? []).filter((p) => p.status === "active" || p.status === "lead" || p.status === "on_hold")
     .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
-  const activeValue = sum(approved, (p) => p.subtotal) + sum(active, (p) => p.budget ?? quoted.get(p.id) ?? 0);
+  // pending: sent and waiting on the client
+  const pending = open.filter((p) => p.status === "sent");
+  const drafts = open.length - pending.length;
+  // approved: won work this year — accepted proposals not yet a project, projects under way,
+  // and projects completed this year (a completed project is still approved work)
+  const work = (allProjects.data ?? []).filter((p) => p.status !== "cancelled" && (p.status !== "complete" || (p.closed_at ?? p.updated_at ?? "").startsWith(year)));
+  const doneThisYear = work.filter((p) => p.status === "complete").length;
+  const approvedValue = sum(approved, (p) => p.subtotal) + sum(work, (p) => p.budget ?? quoted.get(p.id) ?? 0);
 
   const handle = session?.user.email?.split("@")[0] ?? "";
   const first = handle ? handle[0].toUpperCase() + handle.slice(1) : "";
-  const err = [projects, invoices, proposals, income, expenses, labour].find((q) => q.error)?.error as Error | undefined;
+  const err = [projects, invoices, proposals, allProjects, income, expenses, labour].find((q) => q.error)?.error as Error | undefined;
   const shortDate = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 
   return (
@@ -102,8 +111,8 @@ export function Home() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Stat label="Owed to the studio" value={money(sum(sent, (i) => i.total))} sub={`${sent.length} invoice${sent.length === 1 ? "" : "s"} sent, unpaid`} to="/invoices" tone={overdue.length ? "bad" : undefined} />
         <Stat label="Not yet invoiced" value={money(unbilled)} sub="billable time on open projects" to="/projects" tone={unbilled > 0 ? "warn" : undefined} />
-        <Stat label="Proposal pipeline" value={money(sum(open, (p) => p.subtotal))} sub={`${open.length} draft or sent${decided.length ? ` · ${Math.round((won / decided.length) * 100)}% won` : ""}`} to="/pipeline" />
-        <Stat label="Approved & active" value={money(activeValue)} sub={`${active.length} project${active.length === 1 ? "" : "s"}${approved.length ? ` · ${approved.length} approved, not started` : ""}`} to="/projects" />
+        <Stat label="Proposal pipeline" value={money(sum(pending, (p) => p.subtotal))} sub={`${pending.length} pending${drafts ? ` · ${drafts} draft${drafts === 1 ? "" : "s"}` : ""}${decided.length ? ` · ${Math.round((won / decided.length) * 100)}% won` : ""}`} to="/pipeline" />
+        <Stat label={`Approved ${year}`} value={money(approvedValue)} sub={[`${work.length - doneThisYear} active`, doneThisYear && `${doneThisYear} completed`, approved.length && `${approved.length} not started`].filter(Boolean).join(" · ")} to="/projects" />
         <Stat label="Hours this week" value={hours(weekMin)} sub={weekMin ? `${Math.round((weekBillable / weekMin) * 100)}% billable` : "nothing logged yet"} to="/timesheets" />
       </div>
 

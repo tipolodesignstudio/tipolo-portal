@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { LogOut, Menu, Search, X } from "lucide-react";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { NAV } from "@/lib/nav";
@@ -15,6 +15,8 @@ export function AppShell() {
   const { session } = useAuth();
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(() => { try { return localStorage.getItem("tipolo.sidebar") === "collapsed"; } catch { return false; } });
+  const toggle = () => setCollapsed((v) => { try { localStorage.setItem("tipolo.sidebar", v ? "open" : "collapsed"); } catch { /* */ } return !v; });
   const fullBleed = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.fullBleed) });
   const wide = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.wide) });
 
@@ -33,37 +35,51 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-full">
-      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-border bg-bg-alt px-2.5 py-4 md:flex">
-        <div className="mb-5 px-2.5">
-          <div className="font-brand text-xl font-medium leading-none text-brand">tipolo</div>
-          <div className="mt-1 text-[11.5px] text-ink-faint">Studio portal</div>
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-bg-alt py-4 transition-[width] duration-150 md:flex", collapsed ? "w-14 px-2" : "w-56 px-2.5")}>
+        <div className={cn("mb-5 flex items-start", collapsed ? "flex-col items-center gap-3" : "justify-between pl-2.5")}>
+          {collapsed ? <div className="font-brand text-xl font-medium leading-none text-brand">t</div> : (
+            <div>
+              <div className="font-brand text-xl font-medium leading-none text-brand">tipolo</div>
+              <div className="mt-1 text-[11.5px] text-ink-faint">Studio portal</div>
+            </div>
+          )}
+          <button onClick={toggle} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="rounded-md p-1 text-ink-faint hover:bg-card hover:text-ink">
+            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          </button>
         </div>
 
-        <button
-          onClick={() => setSearchOpen(true)}
-          className="mb-4 flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-[13px] text-ink-faint hover:text-ink"
-        >
-          <Search className="size-3.5" />
-          Search
-          <kbd className="ml-auto rounded border border-border bg-bg px-1.5 text-[11px]">{isMac ? "⌘" : "Ctrl"} K</kbd>
-        </button>
+        {collapsed ? (
+          <button onClick={() => setSearchOpen(true)} title={`Search (${isMac ? "⌘" : "Ctrl"} K)`}
+            className="mx-auto mb-4 flex size-8 items-center justify-center rounded-md border border-border bg-card text-ink-faint hover:text-ink">
+            <Search className="size-3.5" />
+          </button>
+        ) : (
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="mb-4 flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-[13px] text-ink-faint hover:text-ink"
+          >
+            <Search className="size-3.5" />
+            Search
+            <kbd className="ml-auto rounded border border-border bg-bg px-1.5 text-[11px]">{isMac ? "⌘" : "Ctrl"} K</kbd>
+          </button>
+        )}
 
-        <Timer />
+        <Timer compact={collapsed} />
 
         <nav className="flex flex-col gap-0.5">
           {NAV.map((n) => (
-            <Link key={n.label} to={n.to} className={cn(item, "text-ink-soft hover:bg-card hover:text-ink")}
+            <Link key={n.label} to={n.to} title={collapsed ? n.label : undefined} className={cn(item, collapsed && "justify-center px-0", "text-ink-soft hover:bg-card hover:text-ink")}
                   activeProps={{ className: "bg-card text-ink font-medium shadow-[0_0_0_1px_var(--color-border)] [&_svg]:!text-ink" }}
                   activeOptions={{ exact: n.to === "/" }}>
-              <n.icon className="size-4" />{n.label}
+              <n.icon className="size-4 shrink-0" />{!collapsed && n.label}
             </Link>
           ))}
         </nav>
 
         <div className="mt-auto border-t border-border pt-3">
-          <div className="truncate px-2.5 text-[12px] text-ink-faint">{session?.user.email}</div>
-          <Button variant="ghost" size="sm" className="mt-1 w-full justify-start" onClick={() => supabase.auth.signOut()}>
-            <LogOut />Sign out
+          {!collapsed && <div className="truncate px-2.5 text-[12px] text-ink-faint">{session?.user.email}</div>}
+          <Button variant="ghost" size="sm" title={collapsed ? "Sign out" : undefined} className={cn("mt-1 w-full", collapsed ? "justify-center px-0" : "justify-start")} onClick={() => supabase.auth.signOut()}>
+            <LogOut />{!collapsed && "Sign out"}
           </Button>
         </div>
       </aside>
