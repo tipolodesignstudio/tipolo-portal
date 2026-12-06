@@ -1,5 +1,5 @@
 // Dashboard: where the studio stands. Money owed and waiting to be billed, the proposal
-// pipeline, this week's hours, the year's income against expenses, and how each active
+// pipeline (draft and sent) kept apart from approved and active work, this week's hours, the year's income against expenses, and how each active
 // project is doing against its budget.
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -52,7 +52,11 @@ export function Home() {
   const overdue = sent.filter((i) => effectiveStatus(i) === "overdue");
   const sum = <T,>(l: T[], f: (x: T) => unknown) => l.reduce((s, x) => s + (Number(f(x)) || 0), 0);
   const unbilled = sum(projects.data ?? [], (p) => p.rollup.unbilledValue);
-  const open = (proposals.data ?? []).filter((p) => p.status === "draft" || p.status === "sent");
+  const open = (proposals.data ?? []).filter((p) => p.status === "draft" || p.status === "sent")
+    .sort((a, b) => (a.status === b.status ? (b.updated_at ?? "").localeCompare(a.updated_at ?? "") : a.status === "sent" ? -1 : 1));
+  // approved: accepted but not yet a project, plus the projects under way
+  const approved = (proposals.data ?? []).filter((p) => p.status === "accepted" && !p.converted_project_id);
+  const quoted = new Map((proposals.data ?? []).filter((p) => p.converted_project_id).map((p) => [p.converted_project_id!, Number(p.subtotal) || 0]));
   const decided = (proposals.data ?? []).filter((p) => p.status === "accepted" || p.status === "declined");
   const won = decided.filter((p) => p.status === "accepted").length;
   const inc = (income.data ?? []).filter((i) => i.income_date.startsWith(year));
@@ -71,6 +75,7 @@ export function Home() {
 
   const active = (projects.data ?? []).filter((p) => p.status === "active" || p.status === "lead" || p.status === "on_hold")
     .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+  const activeValue = sum(approved, (p) => p.subtotal) + sum(active, (p) => p.budget ?? quoted.get(p.id) ?? 0);
 
   const handle = session?.user.email?.split("@")[0] ?? "";
   const first = handle ? handle[0].toUpperCase() + handle.slice(1) : "";
@@ -94,10 +99,11 @@ export function Home() {
         </Link>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Stat label="Owed to the studio" value={money(sum(sent, (i) => i.total))} sub={`${sent.length} invoice${sent.length === 1 ? "" : "s"} sent, unpaid`} to="/invoices" tone={overdue.length ? "bad" : undefined} />
         <Stat label="Not yet invoiced" value={money(unbilled)} sub="billable time on open projects" to="/projects" tone={unbilled > 0 ? "warn" : undefined} />
-        <Stat label="Proposal pipeline" value={money(sum(open, (p) => p.subtotal))} sub={`${open.length} open${decided.length ? ` · ${Math.round((won / decided.length) * 100)}% won` : ""}`} to="/proposals" />
+        <Stat label="Proposal pipeline" value={money(sum(open, (p) => p.subtotal))} sub={`${open.length} draft or sent${decided.length ? ` · ${Math.round((won / decided.length) * 100)}% won` : ""}`} to="/pipeline" />
+        <Stat label="Approved & active" value={money(activeValue)} sub={`${active.length} project${active.length === 1 ? "" : "s"}${approved.length ? ` · ${approved.length} approved, not started` : ""}`} to="/projects" />
         <Stat label="Hours this week" value={hours(weekMin)} sub={weekMin ? `${Math.round((weekBillable / weekMin) * 100)}% billable` : "nothing logged yet"} to="/timesheets" />
       </div>
 
@@ -131,11 +137,51 @@ export function Home() {
 
       <Card className="p-0">
         <div className="flex items-baseline justify-between px-5 pt-5">
-          <CardTitle>Active projects</CardTitle>
+          <CardTitle>Proposal pipeline</CardTitle>
+          <Link to="/pipeline" className="text-[12.5px] text-accent hover:underline">Pipeline</Link>
+        </div>
+        {open.length ? (
+          <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
+            {open.map((p) => (
+              <li key={p.id}>
+                <Link to="/proposals/$id" params={{ id: p.id }} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[56px_1fr_110px_90px]">
+                  <span className="tabular-nums text-ink-faint">{p.number}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{p.title}</span>
+                    <span className={cn("block truncate text-[12px]", p.status === "sent" && p.valid_until && p.valid_until < today ? "text-bad" : "text-ink-faint")}>
+                      {p.client?.name}{p.status === "sent" && p.valid_until ? ` · valid to ${shortDate(p.valid_until)}` : ""}{p.status === "sent" && p.valid_until && p.valid_until < today ? " (lapsed)" : ""}
+                    </span>
+                  </span>
+                  <span className="hidden text-right tabular-nums text-ink-soft sm:block">{p.subtotal ? money(p.subtotal) : "—"}</span>
+                  <span className="justify-self-end"><StatusBadge status={p.status} /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="px-5 pb-5 pt-2 text-sm text-ink-faint">No proposals out.</p>}
+      </Card>
+
+      <Card className="p-0">
+        <div className="flex items-baseline justify-between px-5 pt-5">
+          <CardTitle>Approved &amp; active projects</CardTitle>
           <Link to="/projects" className="text-[12.5px] text-accent hover:underline">All projects</Link>
         </div>
-        {active.length ? (
+        {active.length || approved.length ? (
           <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
+            {approved.map((p) => (
+              <li key={p.id}>
+                <Link to="/proposals/$id" params={{ id: p.id }} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[56px_1fr_220px_70px_90px]">
+                  <span className="tabular-nums text-ink-faint">{p.number}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{p.title}</span>
+                    <span className="block truncate text-[12px] text-ink-faint">{p.client?.name} · approved, not a project yet</span>
+                  </span>
+                  <span className="hidden text-right tabular-nums text-ink-soft sm:block">{p.subtotal ? money(p.subtotal) : ""}</span>
+                  <span className="hidden sm:block" />
+                  <span className="justify-self-end"><StatusBadge status={p.status} /></span>
+                </Link>
+              </li>
+            ))}
             {active.map((p) => (
               <li key={p.id}>
                 <Link to="/projects/$id" params={{ id: p.id }} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[56px_1fr_220px_70px_90px]">
@@ -153,7 +199,7 @@ export function Home() {
               </li>
             ))}
           </ul>
-        ) : <p className="px-5 pb-5 pt-2 text-sm text-ink-faint">No active projects. Convert an accepted proposal to start one.</p>}
+        ) : <p className="px-5 pb-5 pt-2 text-sm text-ink-faint">No approved or active projects.</p>}
       </Card>
     </div>
   );
