@@ -16,9 +16,10 @@ export type PipelineProject = Tables<"projects"> & { client: { id: string; name:
 export const pipelineProjectsQuery = queryOptions({
   queryKey: ["projects", "pipeline"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("projects").select("*, client:clients(id, name)").neq("status", "archived");
+    const { data, error } = await supabase.from("projects").select("*, client:clients(id, name, is_internal)").neq("status", "archived");
     if (error) throw new Error(error.message);
-    return data as unknown as PipelineProject[];
+    // the studio's own time-keeping projects aren't client work
+    return (data as unknown as (PipelineProject & { client: { is_internal: boolean } | null })[]).filter((p) => !p.client?.is_internal);
   },
 });
 
