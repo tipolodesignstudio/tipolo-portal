@@ -10,12 +10,13 @@ import { cn } from "@/lib/utils";
    meta.className (applied to both header and cells) and meta.align = "right". */
 type Meta = { className?: string; align?: "right" };
 
-export function DataTable<T>({ data, columns, onRowClick, initialSort, empty }: {
+export function DataTable<T>({ data, columns, onRowClick, initialSort, empty, dense }: {
   data: T[];
   columns: ColumnDef<T, unknown>[];
   onRowClick?: (row: T) => void;
   initialSort?: SortingState;
   empty?: React.ReactNode;
+  dense?: boolean;   // tighter cells, for wide tables
 }) {
   const [sorting, setSorting] = React.useState<SortingState>(initialSort ?? []);
   const table = useReactTable({
@@ -36,7 +37,7 @@ export function DataTable<T>({ data, columns, onRowClick, initialSort, empty }: 
                 const sorted = h.column.getIsSorted();
                 return (
                   <th key={h.id}
-                      className={cn("whitespace-nowrap px-4 py-2.5 text-left text-[11.5px] font-medium uppercase tracking-wide text-ink-faint",
+                      className={cn("whitespace-nowrap py-2.5 text-left", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[11.5px] font-medium uppercase tracking-wide text-ink-faint",
                         meta.align === "right" && "text-right", meta.className)}>
                     {h.isPlaceholder ? null : h.column.getCanSort() ? (
                       <button type="button" onClick={h.column.getToggleSortingHandler()}
@@ -63,7 +64,7 @@ export function DataTable<T>({ data, columns, onRowClick, initialSort, empty }: 
               {row.getVisibleCells().map((cell) => {
                 const meta = (cell.column.columnDef.meta ?? {}) as Meta;
                 return (
-                  <td key={cell.id} className={cn("px-4 py-3 align-top", meta.align === "right" && "text-right tabular-nums", meta.className)}>
+                  <td key={cell.id} className={cn("align-top", dense ? "px-2.5 py-2.5 first:pl-4 last:pr-4" : "px-4 py-3", meta.align === "right" && "text-right tabular-nums", meta.className)}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 );

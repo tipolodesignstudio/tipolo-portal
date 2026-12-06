@@ -16,6 +16,7 @@ export function AppShell() {
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const fullBleed = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.fullBleed) });
+  const wide = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.wide) });
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -92,7 +93,7 @@ export function AppShell() {
           )}
         </div>
         {fullBleed ? <Outlet /> : (
-          <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
+          <div className={cn("mx-auto px-4 py-6 md:px-8 md:py-8", wide ? "max-w-none" : "max-w-6xl")}>
             <Outlet />
           </div>
         )}

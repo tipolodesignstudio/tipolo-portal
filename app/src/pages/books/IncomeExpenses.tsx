@@ -28,12 +28,14 @@ type Taxed = { amount: number; gst: number; pst: number; hst: number };
 const base = (r: Taxed) => (Number(r.amount) || 0) - (Number(r.gst) || 0) - (Number(r.pst) || 0) - (Number(r.hst) || 0);
 const blank = (n: number) => (n ? money(n) : <span className="text-ink-faint">—</span>);
 // Base · GST · PST · HST · Total
-function taxColumns<T extends Taxed>(): ColumnDef<T, unknown>[] {
+// a tax nobody paid in this list (often HST, in BC) leaves its column out
+function taxColumns<T extends Taxed>(rows: T[]): ColumnDef<T, unknown>[] {
+  const used = (k: "gst" | "pst" | "hst") => rows.some((r) => Number(r[k]));
   const num = (id: string, header: string, fn: (r: T) => number, show = blank): ColumnDef<T, unknown> =>
-    ({ id, header, accessorFn: fn, meta: { align: "right", className: id === "amount" ? "w-28" : "w-24" }, cell: ({ getValue }) => <span className="tabular-nums">{show(getValue() as number)}</span> });
+    ({ id, header, accessorFn: fn, meta: { align: "right" }, cell: ({ getValue }) => <span className="whitespace-nowrap tabular-nums">{show(getValue() as number)}</span> });
   return [
     num("base", "Base", base, (n) => money(n)),
-    num("gst", "GST", (r) => Number(r.gst) || 0), num("pst", "PST", (r) => Number(r.pst) || 0), num("hst", "HST", (r) => Number(r.hst) || 0),
+    ...(["gst", "pst", "hst"] as const).filter(used).map((k) => num(k, k.toUpperCase(), (r) => Number(r[k]) || 0)),
     num("amount", "Total", (r) => Number(r.amount) || 0, (n) => <strong className="font-medium">{money(n)}</strong>),
   ];
 }
@@ -131,7 +133,7 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
   const unbilled = rows.filter((e) => e.billable && !e.invoice_id).reduce((s, e) => s + Number(e.amount || 0) * (1 + (Number(e.markup_pct) || 0) / 100), 0);
 
   const columns: ColumnDef<Expense, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (e) => e.expense_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="text-[13px]">{date(getValue() as string)}</span> },
+    { id: "date", header: "Date", accessorFn: (e) => e.expense_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px]">{date(getValue() as string)}</span> },
     {
       id: "desc", header: "Description", accessorFn: (e) => e.description ?? e.vendor ?? "",
       cell: ({ row: { original: e } }) => (
@@ -144,9 +146,9 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
     { id: "project", header: "Client / Project", accessorFn: (e) => e.project?.title ?? "", cell: ({ row: { original: e } }) => <span className="text-[13px] text-ink-soft">{e.project ? [e.project.number, e.project.title].filter(Boolean).join(" · ") : "—"}</span> },
     { id: "category", header: "Category", accessorFn: (e) => (e.category ? categoryLabel(e.category) : ""), cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
     { id: "method", header: "Payment", accessorFn: (e) => e.payment_method ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    ...taxColumns<Expense>(),
+    ...taxColumns(rows),
     {
-      id: "billing", header: "Billing", accessorFn: (e) => (e.billable ? (e.invoice_id ? 2 : 1) : 0), meta: { className: "w-32" },
+      id: "billing", header: "Billing", accessorFn: (e) => (e.billable ? (e.invoice_id ? 2 : 1) : 0), 
       cell: ({ row: { original: e } }) => e.billable ? <Badge tone={e.invoice_id ? "green" : "amber"}>{e.invoice_id ? "billed" : `billable${e.markup_pct ? ` +${e.markup_pct}%` : ""}`}</Badge> : <Badge>internal</Badge>,
     },
     { id: "del", header: "", enableSorting: false, meta: { className: "w-10" }, cell: ({ row: { original: e } }) => <button title="Delete" onClick={() => remove(e)} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
@@ -172,7 +174,7 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
       </div>
       {error ? <EmptyState title="Couldn't load expenses">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
+        : <DataTable dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
             empty={<EmptyState title="No expenses">Log a cost and attach its receipt. It's filed in Google Drive and added to the Excel tracker.</EmptyState>} />}
       {editing && <ExpenseDialog expense={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </div>
@@ -191,11 +193,11 @@ function IncomeTab({ onChanged }: { onChanged: () => void }) {
     try { await deleteIncome(i.id); toast.success("Deleted"); onChanged(); } catch (e) { toast.error((e as Error).message); }
   };
   const columns: ColumnDef<Income, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (i) => i.income_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="text-[13px]">{date(getValue() as string)}</span> },
+    { id: "date", header: "Date", accessorFn: (i) => i.income_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px]">{date(getValue() as string)}</span> },
     { id: "client", header: "Client / Project", accessorFn: (i) => i.client?.name ?? "", cell: ({ row: { original: i } }) => (
       <div><div>{i.client?.name ?? i.project?.title ?? "—"}</div>{i.project && <div className="text-[12px] text-ink-faint">{[i.project.number, i.project.title].filter(Boolean).join(" · ")}</div>}</div>) },
     { id: "desc", header: "Description", accessorFn: (i) => i.description ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    ...taxColumns<Income>(),
+    ...taxColumns(rows),
     { id: "method", header: "Payment", accessorFn: (i) => i.payment_method ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
     { id: "invoice", header: "Invoice", accessorFn: (i) => i.invoice?.number ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => <span className="tabular-nums text-[13px]">{(getValue() as string) || "—"}</span> },
     { id: "del", header: "", enableSorting: false, meta: { className: "w-10" }, cell: ({ row: { original: i } }) => <button title="Delete" onClick={() => remove(i)} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
@@ -206,7 +208,7 @@ function IncomeTab({ onChanged }: { onChanged: () => void }) {
       <p className="text-sm text-ink-soft">{rows.length} payment{rows.length === 1 ? "" : "s"} · <strong className="text-ink">{money(total)}</strong><TaxTotals rows={rows} /></p>
       {error ? <EmptyState title="Couldn't load income">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-48 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
+        : <DataTable dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
             empty={<EmptyState title="No income yet">Marking an invoice paid adds it here on its own. Log anything else with New income.</EmptyState>} />}
       {editing && <IncomeDialog income={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </div>

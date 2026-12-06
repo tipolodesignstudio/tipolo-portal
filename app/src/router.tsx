@@ -48,7 +48,7 @@ const invoices = createRoute({ getParentRoute: () => root, path: "/invoices", co
 const invoicesFromDrive = createRoute({ getParentRoute: () => root, path: "/invoices/from-drive", component: InvoicesFromDrive });
 const invoice = createRoute({ getParentRoute: () => root, path: "/invoices/$id", component: InvoiceBuilder, staticData: { fullBleed: true } });
 const settings = createRoute({ getParentRoute: () => root, path: "/settings", component: Settings });
-const books = createRoute({ getParentRoute: () => root, path: "/expenses", component: IncomeExpenses });
+const books = createRoute({ getParentRoute: () => root, path: "/expenses", component: IncomeExpenses, staticData: { wide: true } });
 const timesheets = createRoute({ getParentRoute: () => root, path: "/timesheets", component: Timesheets });
 const importPdf = createRoute({ getParentRoute: () => root, path: "/proposals/import", component: ImportPdf });
 const fromDrive = createRoute({ getParentRoute: () => root, path: "/proposals/from-drive", component: FromDrive });
@@ -63,5 +63,5 @@ export const router = createRouter({
 
 declare module "@tanstack/react-router" {
   interface Register { router: typeof router }
-  interface StaticDataRouteOption { fullBleed?: boolean }
+  interface StaticDataRouteOption { fullBleed?: boolean; wide?: boolean }
 }
