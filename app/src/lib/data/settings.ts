@@ -102,6 +102,8 @@ export async function categoryCreate(t: CatTable, name: string) {
   }
   return row;
 }
+export const categoryDescribe = async (id: string, description: string) =>
+  unwrap(await supabase.from("expense_categories").update({ description: description.trim() || null }).eq("id", id).select("id"));
 export const categoryRename = async (t: CatTable, id: string, name: string) =>
   unwrap(await supabase.from(t).update({ name: name.trim() }).eq("id", id).select().single());
 // the list's order everywhere it's shown; expense codes follow it

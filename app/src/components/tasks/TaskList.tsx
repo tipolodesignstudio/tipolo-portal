@@ -3,6 +3,7 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { undoable } from "@/lib/undo";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,7 @@ export function TaskCheck({ task, className }: { task: Task; className?: string 
     try {
       await setTaskDone(task, done);
       refresh();
-      if (done) toast.success(`Done: ${task.title}`, { action: { label: "Undo", onClick: () => setTaskDone({ ...task, done: true, done_at: stamp }, false).then(refresh) } });
+      if (done) undoable(`Done: ${task.title}`, () => setTaskDone({ ...task, done: true, done_at: stamp }, false).then(refresh));
     } catch (err) { toast.error((err as Error).message); }
   };
   return (

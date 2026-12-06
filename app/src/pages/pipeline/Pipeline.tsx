@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ExternalLink, FileText, Plus, Search, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
+import { undoable } from "@/lib/undo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -79,10 +80,9 @@ export function Pipeline() {
       else if (r.ok === "convert") setConvert(c.kind === "proposal" ? c.proposal : null);
       else {
         const undo = r.undo;
-        toast.success(`${c.number ? `${c.number} ` : ""}${c.title} → ${to}`, undo ? { action: { label: "Undo", onClick: async () => {
-          try { await undo(); } catch (e) { toast.error((e as Error).message); }
-          refreshAll(qc);
-        } } } : undefined);
+        const label = `${c.number ? `${c.number} ` : ""}${c.title} → ${to}`;
+        if (undo) undoable(label, async () => { try { await undo(); } finally { refreshAll(qc); } });
+        else toast.success(label);
       }
     } catch (e) { toast.error((e as Error).message); }
     await refreshAll(qc);

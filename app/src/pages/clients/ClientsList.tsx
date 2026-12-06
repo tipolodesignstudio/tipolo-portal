@@ -165,7 +165,7 @@ export function ClientsList() {
   );
 }
 
-function NewCompany({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+export function NewCompany({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const qc = useQueryClient();
   const [name, setName] = React.useState("");
   const [individual, setIndividual] = React.useState(false);

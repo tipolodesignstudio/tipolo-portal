@@ -4,6 +4,7 @@
 // timeline until they're dragged onto it. Billed entries stay put.
 import * as React from "react";
 import { toast } from "sonner";
+import { undoable } from "@/lib/undo";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { minutesToHM } from "@/lib/format";
@@ -84,7 +85,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
     const before = { entry_date: e.entry_date, start_time: e.start_time, minutes: e.minutes };
     try {
       await m.save.mutateAsync({ id: e.id, patch: patch as never });
-      toast.success(label, { action: { label: "Undo", onClick: () => m.save.mutate({ id: e.id, patch: before as never }) } });
+      undoable(label, () => m.save.mutateAsync({ id: e.id, patch: before as never }));
     } catch (err) { toast.error((err as Error).message); }
   };
 

@@ -14,13 +14,13 @@ import { cn } from "@/lib/utils";
 import { money } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import {
-  categoryCreate, categoryDelete, categoryList, categoryRecode, categoryRename, categoryReorder, createTier, deleteTier, saveSettings, setDefaultTier,
+  categoryCreate, categoryDelete, categoryDescribe, categoryList, categoryRecode, categoryRename, categoryReorder, createTier, deleteTier, saveSettings, setDefaultTier,
   settingsQuery, updateTier, uploadBranding, type Settings as S,
 } from "@/lib/data/settings";
 import { booksKeys, booksStateQuery, setBooksState, setCostRate, staffQuery } from "@/lib/data/books";
 import { drive, linkAccountingFolder, linkFolder } from "@/lib/books";
 
-const TABS = [["business", "Business"], ["rates", "Rates"], ["taxes", "Taxes"], ["numbering", "Numbering"], ["lists", "Categories & lists"], ["drive", "Google Drive"]] as const;
+const TABS = [["business", "Business"], ["rates", "Rates & taxes"], ["numbering", "Numbering"], ["lists", "Categories & lists"], ["drive", "Google Drive"]] as const;
 type Tab = (typeof TABS)[number][0];
 const TAB_KEY = "tipolo.settings.tab";
 
@@ -30,7 +30,7 @@ const COLS = "columns-1 gap-6 lg:columns-2 2xl:columns-3 [&>*]:mb-6 [&>*]:break-
 export function Settings() {
   const { data: s, isLoading, error } = useQuery(settingsQuery);
   const [tab, setTab] = React.useState<Tab>(() => {
-    try { const t = localStorage.getItem(TAB_KEY); return (TABS.find(([id]) => id === t)?.[0] ?? "business"); } catch { return "business"; }
+    try { const t = localStorage.getItem(TAB_KEY) === "taxes" ? "rates" : localStorage.getItem(TAB_KEY); return (TABS.find(([id]) => id === t)?.[0] ?? "business"); } catch { return "business"; }
   });
   const choose = (t: Tab) => { setTab(t); try { localStorage.setItem(TAB_KEY, t); } catch { /* */ } };
 
@@ -50,8 +50,12 @@ export function Settings() {
         : (
           <div>
             {tab === "business" && <Business s={s} />}
-            {tab === "rates" && <Rates s={s} />}
-            {tab === "taxes" && <div className={COLS}><Taxes s={s} /></div>}
+            {tab === "rates" && (
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <Rates s={s} />
+                <div className="space-y-6"><Taxes s={s} /></div>
+              </div>
+            )}
             {tab === "numbering" && <Numbering s={s} />}
             {tab === "lists" && <Lists />}
             {tab === "drive" && <DriveTab />}
@@ -153,7 +157,7 @@ function Rates({ s }: { s: S }) {
   const hours = Number(hoursPerDay) || 0;
 
   return (
-    <div className={COLS}>
+    <div className="space-y-6">
       <Card>
         <CardTitle>Staff rates</CardTitle>
         <p className="mt-1 text-[13px] text-ink-soft">One row per tier. The <strong>default</strong> tier is the rate a proposal quotes and the one a project falls back to when neither it nor its client sets a rate. The whole list prints as the proposal's rate card.</p>
@@ -372,7 +376,7 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
   const { data: saved = [] } = useQuery({ queryKey: ["settings", table], queryFn: () => categoryList(table) });
   const [name, setName] = React.useState("");
   const refresh = () => { qc.invalidateQueries({ queryKey: ["settings", table] }); qc.invalidateQueries({ queryKey: table === "client_categories" ? ["client_categories"] : booksKeys.categories }); };
-  type Cat = (typeof saved)[number] & { code?: string | null; code_locked?: boolean };
+  type Cat = (typeof saved)[number] & { code?: string | null; code_locked?: boolean; description?: string | null };
   const drag = useDragOrder(saved as Cat[], (c) => c.id, async (ids) => { await categoryReorder(table, ids); refresh(); });
   const rows = drag.rows;
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast.error((e as Error).message); } };
@@ -388,9 +392,15 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
               key={c.code ?? ""} placeholder="Code" defaultValue={c.code ?? ""} title={table === "expense_categories" ? (c.code_locked ? "Typed code — stays put. Clear it to follow the list order." : "Follows the list order") : undefined}
               onBlur={(e) => e.target.value.trim().toUpperCase() !== (c.code ?? "") && run(() => categoryRecode(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-            <Input className="h-8 flex-1 border-transparent hover:border-border" defaultValue={c.name}
+            <Input className={cn("h-8 border-transparent hover:border-border", table === "expense_categories" ? "w-56 min-w-0 shrink" : "flex-1")} defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.name && run(() => categoryRename(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+            {table === "expense_categories" && (
+              <Input className="h-8 min-w-0 flex-1 border-transparent text-ink-soft hover:border-border" placeholder="Description"
+                key={c.description ?? ""} defaultValue={c.description ?? ""}
+                onBlur={(e) => e.target.value.trim() !== (c.description ?? "") && run(() => categoryDescribe(c.id, e.target.value))}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+            )}
             <button title="Delete" className="text-ink-faint hover:text-bad" onClick={async () => {
               if (await confirm({ title: "Delete category", message: `Delete “${c.name}”? It's cleared from anything that uses it.`, confirm: "Delete", danger: true })) run(() => categoryDelete(table, c.id));
             }}><Trash2 className="size-3.5" /></button>
@@ -439,9 +449,10 @@ function MethodList({ field, title }: { field: "expense_payment_methods" | "inco
 
 function Lists() {
   return (
-    <div className={COLS}>
-      <CategoryList table="client_categories" title="Client categories" hint="One per client; filterable on the Clients list." />
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <CategoryList table="expense_categories" title="Expense categories" hint="Used on expenses and fixed costs, and as the Excel tracker's Category dropdown." />
+      <div className="space-y-6">
+      <CategoryList table="client_categories" title="Client categories" hint="One per client; filterable on the Clients list." />
       <Card>
         <CardTitle>Payment methods</CardTitle>
         <p className="mt-1 text-[13px] text-ink-soft">The choices on an expense or a payment, and the dropdowns in the Excel tracker.</p>
@@ -450,6 +461,7 @@ function Lists() {
           <MethodList field="income_payment_methods" title="Income" />
         </div>
       </Card>
+      </div>
     </div>
   );
 }

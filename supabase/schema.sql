@@ -1755,3 +1755,7 @@ update public.expense_categories set code_locked = true where code = '99';
 -- calendar. Entries without one (everything logged before this) sit above the timeline.
 
 alter table public.time_entries add column if not exists start_time time;
+
+-- ===== 0037_category_descriptions.sql =====
+-- 0037: a short description on each expense category
+alter table public.expense_categories add column if not exists description text;

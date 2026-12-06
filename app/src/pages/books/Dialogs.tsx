@@ -154,10 +154,10 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
         </Field>
         <Field label="Description *" className="sm:col-span-2"><Textarea autoFocus rows={3} value={f.description} onChange={set("description")} placeholder="Office table" /></Field>
         <TaxFields t={tax} onChange={setTax} />
-        <Field label="Category">
+        <Field label="Category" hint={categories.find((c) => c.id === f.category_id)?.description ?? undefined}>
           <Select value={f.category_id} onChange={set("category_id")}>
             <option value="">Uncategorized</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{categoryLabel(c)}</option>)}
+            {categories.map((c) => <option key={c.id} value={c.id} title={c.description ?? undefined}>{categoryLabel(c)}</option>)}
           </Select>
         </Field>
         {method.field}

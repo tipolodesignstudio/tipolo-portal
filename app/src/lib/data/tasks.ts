@@ -15,7 +15,7 @@ export type Task = Tables<"tasks"> & {
 export type TaskLink = Partial<Pick<Task, "client_id" | "contact_id" | "deal_id" | "project_id">>;
 export type RecordKind = "client" | "contact" | "deal" | "project";
 
-const TASK = "*, client:client_id(id, name), contact:contact_id(id, name), deal:deal_id(id, title), project:project_id(id, number, title), assignee:assigned_to(id, full_name, email)";
+export const TASK = "*, client:client_id(id, name), contact:contact_id(id, name), deal:deal_id(id, title), project:project_id(id, number, title), assignee:assigned_to(id, full_name, email)";
 
 function unwrap<T>({ data, error }: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (error) throw new Error(error.message);

@@ -1,14 +1,20 @@
 import * as React from "react";
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { CommandMenu } from "./CommandMenu";
-import { Timer } from "@/components/time/Timer";
-import { useQuery } from "@tanstack/react-query";
+import { CommandMenu, type CommandAction } from "./CommandMenu";
+import { Timer, timerCommand } from "@/components/time/Timer";
+import { TimeEntryDialog } from "@/components/time/TimeEntryDialog";
+import { TaskDialog } from "@/components/tasks/TaskList";
+import { NewLead } from "@/pages/pipeline/Pipeline";
+import { NewCompany } from "@/pages/clients/ClientsList";
+import { ExpenseDialog, IncomeDialog } from "@/pages/books/Dialogs";
+import { isTyping, undoLast } from "@/lib/undo";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { groupOf, openTasksQuery } from "@/lib/data/tasks";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -17,6 +23,11 @@ export function AppShell() {
   const { session } = useAuth();
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [action, setAction] = React.useState<CommandAction | null>(null);
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const done = () => setAction(null);
+  const run = (a: CommandAction) => { if (a.kind === "timer") timerCommand(a.op); else setAction(a); };
   const [collapsed, setCollapsed] = React.useState(() => { try { return localStorage.getItem("tipolo.sidebar") === "collapsed"; } catch { return false; } });
   // my tasks due today or overdue, beside Tasks in the menu
   const { data: openTasks = [] } = useQuery({ ...openTasksQuery, enabled: !!session });
@@ -30,6 +41,10 @@ export function AppShell() {
       if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setSearchOpen((v) => !v);
+      } else if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !isTyping(e.target)
+        && !document.querySelector("[role=dialog]")) {
+        e.preventDefault();
+        undoLast();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -66,7 +81,7 @@ export function AppShell() {
           </button>
         )}
 
-        <Timer compact={collapsed} />
+        <Timer compact={collapsed} listen />
 
         <nav className="flex flex-col gap-0.5">
           {NAV.map((n) => (
@@ -121,7 +136,13 @@ export function AppShell() {
       </main>
 
       {/* mounted only while open, so the search box always starts empty */}
-      {searchOpen && <CommandMenu open onOpenChange={setSearchOpen} />}
+      {searchOpen && <CommandMenu open onOpenChange={setSearchOpen} onAction={run} />}
+      {action?.kind === "task" && <TaskDialog task={action.task} onClose={done} />}
+      {action?.kind === "lead" && <NewLead onClose={done} onCreated={(id) => { done(); navigate({ to: "/pipeline", search: { lead: id } }); }} />}
+      {action?.kind === "company" && <NewCompany onClose={done} onCreated={(id) => { done(); navigate({ to: "/clients", search: { company: id } }); }} />}
+      {action?.kind === "time" && <TimeEntryDialog onClose={done} />}
+      {action?.kind === "expense" && <ExpenseDialog onClose={done} onSaved={() => { done(); qc.invalidateQueries({ queryKey: ["books"] }); }} />}
+      {action?.kind === "income" && <IncomeDialog onClose={done} onSaved={() => { done(); qc.invalidateQueries({ queryKey: ["books"] }); }} />}
     </div>
   );
 }

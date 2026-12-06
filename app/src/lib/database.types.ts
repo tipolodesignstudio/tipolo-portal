@@ -450,6 +450,7 @@ export type Database = {
         Row: {
           code_locked: boolean
           code: string | null
+          description: string | null
           created_at: string
           id: string
           name: string
@@ -458,6 +459,7 @@ export type Database = {
         Insert: {
           code_locked?: boolean
           code?: string | null
+          description?: string | null
           created_at?: string
           id?: string
           name: string
@@ -466,6 +468,7 @@ export type Database = {
         Update: {
           code_locked?: boolean
           code?: string | null
+          description?: string | null
           created_at?: string
           id?: string
           name?: string

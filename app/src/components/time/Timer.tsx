@@ -12,7 +12,10 @@ import { TimeEntryDialog, type TimePrefill } from "./TimeEntryDialog";
 
 /* The running timer, in the sidebar. Stopping it opens the time-entry dialog with the
    elapsed time filled in. */
-export function Timer({ compact = false }: { compact?: boolean } = {}) {
+export const TIMER_EVENT = "tipolo:timer";
+export const timerCommand = (op: "start" | "stop") => window.dispatchEvent(new CustomEvent(TIMER_EVENT, { detail: op }));
+
+export function Timer({ compact = false, listen = false }: { compact?: boolean; listen?: boolean } = {}) {
   const [state, setState] = React.useState<TimerState | null>(readTimer);
   const [now, setNow] = React.useState(() => Date.now());
   const [starting, setStarting] = React.useState(false);
@@ -39,6 +42,15 @@ export function Timer({ compact = false }: { compact?: boolean } = {}) {
     setLogging({ project_id: state.projectId, minutes, entry_date: localISO(at),
       start_time: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` });
   };
+  // the command bar starts and stops it
+  const stopRef = React.useRef(stop);
+  React.useLayoutEffect(() => { stopRef.current = stop; });
+  React.useEffect(() => {
+    if (!listen) return;
+    const on = (e: Event) => { if ((e as CustomEvent).detail === "stop") stopRef.current(); else setStarting(true); };
+    window.addEventListener(TIMER_EVENT, on);
+    return () => window.removeEventListener(TIMER_EVENT, on);
+  }, [listen]);
   const discard = async () => {
     if (await confirm({ title: "Discard timer", message: "Discard the running timer without logging any time?", confirm: "Discard", danger: true })) {
       writeTimer(null); setState(null);
