@@ -160,7 +160,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
   return (
     <div className={cn("overflow-hidden rounded-lg border border-border bg-card select-none", drag && (drag.kind === "resize" ? "cursor-ns-resize" : "cursor-grabbing"))}>
       {/* days */}
-      <div className="grid border-b border-border" style={{ gridTemplateColumns: grid }}>
+      <div className="grid overflow-y-hidden border-b border-border" style={{ gridTemplateColumns: grid, scrollbarGutter: "stable" }}>
         <div />
         {days.map((d, i) => (
           <div key={d} className={cn("border-l border-border/70 px-2.5 py-2", (i === 0 || i === 6) && "bg-bg/60")}>
@@ -176,7 +176,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
 
       {/* entries with no start time */}
       {anyLoose && (
-        <div className="grid border-b border-border" style={{ gridTemplateColumns: grid }}>
+        <div className="grid overflow-y-hidden border-b border-border" style={{ gridTemplateColumns: grid, scrollbarGutter: "stable" }}>
           <div className="px-2 py-1.5 text-right text-[10.5px] leading-tight text-ink-faint">no time</div>
           {days.map((d, i) => (
             <div key={d} className={cn("space-y-1 border-l border-border/70 p-1", (i === 0 || i === 6) && "bg-bg/60")}>
@@ -195,7 +195,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
       )}
 
       {/* the timeline */}
-      <div ref={scroller} className="relative max-h-[calc(100vh-330px)] min-h-[420px] overflow-y-auto">
+      <div ref={scroller} className="relative max-h-[calc(100vh-330px)] min-h-[420px] overflow-y-auto" style={{ scrollbarGutter: "stable" }}>
         <div className="grid" style={{ gridTemplateColumns: grid, height: 24 * HOUR }}>
           <div className="relative">
             {Array.from({ length: 23 }, (_, h) => (
