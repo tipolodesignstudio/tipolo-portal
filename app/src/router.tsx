@@ -47,7 +47,7 @@ const project = createRoute({
 const invoices = createRoute({ getParentRoute: () => root, path: "/invoices", component: InvoicesList });
 const invoicesFromDrive = createRoute({ getParentRoute: () => root, path: "/invoices/from-drive", component: InvoicesFromDrive });
 const invoice = createRoute({ getParentRoute: () => root, path: "/invoices/$id", component: InvoiceBuilder, staticData: { fullBleed: true } });
-const settings = createRoute({ getParentRoute: () => root, path: "/settings", component: Settings });
+const settings = createRoute({ getParentRoute: () => root, path: "/settings", component: Settings, staticData: { wide: true } });
 const books = createRoute({ getParentRoute: () => root, path: "/expenses", component: IncomeExpenses, staticData: { wide: true } });
 const timesheets = createRoute({ getParentRoute: () => root, path: "/timesheets", component: Timesheets });
 const importPdf = createRoute({ getParentRoute: () => root, path: "/proposals/import", component: ImportPdf });

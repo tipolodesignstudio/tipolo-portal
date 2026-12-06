@@ -24,6 +24,9 @@ const TABS = [["business", "Business"], ["rates", "Rates"], ["taxes", "Taxes"], 
 type Tab = (typeof TABS)[number][0];
 const TAB_KEY = "tipolo.settings.tab";
 
+// cards flow into columns as the window widens, so a tab reads across rather than down
+const COLS = "columns-1 gap-6 lg:columns-2 2xl:columns-3 [&>*]:mb-6 [&>*]:break-inside-avoid";
+
 export function Settings() {
   const { data: s, isLoading, error } = useQuery(settingsQuery);
   const [tab, setTab] = React.useState<Tab>(() => {
@@ -45,10 +48,10 @@ export function Settings() {
       {error ? <div className="rounded-md bg-bad-bg px-4 py-3 text-sm text-bad">{(error as Error).message}</div>
         : isLoading || !s ? <div className="h-64 animate-pulse rounded-lg bg-card" />
         : (
-          <div className="max-w-3xl">
+          <div>
             {tab === "business" && <Business s={s} />}
             {tab === "rates" && <Rates s={s} />}
-            {tab === "taxes" && <Taxes s={s} />}
+            {tab === "taxes" && <div className={COLS}><Taxes s={s} /></div>}
             {tab === "numbering" && <Numbering s={s} />}
             {tab === "lists" && <Lists />}
             {tab === "drive" && <DriveTab />}
@@ -81,7 +84,7 @@ function Business({ s }: { s: S }) {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
   const nul = (v: string) => v.trim() || null;
   return (
-    <div className="space-y-6">
+    <div className={COLS}>
       <Card>
         <CardTitle>Business identity</CardTitle>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save({
@@ -150,7 +153,7 @@ function Rates({ s }: { s: S }) {
   const hours = Number(hoursPerDay) || 0;
 
   return (
-    <div className="space-y-6">
+    <div className={COLS}>
       <Card>
         <CardTitle>Staff rates</CardTitle>
         <p className="mt-1 text-[13px] text-ink-soft">One row per tier. The <strong>default</strong> tier is the rate a proposal quotes and the one a project falls back to when neither it nor its client sets a rate. The whole list prints as the proposal's rate card.</p>
@@ -288,7 +291,7 @@ function Numbering({ s }: { s: S }) {
   const [next, setNext] = React.useState(String(next0));
   const st = Math.max(1, Number(start) || 101);
   return (
-    <div className="space-y-6">
+    <div className={COLS}>
       <Card>
         <CardTitle>Job numbers</CardTitle>
         <p className="mt-1 text-[13px] text-ink-soft">Jobs are numbered <code>YYNNN</code>: a proposal draws the next one and keeps it as the project number when converted. Invoices are <code>YYNNN-XXX</code>, the project number plus a count from 001.</p>
@@ -436,7 +439,7 @@ function MethodList({ field, title }: { field: "expense_payment_methods" | "inco
 
 function Lists() {
   return (
-    <div className="space-y-6">
+    <div className={COLS}>
       <CategoryList table="client_categories" title="Client categories" hint="One per client; filterable on the Clients list." />
       <CategoryList table="expense_categories" title="Expense categories" hint="Used on expenses and fixed costs, and as the Excel tracker's Category dropdown." />
       <Card>
@@ -473,7 +476,7 @@ function DriveTab() {
     return <Card><p className="text-sm text-ink-soft">Google Drive isn't switched on: it needs a Google OAuth client ID in <code>config.js</code> (SETUP.md → Google Drive).</p></Card>;
   }
   return (
-    <div className="space-y-6">
+    <div className={COLS}>
       <Card>
         <CardTitle>Connection</CardTitle>
         <div className="mt-3 flex flex-wrap items-center gap-3">
