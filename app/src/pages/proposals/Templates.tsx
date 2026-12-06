@@ -59,7 +59,7 @@ export function TemplatesList() {
         <Link to="/proposals" className="inline-flex items-center gap-1 text-[13px] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-3xl">Proposal templates</h1>
+            <h1 className="text-2xl">Proposal templates</h1>
             <p className="mt-1 text-sm text-ink-soft">Your standard wording and fees. Tokens like <code className="rounded bg-bg-alt px-1">{"{{client.name}}"}</code> fill in when a proposal is created from one.</p>
           </div>
           <Button onClick={() => navigate({ to: "/proposals/templates/$id", params: { id: "new" } })}><Plus />New template</Button>

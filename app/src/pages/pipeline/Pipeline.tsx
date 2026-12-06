@@ -98,7 +98,7 @@ export function Pipeline() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Pipeline</h1>
+          <h1 className="text-2xl">Pipeline</h1>
           <p className="mt-1 text-sm text-ink-soft">{loading ? "Loading…"
             : [plural(count("Leads"), "lead"), plural(count("Draft", "Sent"), "proposal"), `${count("Active")} active`].join(" · ")}</p>
         </div>
@@ -114,7 +114,7 @@ export function Pipeline() {
         : loading ? <div className="h-96 animate-pulse rounded-lg border border-border bg-card" />
         : (
           <div className="-mx-1 overflow-x-auto pb-2">
-            <div className="grid min-w-[1240px] grid-cols-7 gap-3 px-1">
+            <div className="grid min-w-[1050px] grid-cols-7 gap-3 px-1">
               {COLUMNS.map((col) => {
                 const list = shown.filter((c) => c.col === col);
                 const total = list.reduce((s, c) => s + (Number(c.value) || 0), 0);

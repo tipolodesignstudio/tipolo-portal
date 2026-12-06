@@ -29,14 +29,14 @@ export function AppShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const item = "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13.5px] transition-colors";
+  const item = "flex items-center gap-2.5 rounded-md px-2.5 py-[5px] text-[13px] transition-colors [&_svg]:text-ink-faint";
 
   return (
     <div className="flex min-h-full">
-      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-border bg-bg-alt/60 px-3 py-4 md:flex">
+      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-border bg-bg-alt px-2.5 py-4 md:flex">
         <div className="mb-5 px-2.5">
-          <div className="font-heading text-xl leading-none text-accent">tipolo</div>
-          <div className="mt-1 text-[11px] uppercase tracking-wider text-ink-faint">Studio portal</div>
+          <div className="font-brand text-xl font-medium leading-none text-brand">tipolo</div>
+          <div className="mt-1 text-[11.5px] text-ink-faint">Studio portal</div>
         </div>
 
         <button
@@ -53,7 +53,7 @@ export function AppShell() {
         <nav className="flex flex-col gap-0.5">
           {NAV.map((n) => (
             <Link key={n.label} to={n.to} className={cn(item, "text-ink-soft hover:bg-card hover:text-ink")}
-                  activeProps={{ className: "bg-card text-ink font-medium shadow-[0_1px_2px_rgb(36_42_32/0.06)]" }}
+                  activeProps={{ className: "bg-card text-ink font-medium shadow-[0_0_0_1px_var(--color-border)] [&_svg]:!text-ink" }}
                   activeOptions={{ exact: n.to === "/" }}>
               <n.icon className="size-4" />{n.label}
             </Link>
@@ -73,7 +73,7 @@ export function AppShell() {
         <div className="border-b border-border md:hidden">
           <div className="flex items-center gap-2 px-4 py-3">
             <Button variant="ghost" size="icon" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? <X /> : <Menu />}</Button>
-            <span className="font-heading text-lg text-accent">tipolo</span>
+            <span className="font-brand text-lg text-brand">tipolo</span>
             <Button variant="outline" size="sm" className="ml-auto" onClick={() => setSearchOpen(true)}>
               <Search />Search
             </Button>
@@ -93,7 +93,7 @@ export function AppShell() {
           )}
         </div>
         {fullBleed ? <Outlet /> : (
-          <div className={cn("mx-auto px-4 py-6 md:px-8 md:py-8", wide ? "max-w-none" : "max-w-6xl")}>
+          <div className={cn("mx-auto px-4 py-6 md:px-8 md:py-7", wide ? "max-w-none" : "max-w-[1600px]")}>
             <Outlet />
           </div>
         )}

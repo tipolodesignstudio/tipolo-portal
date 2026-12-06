@@ -92,7 +92,7 @@ export function FromDrive() {
         <Link to="/proposals" className="inline-flex items-center gap-1 text-[13px] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-3xl">Import from Google Drive</h1>
+            <h1 className="text-2xl">Import from Google Drive</h1>
             <p className="mt-1 text-sm text-ink-soft">Lines 05_Proposals and 06_Projects up against the portal by job number. Nothing in Drive is changed.</p>
           </div>
           <div className="flex items-center gap-2">

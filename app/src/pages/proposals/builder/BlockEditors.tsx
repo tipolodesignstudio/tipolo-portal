@@ -66,7 +66,7 @@ function IconBtn({ children, danger, ...props }: React.ButtonHTMLAttributes<HTML
 
 /* ---------------- text ---------------- */
 
-const HEADING = ["", "font-heading text-[19px] font-medium", "font-heading text-[15.5px] font-medium", "text-[13.5px] font-bold"];
+const HEADING = ["", "font-brand text-[19px] font-medium", "font-brand text-[15.5px] font-medium", "text-[13.5px] font-bold"];
 
 export function TextBlock({ block, editable, active, onChange }: {
   block: Block; editable: boolean; active: boolean; onChange: (patch: Partial<Block>) => void;

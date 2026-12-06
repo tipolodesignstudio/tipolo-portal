@@ -76,7 +76,7 @@ export function ProjectsList() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-3xl">Projects</h1>
+        <h1 className="text-2xl">Projects</h1>
         <p className="mt-1 text-sm text-ink-soft">
           {isLoading ? "Loading…" : `${rows.length} project${rows.length === 1 ? "" : "s"}`}
           {unbilled > 0 && <> · <span className="text-warn">{money(unbilled)} of time not yet invoiced</span></>}

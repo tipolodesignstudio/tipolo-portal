@@ -40,7 +40,7 @@ export function Timesheets() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Timesheets</h1>
+          <h1 className="text-2xl">Timesheets</h1>
           <p className="mt-1 text-sm text-ink-soft">
             {dayLabel(days[0], { month: "short", day: "numeric" })} – {dayLabel(days[6], { month: "short", day: "numeric", year: "numeric" })}
           </p>
@@ -76,7 +76,7 @@ export function Timesheets() {
           ["Billable value", money(value), "at the rates logged"],
         ].map(([k, v, d]) => (
           <div key={k} className="rounded-lg border border-border bg-card px-5 py-4">
-            <div className="text-[12px] uppercase tracking-wide text-ink-faint">{k}</div>
+            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
             <div className="mt-1 font-heading text-2xl tabular-nums">{v}</div>
             <div className="text-[12.5px] text-ink-soft">{d}</div>
           </div>
@@ -167,7 +167,7 @@ function Grid({ days, today, entries, onCell }: {
         </tbody>
         <tfoot>
           <tr className="border-t border-border bg-bg/60">
-            <td className="px-4 py-2.5 text-[12px] uppercase tracking-wide text-ink-faint">Day total</td>
+            <td className="px-4 py-2.5 text-[12px] font-medium text-ink-faint">Day total</td>
             {days.map((d, i) => <td key={d} className={cn("px-2 text-center text-[13px] tabular-nums text-ink-soft", weekend(i) && "bg-bg-alt/40")}>{dayTotal(d) ? minutesToHM(dayTotal(d)) : "—"}</td>)}
             <td className="px-3 text-right font-medium tabular-nums">{minutesToHM(sum(entries))}</td>
           </tr>

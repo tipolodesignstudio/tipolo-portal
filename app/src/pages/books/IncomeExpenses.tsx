@@ -64,7 +64,7 @@ export function IncomeExpenses() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Income &amp; Expenses</h1>
+          <h1 className="text-2xl">Income &amp; Expenses</h1>
           <p className="mt-1 text-sm text-ink-soft">The Income &amp; Expense Tracker. Entries made here are copied to the Excel file in Google Drive.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -261,7 +261,7 @@ function SummaryTab() {
           ["Net", money(net), "income − expenses"],
         ].map(([k, v, d], idx) => (
           <div key={k} className="rounded-lg border border-border bg-card px-4 py-3">
-            <div className="text-[11.5px] uppercase tracking-wide text-ink-faint">{k}</div>
+            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
             <div className={cn("mt-1 font-heading text-xl tabular-nums", idx === 4 && net < 0 && "text-bad")}>{v}</div>
             {d && <div className="text-[12px] text-ink-soft">{d}</div>}
           </div>
@@ -269,18 +269,18 @@ function SummaryTab() {
       </div>
       {year && (
         <div className="rounded-lg border border-border bg-card p-4">
-          <div className="mb-2 text-[12px] uppercase tracking-wide text-ink-faint">Income and expenses by month, {year}</div>
+          <div className="mb-2 text-[12px] font-medium text-ink-faint">Income and expenses by month, {year}</div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#E6E1D3" />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#7C8A6B", fontSize: 12 }} />
-                <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "#7C8A6B", fontSize: 12 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
-                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(63,74,32,0.05)" }} contentStyle={{ borderRadius: 8, border: "1px solid #D8D3C4", fontSize: 13 }} />
+                <CartesianGrid vertical={false} stroke="#EDEDEB" />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: 12 }} />
+                <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "#8B8B93", fontSize: 12 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
+                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: 13 }} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Income" fill="#3F4A20" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="Expenses" stackId="out" fill="#B8A88A" isAnimationActive={false} />
-                <Bar dataKey="Labour" stackId="out" fill="#D9CDB4" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Income" fill="#1F2419" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Expenses" stackId="out" fill="#A1A1AA" isAnimationActive={false} />
+                <Bar dataKey="Labour" stackId="out" fill="#D4D4D8" radius={[3, 3, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -288,7 +288,7 @@ function SummaryTab() {
       )}
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <table className="w-full text-sm">
-          <thead><tr className="border-b border-border bg-bg/60 text-[11.5px] uppercase tracking-wide text-ink-faint">
+          <thead><tr className="border-b border-border bg-bg/60 text-[12px] font-medium text-ink-faint">
             <th className="px-4 py-2.5 text-left font-medium">Category</th><th className="w-32 px-4 py-2.5 text-right font-medium">Total</th><th className="w-[40%]" />
           </tr></thead>
           <tbody>
@@ -335,7 +335,7 @@ function FixedTab({ onChanged }: { onChanged: () => void }) {
       <p className="text-sm text-ink-soft">What the studio spends in a year before any project. Changes save as you leave a field.</p>
       <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full min-w-[680px] text-sm">
-          <thead><tr className="border-b border-border bg-bg/60 text-[11.5px] uppercase tracking-wide text-ink-faint">
+          <thead><tr className="border-b border-border bg-bg/60 text-[12px] font-medium text-ink-faint">
             <th className="px-3 py-2.5 text-left font-medium">Cost item</th><th className="w-52 px-3 py-2.5 text-left font-medium">Category</th>
             <th className="w-32 px-3 py-2.5 text-right font-medium">Annual cost</th><th className="px-3 py-2.5 text-left font-medium">Notes</th><th className="w-10" />
           </tr></thead>

@@ -24,7 +24,7 @@ const NO_FILTER = { projectId: "", categoryId: "", billable: "", billed: "" } as
 function Stat({ label, value, sub, to, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; to?: string; tone?: "bad" | "warn" }) {
   const body = (
     <Card className={cn("h-full py-4 transition-shadow", to && "group-hover:shadow-md")}>
-      <div className="text-[11.5px] uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="text-[12px] font-medium text-ink-faint">{label}</div>
       <div className={cn("mt-1 font-heading text-2xl tabular-nums", tone === "bad" && "text-bad", tone === "warn" && "text-warn")}>{value}</div>
       {sub && <div className="mt-0.5 text-[12.5px] text-ink-soft">{sub}</div>}
     </Card>
@@ -86,7 +86,7 @@ export function Home() {
     <div className="space-y-6">
       <header>
         <div className="text-sm text-ink-faint">{now.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric" })}</div>
-        <h1 className="mt-1 text-3xl">Good to see you{first ? `, ${first}` : ""}</h1>
+        <h1 className="mt-1 text-2xl">Good to see you{first ? `, ${first}` : ""}</h1>
       </header>
 
       {err && <div className="rounded-md bg-bad-bg px-4 py-3 text-sm text-bad">Couldn't load everything: {err.message}</div>}
@@ -116,14 +116,14 @@ export function Home() {
           <div className="mt-3 h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthly} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#E6E1D3" />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#7C8A6B", fontSize: 12 }} />
-                <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "#7C8A6B", fontSize: 12 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
-                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(63,74,32,0.05)" }} contentStyle={{ borderRadius: 8, border: "1px solid #D8D3C4", fontSize: 13 }} />
+                <CartesianGrid vertical={false} stroke="#EDEDEB" />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: 12 }} />
+                <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "#8B8B93", fontSize: 12 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
+                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: 13 }} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Income" fill="#3F4A20" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="Expenses" stackId="out" fill="#B8A88A" isAnimationActive={false} />
-                <Bar dataKey="Labour" stackId="out" fill="#D9CDB4" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Income" fill="#1F2419" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Expenses" stackId="out" fill="#A1A1AA" isAnimationActive={false} />
+                <Bar dataKey="Labour" stackId="out" fill="#D4D4D8" radius={[3, 3, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

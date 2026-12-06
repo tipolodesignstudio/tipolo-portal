@@ -9,7 +9,7 @@ function Frame({ children, subtitle }: { children: React.ReactNode; subtitle: st
     <div className="grid min-h-full place-items-center px-4">
       <div className="w-full max-w-sm rounded-lg border border-border bg-card p-8 shadow-sm">
         <div className="mb-6">
-          <div className="font-heading text-2xl text-accent">tipolo</div>
+          <div className="font-brand text-2xl text-brand">tipolo</div>
           <div className="mt-1 text-sm text-ink-soft">{subtitle}</div>
         </div>
         {children}

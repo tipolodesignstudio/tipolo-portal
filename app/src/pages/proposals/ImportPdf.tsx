@@ -44,7 +44,7 @@ export function ImportPdf() {
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
         <Link to="/proposals" className="inline-flex items-center gap-1 text-[13px] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
-        <h1 className="mt-2 text-3xl">Import a proposal</h1>
+        <h1 className="mt-2 text-2xl">Import a proposal</h1>
         <p className="mt-1 text-sm text-ink-soft">The PDF becomes the proposal. Only the client and the fees come into the portal — check them over before creating it.</p>
       </div>
 

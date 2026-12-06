@@ -63,7 +63,7 @@ export function ProposalsList() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Proposals</h1>
+          <h1 className="text-2xl">Proposals</h1>
           <p className="mt-1 text-sm text-ink-soft">
             {isLoading ? "Loading…" : status ? `${rows.length} ${status}` : `${open.length} open · ${money(pipeline)} in the pipeline`}
           </p>

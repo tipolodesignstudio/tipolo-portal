@@ -34,7 +34,7 @@ export function Settings() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-3xl">Settings</h1>
+        <h1 className="text-2xl">Settings</h1>
         <p className="mt-1 text-sm text-ink-soft">These details appear on your proposals and invoices.</p>
       </div>
       <div className="flex flex-wrap gap-1 border-b border-border">

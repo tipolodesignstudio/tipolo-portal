@@ -2,29 +2,34 @@
 
 /* Tipolo's palette and type, from the current portal's css/app.css. */
 @theme {
-  --color-bg: #F5F2E9;
-  --color-bg-alt: #EFEBDD;
+  /* a quiet, neutral workspace: white surfaces, hairline borders, near-black type */
+  --color-bg: #F9F9F8;
+  --color-bg-alt: #F1F1EF;
   --color-card: #FFFFFF;
-  --color-ink: #242A20;
-  --color-ink-soft: #565C4E;
-  --color-ink-faint: #7C8A6B;
-  --color-accent: #3F4A20;
-  --color-accent-dark: #2C3616;
-  --color-border: #D8D3C4;
+  --color-ink: #18181B;
+  --color-ink-soft: #52525B;
+  --color-ink-faint: #8B8B93;
+  --color-accent: #1F2419;
+  --color-accent-dark: #000000;
+  --color-brand: #3F4A20;
+  --color-border: #E6E6E3;
 
-  --color-ok-bg: #E7EDE0;
-  --color-ok: #3F4B33;
-  --color-warn-bg: #F6EED9;
-  --color-warn: #6E5A1E;
-  --color-bad-bg: #F5E3DC;
-  --color-bad: #7A3F1D;
+  --color-ok-bg: #E7F4EC;
+  --color-ok: #1D7445;
+  --color-warn-bg: #FDF3D8;
+  --color-warn: #8A5A00;
+  --color-bad-bg: #FCEBE9;
+  --color-bad: #B42318;
+  --color-info-bg: #E8EFFD;
+  --color-info: #2457C5;
 
-  --font-heading: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-heading: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: "Fredoka", ui-rounded, system-ui, sans-serif;   /* the wordmark only */
 
-  --radius-sm: 7px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
 }
 
 html, body, #root { height: 100%; }
@@ -34,5 +39,6 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { font-family: var(--font-heading); font-weight: 500; }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 500; letter-spacing: -0.01em; }
+body { font-size: 14px; }
 ::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }

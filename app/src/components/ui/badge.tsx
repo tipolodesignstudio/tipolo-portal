@@ -14,7 +14,7 @@ export function Badge({ tone = "grey", className, ...props }:
   React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone | "accent" }) {
   return (
     <span
-      className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-medium leading-5", TONES[tone], className)}
+      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0 text-[12px] font-medium leading-5 before:size-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-80 before:content-['']", TONES[tone], className)}
       {...props}
     />
   );

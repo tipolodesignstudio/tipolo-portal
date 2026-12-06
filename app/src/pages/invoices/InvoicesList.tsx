@@ -62,7 +62,7 @@ export function InvoicesList() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Invoices</h1>
+          <h1 className="text-2xl">Invoices</h1>
           <p className="mt-1 text-sm text-ink-soft">Progress bills against each project's budget.</p>
         </div>
         <div className="flex gap-2">
@@ -78,7 +78,7 @@ export function InvoicesList() {
           [`Paid in ${thisYear}`, money(sum(paidYear)), `${paidYear.length} invoice${paidYear.length === 1 ? "" : "s"}`, ""],
         ].map(([k, v, d, tone]) => (
           <div key={k} className="rounded-lg border border-border bg-card px-5 py-4">
-            <div className="text-[12px] uppercase tracking-wide text-ink-faint">{k}</div>
+            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
             <div className={`mt-1 font-heading text-2xl tabular-nums ${tone}`}>{v}</div>
             <div className="text-[12.5px] text-ink-soft">{d}</div>
           </div>

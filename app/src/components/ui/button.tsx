@@ -10,15 +10,15 @@ const button = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent text-bg hover:bg-accent-dark",
+        default: "bg-accent text-white shadow-sm hover:bg-accent-dark",
         subtle: "bg-bg-alt text-ink hover:bg-border/60",
         ghost: "text-ink-soft hover:bg-bg-alt hover:text-ink",
-        outline: "border border-border bg-card text-ink hover:bg-bg-alt",
+        outline: "border border-border bg-card text-ink shadow-[0_1px_1px_rgb(0_0_0/0.03)] hover:bg-bg-alt",
       },
       size: {
-        default: "h-9 px-4",
-        sm: "h-8 px-3 text-[13px]",
-        icon: "size-9",
+        default: "h-8 px-3.5 text-[13px]",
+        sm: "h-7 px-2.5 text-[12.5px]",
+        icon: "size-8",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

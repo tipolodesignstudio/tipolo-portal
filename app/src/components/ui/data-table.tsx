@@ -31,17 +31,17 @@ export function DataTable<T>({ data, columns, onRowClick, initialSort, empty, de
       <table className="w-full border-collapse text-sm">
         <thead>
           {table.getHeaderGroups().map((hg) => (
-            <tr key={hg.id} className="border-b border-border bg-bg/60">
+            <tr key={hg.id} className="border-b border-border bg-card">
               {hg.headers.map((h) => {
                 const meta = (h.column.columnDef.meta ?? {}) as Meta;
                 const sorted = h.column.getIsSorted();
                 return (
                   <th key={h.id}
-                      className={cn("whitespace-nowrap py-2.5 text-left", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[11.5px] font-medium uppercase tracking-wide text-ink-faint",
+                      className={cn("whitespace-nowrap py-2 text-left", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[12px] font-medium text-ink-faint",
                         meta.align === "right" && "text-right", meta.className)}>
                     {h.isPlaceholder ? null : h.column.getCanSort() ? (
                       <button type="button" onClick={h.column.getToggleSortingHandler()}
-                              className={cn("inline-flex items-center gap-1 uppercase hover:text-ink", sorted && "text-ink")}>
+                              className={cn("inline-flex items-center gap-1 hover:text-ink", sorted && "text-ink")}>
                         {flexRender(h.column.columnDef.header, h.getContext())}
                         {sorted === "asc" ? <ArrowUp className="size-3" /> : sorted === "desc" ? <ArrowDown className="size-3" /> : null}
                       </button>
@@ -60,11 +60,11 @@ export function DataTable<T>({ data, columns, onRowClick, initialSort, empty, de
                   if ((e.target as HTMLElement).closest("button, a, input, textarea, select, [data-stop]")) return;
                   onRowClick(row.original);
                 } : undefined}
-                className={cn("border-b border-border/70 last:border-0", onRowClick && "cursor-pointer hover:bg-bg/60")}>
+                className={cn("border-b border-border/70 last:border-0", onRowClick && "cursor-pointer hover:bg-bg-alt/60")}>
               {row.getVisibleCells().map((cell) => {
                 const meta = (cell.column.columnDef.meta ?? {}) as Meta;
                 return (
-                  <td key={cell.id} className={cn("align-top", dense ? "px-2.5 py-2.5 first:pl-4 last:pr-4" : "px-4 py-3", meta.align === "right" && "text-right tabular-nums", meta.className)}>
+                  <td key={cell.id} className={cn("align-top", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "text-right tabular-nums", meta.className)}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 );

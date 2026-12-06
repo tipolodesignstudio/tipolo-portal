@@ -73,7 +73,7 @@ export function ProjectDetail() {
           {p.source_pdf_path && <>·<button onClick={openSource} className="inline-flex items-center gap-1 hover:text-ink">original PDF<ExternalLink className="size-3" /></button></>}
         </div>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <h1 className="flex flex-wrap items-center gap-2 text-3xl">
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl">
             {p.number && <span className="tabular-nums text-ink-faint">{p.number}</span>}{p.title}
           </h1>
           <div className="flex items-center gap-2">
@@ -90,17 +90,17 @@ export function ProjectDetail() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="py-4 sm:col-span-2">
-          <div className="text-[12px] uppercase tracking-wide text-ink-faint">Billed against budget</div>
+          <div className="text-[12px] font-medium text-ink-faint">Billed against budget</div>
           <BudgetBar className="mt-3" billed={billed} budget={budget} />
           <div className="mt-2 text-[12.5px] text-ink-soft">{money(paid)} paid{billed - paid > 0 && ` · ${money(billed - paid)} outstanding`}</div>
         </Card>
         <Card className="py-4">
-          <div className="text-[12px] uppercase tracking-wide text-ink-faint">Hours logged</div>
+          <div className="text-[12px] font-medium text-ink-faint">Hours logged</div>
           <div className="mt-1 font-heading text-2xl">{hours(minutes)}</div>
           <div className="text-[12.5px] text-ink-soft">{rate != null ? `${money(rate)}/hr` : "no rate"}{labour > 0 && ` · ${money(labour)} cost to the studio`}</div>
         </Card>
         <Card className="py-4">
-          <div className="text-[12px] uppercase tracking-wide text-ink-faint">Not yet invoiced</div>
+          <div className="text-[12px] font-medium text-ink-faint">Not yet invoiced</div>
           <div className={cn("mt-1 font-heading text-2xl", unbilled > 0 && "text-warn")}>{money(unbilled)}</div>
           <div className="text-[12.5px] text-ink-soft">billable time</div>
         </Card>

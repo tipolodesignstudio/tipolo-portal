@@ -115,7 +115,7 @@ export function ClientsList() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Clients</h1>
+          <h1 className="text-2xl">Clients</h1>
           <p className="mt-1 text-sm text-ink-soft">{loading ? "Loading…" : tab === "companies" ? `${shownCompanies.length} compan${shownCompanies.length === 1 ? "y" : "ies"}` : `${shownPeople.length} ${shownPeople.length === 1 ? "person" : "people"}`}</p>
         </div>
         <Button onClick={() => setAdding(true)}><Plus />{tab === "companies" ? "New company" : "New person"}</Button>
