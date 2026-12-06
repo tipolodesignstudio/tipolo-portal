@@ -802,6 +802,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          color: string | null
           cost_rate: number | null
           created_at: string
           email: string
@@ -811,6 +812,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          color?: string | null
           cost_rate?: number | null
           created_at?: string
           email: string
@@ -820,6 +822,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          color?: string | null
           cost_rate?: number | null
           created_at?: string
           email?: string

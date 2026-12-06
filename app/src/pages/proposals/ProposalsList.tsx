@@ -84,7 +84,7 @@ export function ProposalsList() {
       {error ? <EmptyState title="Couldn't load proposals">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
         : (
-          <DataTable data={rows} columns={columns}
+          <DataTable name="proposals" data={rows} columns={columns}
             onRowClick={(p) => navigate({ to: "/proposals/$id", params: { id: p.id } })}
             empty={<EmptyState title={status ? `No ${status} proposals` : "No proposals yet"}>
               Every project starts as a proposal. <button className="text-accent underline" onClick={() => setCreating(true)}>Write one</button>

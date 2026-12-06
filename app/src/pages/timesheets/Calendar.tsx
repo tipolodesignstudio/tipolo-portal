@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { minutesToHM } from "@/lib/format";
 import { useTimeEntryMutations } from "@/lib/data/projects";
 import type { WeekEntry } from "@/lib/data/time";
+import { StaffAvatar, useStaff, type Staff } from "@/lib/staff";
 import type { TimePrefill } from "@/components/time/TimeEntryDialog";
 
 const HOUR = 48;                 // px per hour
@@ -62,6 +63,8 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
   onEdit: (e: WeekEntry) => void; onNew: (p: TimePrefill) => void;
 }) {
   const m = useTimeEntryMutations();
+  const staff = useStaff();
+  const who = (e: WeekEntry) => (e.created_by ? staff.get(e.created_by) : undefined);
   const scroller = React.useRef<HTMLDivElement>(null);
   const cols = React.useRef<HTMLDivElement>(null);
   const [drag, setDrag] = React.useState<Drag | null>(null);
@@ -186,6 +189,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
                   className={cn("flex cursor-grab items-center gap-1 truncate rounded border-l-[3px] px-1.5 py-0.5 text-[11.5px]",
                     drag?.kind === "move" && drag.e.id === e.id && "opacity-40")}
                   style={e.billable ? tint(e.project_id) : { backgroundColor: "var(--color-bg-alt)", borderColor: "var(--color-ink-faint)", color: "var(--color-ink-soft)" }}>
+                  <StaffAvatar person={who(e)} size={14} />
                   <span className="shrink-0 font-medium tabular-nums">{minutesToHM(e.minutes)}</span>
                   <span className="truncate">{e.project?.number} {e.description || e.project?.title}</span>
                 </div>
@@ -219,12 +223,12 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
                     const en = active && drag.kind === "resize" ? drag.end : end;
                     if (active && drag.kind === "move" && drag.moved) return null;   // the ghost shows where it's going
                     return (
-                      <Block key={e.id} e={e} start={s} end={en} lane={l.lane} of={l.of}
+                      <Block key={e.id} e={e} who={who(e)} start={s} end={en} lane={l.lane} of={l.of}
                         onDown={(ev) => startMove(ev, e)} onResize={(ev) => startResize(ev, e)} />
                     );
                   })}
                   {drag?.kind === "move" && drag.moved && drag.day === i && (
-                    <Block e={drag.e} start={drag.start} end={drag.start + drag.e.minutes} lane={0} of={1} ghost />
+                    <Block e={drag.e} who={who(drag.e)} start={drag.start} end={drag.start + drag.e.minutes} lane={0} of={1} ghost />
                   )}
                   {drag?.kind === "create" && drag.day === i && (() => {
                     const [a, b] = drag.a <= drag.b ? [drag.a, drag.b] : [drag.b, drag.a];
@@ -251,8 +255,8 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
   );
 }
 
-function Block({ e, start, end, lane, of, ghost, onDown, onResize }: {
-  e: WeekEntry; start: number; end: number; lane: number; of: number; ghost?: boolean;
+function Block({ e, who, start, end, lane, of, ghost, onDown, onResize }: {
+  e: WeekEntry; who?: Staff; start: number; end: number; lane: number; of: number; ghost?: boolean;
   onDown?: (ev: React.PointerEvent) => void; onResize?: (ev: React.PointerEvent) => void;
 }) {
   const h = Math.max(18, ((end - start) / 60) * HOUR - 2);
@@ -260,17 +264,23 @@ function Block({ e, start, end, lane, of, ghost, onDown, onResize }: {
   const style = e.billable ? tint(e.project_id) : { backgroundColor: "var(--color-bg-alt)", borderColor: "var(--color-ink-faint)", color: "var(--color-ink-soft)" };
   return (
     <div onPointerDown={onDown}
-      title={`${clockLabel(start)} – ${clockLabel(end)} · ${minutesToHM(end - start)} h\n${[e.project?.number, e.project?.title].filter(Boolean).join(" ")}${e.description ? `\n${e.description}` : ""}${e.billable ? "" : "\nnon-billable"}${e.invoice_id ? "\nbilled" : ""}`}
+      title={`${who ? `${who.name}\n` : ""}${clockLabel(start)} – ${clockLabel(end)} · ${minutesToHM(end - start)} h\n${[e.project?.number, e.project?.title].filter(Boolean).join(" ")}${e.description ? `\n${e.description}` : ""}${e.billable ? "" : "\nnon-billable"}${e.invoice_id ? "\nbilled" : ""}`}
       className={cn("group absolute z-10 overflow-hidden rounded-md border-l-[3px] px-1.5 text-[11.5px] leading-tight shadow-[0_1px_2px_rgb(0_0_0/0.06)]",
         e.invoice_id ? "cursor-pointer" : "cursor-grab", ghost && "pointer-events-none z-20 opacity-80 ring-2 ring-accent/40",
         !e.billable && "bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(0_0_0/0.035)_6px_12px)]")}
       style={{ ...style, top: (start / 60) * HOUR + 1, height: h, left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }}>
       <div className={cn("flex items-center gap-1", short ? "py-px" : "pt-1")}>
+        {short && <StaffAvatar person={who} size={14} />}
         <span className="truncate font-medium">{e.project?.number ? `${e.project.number} ` : ""}{e.project?.title}</span>
         {e.invoice_id && <Check className="size-3 shrink-0" />}
         {short && <span className="ml-auto shrink-0 tabular-nums opacity-80">{minutesToHM(end - start)}</span>}
       </div>
-      {!short && <div className="truncate opacity-80">{clockLabel(start)} – {clockLabel(end)}</div>}
+      {!short && (
+        <div className="flex items-center gap-1 opacity-90">
+          <StaffAvatar person={who} size={14} />
+          <span className="truncate">{who ? `${who.name} · ` : ""}{clockLabel(start)} – {clockLabel(end)}</span>
+        </div>
+      )}
       {!short && h > 56 && e.description && <div className="mt-0.5 line-clamp-3 opacity-90">{e.description}</div>}
       {!e.invoice_id && onResize && (
         <div onPointerDown={onResize} className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize opacity-0 group-hover:opacity-100"

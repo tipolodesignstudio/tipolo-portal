@@ -174,7 +174,7 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
       </div>
       {error ? <EmptyState title="Couldn't load expenses">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
+        : <DataTable name="expenses" dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
             empty={<EmptyState title="No expenses">Log a cost and attach its receipt. It's filed in Google Drive and added to the Excel tracker.</EmptyState>} />}
       {editing && <ExpenseDialog expense={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </div>
@@ -208,7 +208,7 @@ function IncomeTab({ onChanged }: { onChanged: () => void }) {
       <p className="text-sm text-ink-soft">{rows.length} payment{rows.length === 1 ? "" : "s"} · <strong className="text-ink">{money(total)}</strong><TaxTotals rows={rows} /></p>
       {error ? <EmptyState title="Couldn't load income">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-48 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
+        : <DataTable name="income" dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
             empty={<EmptyState title="No income yet">Marking an invoice paid adds it here on its own. Log anything else with New income.</EmptyState>} />}
       {editing && <IncomeDialog income={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </div>

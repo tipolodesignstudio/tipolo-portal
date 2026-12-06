@@ -101,7 +101,7 @@ export function ProjectsList() {
 
       {error ? <EmptyState title="Couldn't load projects">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable data={rows} columns={columns}
+        : <DataTable name="projects" data={rows} columns={columns}
             onRowClick={(p) => navigate({ to: "/projects/$id", params: { id: p.id } })}
             empty={<EmptyState title="No projects here">Projects appear once you convert an accepted <Link to="/proposals" className="text-accent underline">proposal</Link>.</EmptyState>} />}
     </div>

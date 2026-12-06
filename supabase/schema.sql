@@ -1759,3 +1759,7 @@ alter table public.time_entries add column if not exists start_time time;
 -- ===== 0037_category_descriptions.sql =====
 -- 0037: a short description on each expense category
 alter table public.expense_categories add column if not exists description text;
+
+-- ===== 0038_staff_colors.sql =====
+-- 0038: a colour for each person, used wherever staff show up in the portal
+alter table public.profiles add column if not exists color text;

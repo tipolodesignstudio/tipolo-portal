@@ -11,6 +11,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { TimeEntryDialog, type TimePrefill } from "@/components/time/TimeEntryDialog";
 import { Calendar } from "@/pages/timesheets/Calendar";
 import { useAuth } from "@/lib/auth";
+import { StaffAvatar, useStaff } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { hours, localISO, minutesToHM, money } from "@/lib/format";
 import { activeProjectsQuery, useTimeEntryMutations, type TimeEntry } from "@/lib/data/projects";
@@ -183,12 +184,15 @@ function Grid({ days, today, entries, onCell }: {
 
 function EntryRow({ e, onEdit }: { e: WeekEntry; onEdit: (e: WeekEntry) => void }) {
   const m = useTimeEntryMutations();
+  const staff = useStaff();
+  const who = e.created_by ? staff.get(e.created_by) : undefined;
   const confirm = useConfirm();
   return (
     <li className="group flex items-center gap-3 px-4 py-2.5 text-sm">
+      <StaffAvatar person={who} size={22} />
       <button className="min-w-0 flex-1 text-left" onClick={() => onEdit(e)}>
         <div className="truncate">{e.description || <span className="text-ink-faint">(no description)</span>}</div>
-        <div className="truncate text-[12px] text-ink-faint">{[e.project?.number, e.project?.title].filter(Boolean).join(" · ")}{e.project?.client ? ` · ${e.project.client.name}` : ""}</div>
+        <div className="truncate text-[12px] text-ink-faint">{who ? `${who.name} · ` : ""}{[e.project?.number, e.project?.title].filter(Boolean).join(" · ")}{e.project?.client ? ` · ${e.project.client.name}` : ""}</div>
       </button>
       {!e.billable && <Badge>non-billable</Badge>}
       {e.invoice_id && <Badge tone="green">billed</Badge>}

@@ -67,7 +67,7 @@ export function TemplatesList() {
       </div>
       {error ? <EmptyState title="Couldn't load templates">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-40 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable data={rows} columns={columns} initialSort={[{ id: "name", desc: false }]}
+        : <DataTable name="templates" data={rows} columns={columns} initialSort={[{ id: "name", desc: false }]}
             onRowClick={(t) => navigate({ to: "/proposals/templates/$id", params: { id: t.id } })}
             empty={<EmptyState title="No templates yet">New proposals start from the Tipolo standard proposal until you save one of your own.</EmptyState>} />}
     </div>

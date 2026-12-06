@@ -11,6 +11,7 @@ import { Field, Select, Textarea } from "@/components/ui/fields";
 import { useConfirm } from "@/components/ui/confirm";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { StaffAvatar, useStaff } from "@/lib/staff";
 import { companiesQuery, peopleQuery } from "@/lib/data/crm";
 import { leadsQuery, isOpenLead } from "@/lib/data/deals";
 import { pickerProjectsQuery, staffQuery } from "@/lib/data/books";
@@ -24,7 +25,6 @@ export function useTaskRefresh() {
   return () => { qc.invalidateQueries({ queryKey: ["tasks"] }); qc.invalidateQueries({ queryKey: ["clients"] }); };
 }
 
-const initials = (p: Task["assignee"]) => (p ? (p.full_name || p.email).slice(0, 2).toUpperCase() : "");
 
 /* the tick: done shows an undo */
 export function TaskCheck({ task, className }: { task: Task; className?: string }) {
@@ -50,6 +50,7 @@ export function TaskCheck({ task, className }: { task: Task; className?: string 
 
 export function TaskRow({ task, links = true, onOpen }: { task: Task; links?: boolean; onOpen: (t: Task) => void }) {
   const d = due(task.due_date);
+  const staff = useStaff();
   const where = [task.project && [task.project.number, task.project.title].filter(Boolean).join(" "), task.deal?.title, task.contact?.name, task.client?.name].filter(Boolean);
   return (
     <li onClick={() => onOpen(task)} className="group flex cursor-pointer items-start gap-3 px-4 py-2 hover:bg-bg-alt/60">
@@ -62,8 +63,7 @@ export function TaskRow({ task, links = true, onOpen }: { task: Task; links?: bo
       </div>
       {!task.done && <span className={cn("shrink-0 whitespace-nowrap text-[12px]",
         d.tone === "bad" ? "text-bad" : d.tone === "warn" ? "font-medium text-warn" : d.tone === "soft" ? "text-ink-soft" : "text-ink-faint")}>{d.label}</span>}
-      {task.assignee && <span title={task.assignee.full_name || task.assignee.email}
-        className="flex size-5 shrink-0 items-center justify-center rounded-full bg-bg-alt text-[9.5px] font-medium text-ink-soft">{initials(task.assignee)}</span>}
+      {task.assigned_to && <StaffAvatar person={staff.get(task.assigned_to)} size={20} />}
     </li>
   );
 }

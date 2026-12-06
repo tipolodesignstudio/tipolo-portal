@@ -146,9 +146,9 @@ export function ClientsList() {
       {error ? <EmptyState title="Couldn't load clients">{error.message}</EmptyState>
         : loading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
         : tab === "companies"
-          ? <DataTable data={shownCompanies} columns={companyCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(c) => go({ kind: "company", id: c.id })}
+          ? <DataTable name="companies" data={shownCompanies} columns={companyCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(c) => go({ kind: "company", id: c.id })}
               empty={<EmptyState title={filtered ? "No companies match" : "No companies yet"}>{filtered ? "Try a different search or filter." : ""}</EmptyState>} />
-          : <DataTable data={shownPeople} columns={personCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(p) => go({ kind: "person", id: p.id })}
+          : <DataTable name="people" data={shownPeople} columns={personCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(p) => go({ kind: "person", id: p.id })}
               empty={<EmptyState title={term ? "No one matches" : "No people yet"}>{term ? "Try a different search." : ""}</EmptyState>} />}
 
       {openCompany && <CompanyPanel key={openCompany.id} company={openCompany} guard={guard} onClose={() => go(null)} onOpen={go} />}

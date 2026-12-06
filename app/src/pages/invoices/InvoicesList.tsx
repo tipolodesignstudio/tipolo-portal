@@ -92,7 +92,7 @@ export function InvoicesList() {
 
       {error ? <EmptyState title="Couldn't load invoices">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable data={rows} columns={columns}
+        : <DataTable name="invoices" data={rows} columns={columns}
             onRowClick={(i) => navigate({ to: "/invoices/$id", params: { id: i.id } })}
             empty={<EmptyState title={status ? `No ${status} invoices` : "No invoices yet"}>Invoice a project against the fee schedule it was sold on.</EmptyState>} />}
 

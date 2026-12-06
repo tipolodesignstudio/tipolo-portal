@@ -17,7 +17,8 @@ import {
   categoryCreate, categoryDelete, categoryDescribe, categoryList, categoryRecode, categoryRename, categoryReorder, createTier, deleteTier, saveSettings, setDefaultTier,
   settingsQuery, updateTier, uploadBranding, type Settings as S,
 } from "@/lib/data/settings";
-import { booksKeys, booksStateQuery, setBooksState, setCostRate, staffQuery } from "@/lib/data/books";
+import { booksKeys, booksStateQuery, setBooksState, setCostRate, setStaffColor, staffQuery, type StaffProfile } from "@/lib/data/books";
+import { STAFF_PALETTE, staffColor } from "@/lib/staff";
 import { drive, linkAccountingFolder, linkFolder } from "@/lib/books";
 
 const TABS = [["business", "Business"], ["rates", "Rates & taxes"], ["numbering", "Numbering"], ["lists", "Categories & lists"], ["drive", "Google Drive"]] as const;
@@ -198,6 +199,31 @@ function Rates({ s }: { s: S }) {
   );
 }
 
+/* a person's colour: the swatch opens the palette */
+function ColourPick({ p }: { p: StaffProfile }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = React.useState(false);
+  const now = staffColor(p);
+  const pick = async (c: string) => {
+    setOpen(false);
+    try { await setStaffColor(p.id, c); await qc.invalidateQueries({ queryKey: staffQuery.queryKey }); }
+    catch (e) { toast.error((e as Error).message); }
+  };
+  return (
+    <span className="relative">
+      <button type="button" title="Colour" onClick={() => setOpen((v) => !v)} className="block size-5 rounded-full ring-1 ring-black/10 ring-offset-1" style={{ backgroundColor: now }} />
+      {open && <>
+        <span className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+        <span className="absolute left-0 top-7 z-30 grid w-max grid-cols-5 gap-1.5 rounded-lg border border-border bg-card p-2 shadow-lg">
+          {STAFF_PALETTE.map((c) => (
+            <button key={c} type="button" onClick={() => pick(c)} className={cn("size-6 rounded-full", c === now && "ring-2 ring-ink ring-offset-2")} style={{ backgroundColor: c }} />
+          ))}
+        </span>
+      </>}
+    </span>
+  );
+}
+
 /* Internal base rates: what an hour of each person costs the studio. */
 function StaffCosts() {
   const qc = useQueryClient();
@@ -214,11 +240,12 @@ function StaffCosts() {
   };
   return (
     <Card>
-      <CardTitle>Staff base rates</CardTitle>
+      <CardTitle>Staff</CardTitle>
       <p className="mt-1 text-[13px] text-ink-soft">What an hour of each person's time costs the studio — their pay, without the overhead the charge-out rate carries. Every hour they log, billable or not, counts as a <strong>labour expense</strong> at this rate. Changing a rate applies to hours logged from then on; hours logged before a first rate is set take it too.</p>
       <ul className="mt-4 divide-y divide-border/60">
         {staff.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
+            <ColourPick p={p} />
             <span className="min-w-40 flex-1 text-sm">{p.full_name || p.email}<span className="ml-2 text-[12px] text-ink-faint">{p.email}</span></span>
             <span className="text-ink-faint">$</span>
             <Input className="w-24 text-right tabular-nums" type="number" step="0.01" min="0" placeholder="—" defaultValue={p.cost_rate ?? ""}

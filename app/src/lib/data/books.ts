@@ -133,10 +133,12 @@ export const labourCost = (l: { minutes: number; cost_rate: number | null }[]) =
 export const unratedMinutes = (l: { minutes: number; cost_rate: number | null }[]) =>
   l.reduce((s, e) => s + (e.cost_rate == null ? e.minutes : 0), 0);
 
-export type StaffProfile = { id: string; email: string; full_name: string | null; cost_rate: number | null };
+export type StaffProfile = { id: string; email: string; full_name: string | null; cost_rate: number | null; color: string | null };
 export const staffQuery = queryOptions({
   queryKey: ["staff"],
-  queryFn: async () => unwrap(await supabase.from("profiles").select("id, email, full_name, cost_rate").order("email")) as StaffProfile[],
+  queryFn: async () => unwrap(await supabase.from("profiles").select("id, email, full_name, cost_rate, color").order("email")) as StaffProfile[],
 });
+export const setStaffColor = async (id: string, color: string | null) =>
+  unwrap(await supabase.from("profiles").update({ color }).eq("id", id).select("id"));
 export const setCostRate = async (id: string, cost_rate: number | null) =>
   unwrap(await supabase.from("profiles").update({ cost_rate }).eq("id", id).select("id").single());
