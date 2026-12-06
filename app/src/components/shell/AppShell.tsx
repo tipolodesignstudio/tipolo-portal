@@ -42,12 +42,9 @@ export function AppShell() {
     <div className="flex min-h-full">
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-bg-alt py-4 transition-[width] duration-150 md:flex", collapsed ? "w-14 px-2" : "w-56 px-2.5")}>
         <div className={cn("mb-5 flex items-start", collapsed ? "flex-col items-center gap-3" : "justify-between pl-2.5")}>
-          {collapsed ? <div className="font-brand text-xl font-medium leading-none text-brand">t</div> : (
-            <div>
-              <div className="font-brand text-xl font-medium leading-none text-brand">tipolo</div>
-              <div className="mt-1 text-[11.5px] text-ink-faint">Studio portal</div>
-            </div>
-          )}
+          {collapsed
+            ? <img src={`${import.meta.env.BASE_URL}tipolo-mark.png`} alt="Tipolo" className="size-6 mix-blend-multiply" />
+            : <img src={`${import.meta.env.BASE_URL}tipolo-logo.png`} alt="Tipolo Design Studio" className="h-10 w-auto mix-blend-multiply" />}
           <button onClick={toggle} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="rounded-md p-1 text-ink-faint hover:bg-card hover:text-ink">
             {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
           </button>
@@ -97,7 +94,7 @@ export function AppShell() {
         <div className="border-b border-border md:hidden">
           <div className="flex items-center gap-2 px-4 py-3">
             <Button variant="ghost" size="icon" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? <X /> : <Menu />}</Button>
-            <span className="font-brand text-lg text-brand">tipolo</span>
+            <img src={`${import.meta.env.BASE_URL}tipolo-logo.png`} alt="Tipolo Design Studio" className="h-7 w-auto mix-blend-multiply" />
             <Button variant="outline" size="sm" className="ml-auto" onClick={() => setSearchOpen(true)}>
               <Search />Search
             </Button>
