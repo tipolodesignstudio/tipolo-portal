@@ -75,16 +75,17 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   const touched = () => setDirty(true);
 
   /* ---- saving ---- */
-  const persist = React.useCallback(() => save.mutateAsync({ id: p.id, patch: {
+  // The title and scope can change at any stage; the content only while it's a draft.
+  const persist = React.useCallback(() => save.mutateAsync({ id: p.id, patch: editable && !pdfBacked ? {
     title: title.trim() || p.title, project_scope: scope, sections: blocks, line_items: items,
     subtotal: Math.round(items.reduce((s, li) => s + lineAmount(li), 0) * 100) / 100,
-  } }), [save, p.id, p.title, title, scope, blocks, items]);
+  } : { title: title.trim() || p.title, project_scope: scope } }), [save, p.id, p.title, title, scope, blocks, items, editable, pdfBacked]);
 
   const doSave = React.useCallback(async () => {
-    if (!editable || !dirty) return;
+    if (!dirty) return;
     try { await persist(); setDirty(false); toast.success("Saved"); }
     catch (e) { toast.error((e as Error).message); }
-  }, [editable, dirty, persist]);
+  }, [dirty, persist]);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -104,7 +105,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   /* ---- status, conversion, deletion ---- */
   const setStatus = async (next: ProposalStatus) => {
     try {
-      if (p.status === "draft" && next === "sent" && dirty) { await persist(); setDirty(false); }
+      if (dirty && ((p.status === "draft" && next === "sent") || !editable || pdfBacked)) { await persist(); setDirty(false); }
       else if (dirty && !(await confirm({ title: "Unsaved edits", message: "Change the status anyway? Your unsaved edits will be lost.", confirm: "Change status", danger: true }))) return;
       await save.mutateAsync({ id: p.id, patch: statusPatch(next) });
       setDirty(false);
@@ -196,7 +197,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {dirty && <span className="text-[12px] text-warn">Unsaved</span>}
-          {editable && <Button variant="outline" size="sm" onClick={doSave} disabled={!dirty || save.isPending}><Save />Save</Button>}
+          {(editable || dirty) && <Button variant="outline" size="sm" onClick={doSave} disabled={!dirty || save.isPending}><Save />Save</Button>}
           {pdfBacked
             ? <Button variant="outline" size="sm" onClick={openSource} disabled={!p.source_pdf_path}><ExternalLink />Open PDF</Button>
             : <Button variant="outline" size="sm" onClick={() => printProposal(live, settings)}><FileDown />Save as PDF</Button>}
@@ -232,13 +233,14 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       <div ref={split} className="flex min-h-0 flex-1" style={{ ["--edit-w" as string]: editW } as React.CSSProperties}>
         <div className={cn("min-h-0 overflow-y-auto md:w-[var(--edit-w)] md:shrink-0", mobileView === "edit" ? "w-full" : "hidden md:block")}>
           <div className="space-y-4 p-5">
-            {!pdfBacked && (
+            {/* title and scope */}
+            {(
               <div className="grid grid-cols-[1fr_150px] gap-3 sm:grid-cols-[1fr_150px_150px]">
                 <Field label="Project title">
-                  <Input value={title} readOnly={!editable} onChange={(e) => { setTitle(e.target.value); touched(); }} />
+                  <Input value={title} onChange={(e) => { setTitle(e.target.value); touched(); }} />
                 </Field>
                 <Field label="Scope">
-                  <Select value={scope} disabled={!editable} onChange={(e) => { setScope(e.target.value); touched(); }}>
+                  <Select value={scope} onChange={(e) => { setScope(e.target.value); touched(); }}>
                     <option value="landscape">Landscape</option><option value="multimedia">Multimedia</option><option value="other">Other</option>
                   </Select>
                 </Field>
