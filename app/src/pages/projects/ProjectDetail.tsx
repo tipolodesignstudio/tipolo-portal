@@ -1,3 +1,4 @@
+import { TaskSection } from "@/components/tasks/TaskList";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
@@ -228,6 +229,8 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
         </form>
       </Card>
 
+      <TaskSection kind="project" id={p.id} link={{ project_id: p.id, client_id: p.client_id }} Section={TaskCard} />
+
       <Card>
         <CardTitle>Details</CardTitle>
         <dl className="mt-3 space-y-3 text-sm">
@@ -280,6 +283,15 @@ function TimeTab({ projectId, entries }: { projectId: string; entries: TimeEntry
         </ul>
       ) : <p className="px-5 pb-5 pt-2 text-sm text-ink-faint">No time logged on this project yet.</p>}
       {dialog && <TimeEntryDialog entry={dialog.entry} prefill={{ project_id: projectId }} onClose={() => setDialog(null)} />}
+    </Card>
+  );
+}
+
+function TaskCard({ title, count, children }: { title: string; count?: number; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card className="p-0">
+      <div className="flex items-baseline gap-2 px-5 pb-3 pt-5"><CardTitle>{title}</CardTitle>{count != null && <span className="text-[12px] text-ink-faint">{count}</span>}</div>
+      {children}
     </Card>
   );
 }

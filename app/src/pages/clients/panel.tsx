@@ -2,6 +2,7 @@
    details on the right, each scrolling on its own. Details are edited in place and saved
    with the footer's Save; closing or switching records with unsaved changes asks first. */
 
+import { TaskSection } from "@/components/tasks/TaskList";
 import * as React from "react";
 import * as D from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -132,7 +133,7 @@ export function Section({ title, count, action, children }: { title: string; cou
   return (
     <section className="rounded-lg border border-border bg-card">
       <div className="flex items-center gap-2 px-4 pb-2 pt-3">
-        <h3 className="text-[13px] font-medium uppercase tracking-wide text-ink-faint">{title}</h3>
+        <h3 className="text-[13px] font-medium text-ink">{title}</h3>
         {count != null && <span className="text-[12px] text-ink-faint">{count}</span>}
         <div className="ml-auto">{action}</div>
       </div>
@@ -364,6 +365,7 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
               <span className="tabular-nums text-ink-soft">{money(p.subtotal)}</span><StatusBadge status={p.status} />
             </Link></li>))}</ul> : <p className="px-4 pb-3 text-sm text-ink-faint">None.</p>}
         </Section>
+        <TaskSection kind="client" id={company.id} link={{ client_id: company.id }} Section={Section} />
         <ActivityLog kind="client" id={company.id} clientId={company.id} people={people} />
       </>}
       right={<>
@@ -456,6 +458,7 @@ export function PersonPanel({ person, guard, onClose, onOpen }: {
           {person.phone && <Button size="sm" variant="outline" asChild><a href={`tel:${person.phone.replace(/[^\d+]/g, "")}`}><Phone />Call</a></Button>}
           {person.linkedin && <Button size="sm" variant="outline" asChild><a href={/^https?:/.test(person.linkedin) ? person.linkedin : `https://${person.linkedin}`} target="_blank" rel="noreferrer"><ExternalLink />LinkedIn</a></Button>}
         </div>
+        <TaskSection kind="contact" id={person.id} link={{ client_id: person.client_id, contact_id: person.id }} Section={Section} />
         <ActivityLog kind="contact" id={person.id} clientId={person.client_id} />
       </>}
       right={<>

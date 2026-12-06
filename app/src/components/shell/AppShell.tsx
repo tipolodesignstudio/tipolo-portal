@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CommandMenu } from "./CommandMenu";
 import { Timer } from "@/components/time/Timer";
+import { useQuery } from "@tanstack/react-query";
+import { groupOf, openTasksQuery } from "@/lib/data/tasks";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -16,6 +18,9 @@ export function AppShell() {
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState(() => { try { return localStorage.getItem("tipolo.sidebar") === "collapsed"; } catch { return false; } });
+  // my tasks due today or overdue, beside Tasks in the menu
+  const { data: openTasks = [] } = useQuery({ ...openTasksQuery, enabled: !!session });
+  const dueNow = openTasks.filter((t) => (!t.assigned_to || t.assigned_to === session?.user.id) && ["Overdue", "Today"].includes(groupOf(t.due_date))).length;
   const toggle = () => setCollapsed((v) => { try { localStorage.setItem("tipolo.sidebar", v ? "open" : "collapsed"); } catch { /* */ } return !v; });
   const fullBleed = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.fullBleed) });
   const wide = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.wide) });
@@ -71,7 +76,10 @@ export function AppShell() {
             <Link key={n.label} to={n.to} title={collapsed ? n.label : undefined} className={cn(item, collapsed && "justify-center px-0", "text-ink-soft hover:bg-card hover:text-ink")}
                   activeProps={{ className: "bg-card text-ink font-medium shadow-[0_0_0_1px_var(--color-border)] [&_svg]:!text-ink" }}
                   activeOptions={{ exact: n.to === "/" }}>
-              <n.icon className="size-4 shrink-0" />{!collapsed && n.label}
+              <span className="relative"><n.icon className="size-4 shrink-0" />
+                {collapsed && n.to === "/tasks" && dueNow > 0 && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-bad" />}</span>
+              {!collapsed && n.label}
+              {!collapsed && n.to === "/tasks" && dueNow > 0 && <span className="ml-auto rounded-full bg-bad px-1.5 text-[11px] font-medium leading-[18px] text-white">{dueNow}</span>}
             </Link>
           ))}
         </nav>

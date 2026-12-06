@@ -10,6 +10,7 @@ import { InvoicesList } from "@/pages/invoices/InvoicesList";
 import { Settings } from "@/pages/Settings";
 // the dashboard carries the charting library; other pages don't need to wait for it
 const Home = lazyRouteComponent(() => import("@/pages/Home"), "Home");
+const Tasks = lazyRouteComponent(() => import("@/pages/tasks/Tasks"), "Tasks");
 const IncomeExpenses = lazyRouteComponent(() => import("@/pages/books/IncomeExpenses"), "IncomeExpenses");
 const InvoiceBuilder = lazyRouteComponent(() => import("@/pages/invoices/InvoiceBuilder"), "InvoiceBuilder");
 const InvoicesFromDrive = lazyRouteComponent(() => import("@/pages/invoices/FromDrive"), "FromDrive");
@@ -36,6 +37,7 @@ const root = createRootRoute({
 const home = createRoute({ getParentRoute: () => root, path: "/", component: Home });
 const clients = createRoute({ getParentRoute: () => root, path: "/clients", component: ClientsList, validateSearch: validateClientsSearch });
 const client = createRoute({ getParentRoute: () => root, path: "/clients/$id", component: ClientRedirect });
+const tasks = createRoute({ getParentRoute: () => root, path: "/tasks", component: Tasks, staticData: { wide: true } });
 const pipeline = createRoute({ getParentRoute: () => root, path: "/pipeline", component: Pipeline, validateSearch: validatePipelineSearch, staticData: { wide: true } });
 const proposals = createRoute({ getParentRoute: () => root, path: "/proposals", component: ProposalsList });
 // the builder uses the whole window, beside the sidebar
@@ -57,7 +59,7 @@ const template = createRoute({ getParentRoute: () => root, path: "/proposals/tem
 const proposal = createRoute({ getParentRoute: () => root, path: "/proposals/$id", component: ProposalBuilder, staticData: { fullBleed: true } });
 
 export const router = createRouter({
-  routeTree: root.addChildren([home, clients, client, pipeline, proposals, proposal, templates, template, importPdf, fromDrive, projects, project, timesheets, invoices, invoicesFromDrive, invoice, books, settings]),
+  routeTree: root.addChildren([home, tasks, clients, client, pipeline, proposals, proposal, templates, template, importPdf, fromDrive, projects, project, timesheets, invoices, invoicesFromDrive, invoice, books, settings]),
   defaultPreload: "intent",
 });
 

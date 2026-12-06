@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Users, Columns3, FileText, FolderKanban, Clock, Receipt, Wallet, Settings,
+  LayoutDashboard, ListChecks, Users, Columns3, FileText, FolderKanban, Clock, Receipt, Wallet, Settings,
   type LucideIcon,
 } from "lucide-react";
 
@@ -7,6 +7,7 @@ export type NavItem = { label: string; icon: LucideIcon; to: string };
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/" },
+  { label: "Tasks", icon: ListChecks, to: "/tasks" },
   { label: "Clients", icon: Users, to: "/clients" },
   { label: "Pipeline", icon: Columns3, to: "/pipeline" },
   { label: "Proposals", icon: FileText, to: "/proposals" },

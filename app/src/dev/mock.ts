@@ -62,7 +62,13 @@ const db: Record<string, Row[]> = {
     { id: "d3", title: "Website Redesign", client_id: "c1", contact_id: "ct1", stage: "Won", value: 4845, expected_close: null,
       proposal_id: "pr1", notes: null, closed_at: ago(40).slice(0, 10), created_at: ago(60), updated_at: ago(40) },
   ],
-  tasks: [],
+  tasks: [
+    { id: "t1", title: "Send homepage hero round 2", due_date: ago(2).slice(0, 10), done: false, done_at: null, client_id: "c1", contact_id: "ct1", deal_id: null, project_id: "p1", assigned_to: "u-mock", notes: null, created_by: "u-mock", created_at: ago(5), updated_at: ago(5) },
+    { id: "t2", title: "Follow up on Axford Bay proposal", due_date: ago(0).slice(0, 10), done: false, done_at: null, client_id: "c2", contact_id: "ct3", deal_id: null, project_id: null, assigned_to: "u-mock", notes: "Ask about the retaining wall budget.", created_by: "u-mock", created_at: ago(3), updated_at: ago(3) },
+    { id: "t3", title: "Call Dana about online store scope", due_date: ago(-3).slice(0, 10), done: false, done_at: null, client_id: "c1", contact_id: "ct1", deal_id: "d1", project_id: null, assigned_to: "u-mock", notes: null, created_by: "u-mock", created_at: ago(1), updated_at: ago(1) },
+    { id: "t4", title: "Renew insurance", due_date: null, done: false, done_at: null, client_id: null, contact_id: null, deal_id: null, project_id: null, assigned_to: "u-other", notes: null, created_by: "u-mock", created_at: ago(1), updated_at: ago(1) },
+    { id: "t5", title: "Invoice deposit", due_date: ago(10).slice(0, 10), done: true, done_at: ago(9), client_id: "c1", contact_id: null, deal_id: null, project_id: "p1", assigned_to: "u-mock", notes: null, created_by: "u-mock", created_at: ago(12), updated_at: ago(9) },
+  ],
   client_notes: [
     { id: "n1", client_id: "c1", body: "Task 1 presented Sept 25 — they want a second round on the homepage hero.", created_at: ago(2) },
     { id: "n2", client_id: "c1", body: "Deposit cheque received.", created_at: ago(18) },
@@ -183,6 +189,11 @@ const FK: Record<string, Record<string, { table: string; on: string; many?: bool
   deals: {
     client: { table: "clients", on: "client_id" }, contact: { table: "client_contacts", on: "contact_id" },
     proposal: { table: "proposals", on: "proposal_id" },
+  },
+  tasks: {
+    client: { table: "clients", on: "client_id" }, contact: { table: "client_contacts", on: "contact_id" },
+    deal: { table: "deals", on: "deal_id" }, project: { table: "projects", on: "project_id" },
+    assignee: { table: "profiles", on: "assigned_to" },
   },
   activities: {
     deal: { table: "deals", on: "deal_id" },

@@ -15,6 +15,8 @@ import { projectsQuery } from "@/lib/data/projects";
 import { effectiveStatus, invoicesQuery } from "@/lib/data/invoices";
 import { proposalsQuery } from "@/lib/data/proposals";
 import { pipelineProjectsQuery } from "@/lib/data/pipeline";
+import { groupOf, openTasksQuery, type Task } from "@/lib/data/tasks";
+import { QuickAdd, TaskDialog, TaskRow } from "@/components/tasks/TaskList";
 import { expensesQuery, incomeQuery, labourCost, labourQuery } from "@/lib/data/books";
 import { weekStartOf, weekQuery } from "@/lib/data/time";
 import { BudgetBar } from "@/pages/projects/ProjectsList";
@@ -44,6 +46,8 @@ export function Home() {
   const invoices = useQuery(invoicesQuery(""));
   const proposals = useQuery(proposalsQuery(""));
   const allProjects = useQuery(pipelineProjectsQuery);
+  const tasks = useQuery(openTasksQuery);
+  const [task, setTask] = React.useState<Task | null>(null);
   const income = useQuery(incomeQuery);
   const expenses = useQuery(expensesQuery({ ...NO_FILTER }));
   const labour = useQuery(labourQuery);
@@ -86,6 +90,8 @@ export function Home() {
   const doneThisYear = work.filter((p) => p.status === "complete").length;
   const approvedValue = sum(approved, (p) => p.subtotal) + sum(work, (p) => p.budget ?? quoted.get(p.id) ?? 0);
 
+  // mine (or no one's), due within the week or overdue
+  const myTasks = (tasks.data ?? []).filter((t) => (!t.assigned_to || t.assigned_to === session?.user.id) && ["Overdue", "Today", "This week"].includes(groupOf(t.due_date, today)));
   const handle = session?.user.email?.split("@")[0] ?? "";
   const first = handle ? handle[0].toUpperCase() + handle.slice(1) : "";
   const err = [projects, invoices, proposals, allProjects, income, expenses, labour].find((q) => q.error)?.error as Error | undefined;
@@ -144,6 +150,21 @@ export function Home() {
         </div>
       </div>
 
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <Card className="p-0">
+        <div className="flex items-baseline justify-between px-5 pt-5">
+          <CardTitle>My tasks</CardTitle>
+          <Link to="/tasks" className="text-[12.5px] text-accent hover:underline">All tasks</Link>
+        </div>
+        <QuickAdd className="px-5 pb-3 pt-3" />
+        {myTasks.length ? (
+          <ul className="divide-y divide-border/70 border-t border-border/70 [&>li]:px-5">
+            {myTasks.slice(0, 8).map((t) => <TaskRow key={t.id} task={t} onOpen={setTask} />)}
+          </ul>
+        ) : <p className="border-t border-border/70 px-5 py-3 text-sm text-ink-faint">Nothing due this week.</p>}
+        {myTasks.length > 8 && <Link to="/tasks" className="block border-t border-border/70 px-5 py-2.5 text-[12.5px] text-ink-faint hover:text-ink">{myTasks.length - 8} more</Link>}
+      </Card>
+
       <Card className="p-0">
         <div className="flex items-baseline justify-between px-5 pt-5">
           <CardTitle>Proposal pipeline</CardTitle>
@@ -169,6 +190,8 @@ export function Home() {
           </ul>
         ) : <p className="px-5 pb-5 pt-2 text-sm text-ink-faint">No proposals out.</p>}
       </Card>
+      </div>
+      {task && <TaskDialog task={task} onClose={() => setTask(null)} />}
 
       <Card className="p-0">
         <div className="flex items-baseline justify-between px-5 pt-5">

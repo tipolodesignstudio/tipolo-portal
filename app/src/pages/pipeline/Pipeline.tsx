@@ -2,6 +2,7 @@
    record's status; completed and cancelled work drops off after a year. A lead opens in a
    side panel (/pipeline?lead=<id>); a proposal or project opens its own page. */
 
+import { TaskSection } from "@/components/tasks/TaskList";
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
@@ -244,6 +245,7 @@ function LeadPanel({ lead, guard, onClose, onGo }: { lead: Lead; guard: React.Mu
       sub={[lead.client?.name, lead.value != null && money(lead.value), lead.expected_close && `expected ${date(lead.expected_close)}`].filter(Boolean).join(" · ")}
       left={<>
         <ProposalSection lead={lead} onCreate={() => setProposing(true)} onChanged={() => refreshAll(qc)} />
+        <TaskSection kind="deal" id={lead.id} link={{ client_id: lead.client_id, contact_id: lead.contact_id, deal_id: lead.id }} Section={Section} />
         <ActivityLog kind="deal" id={lead.id} clientId={lead.client_id} contactId={lead.contact_id} people={allPeople.filter((p) => p.client_id === lead.client_id)} />
       </>}
       right={<>
