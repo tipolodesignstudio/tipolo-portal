@@ -67,24 +67,62 @@ export async function deleteTier(id: string) {
 /* Client and expense categories. Deleting one clears it from whatever used it first. */
 type CatTable = "client_categories" | "expense_categories";
 export const categoryList = async (t: CatTable) => unwrap(await supabase.from(t).select("*").order("sort_order").order("name"));
+const letters = (name: string) => name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/* expense codes follow the list: 01, 02, … skipping any code typed by hand */
+async function renumber() {
+  const rows = unwrap(await supabase.from("expense_categories").select("id, code, code_locked").order("sort_order").order("name"));
+  const taken = new Set(rows.filter((r) => r.code_locked && r.code).map((r) => r.code!));
+  let n = 1;
+  const changes: { id: string; code: string }[] = [];
+  for (const r of rows) {
+    if (r.code_locked) continue;
+    while (taken.has(pad(n))) n++;
+    if (r.code !== pad(n)) changes.push({ id: r.id, code: pad(n) });
+    n++;
+  }
+  const res = await Promise.all(changes.map((c) => supabase.from("expense_categories").update({ code: c.code }).eq("id", c.id)));
+  const bad = res.find((r) => r.error);
+  if (bad?.error) throw new Error(bad.error.message);
+}
+
 export async function categoryCreate(t: CatTable, name: string) {
   const { data: max } = await supabase.from(t).select("sort_order").order("sort_order", { ascending: false }).limit(1);
-  return unwrap(await supabase.from(t).insert({ name: name.trim(), sort_order: (max?.[0]?.sort_order ?? 0) + 1 }).select().single());
+  // a new expense category goes in above a held code at the end of the list ("99 Other")
+  const row = unwrap(await supabase.from(t).insert({ name: name.trim(), sort_order: (max?.[0]?.sort_order ?? 0) + 1,
+    ...(t === "client_categories" ? { code: letters(name) } : {}) }).select().single());
+  if (t === "expense_categories") {
+    const ids = unwrap(await supabase.from(t).select("id, code_locked").order("sort_order").order("name")).map((r) => r);
+    const others = ids.filter((r) => r.id !== row.id);
+    let at = others.length;
+    while (at > 0 && others[at - 1].code_locked) at--;
+    others.splice(at, 0, { id: row.id, code_locked: false });
+    await categoryReorder(t, others.map((r) => r.id));
+  }
+  return row;
 }
 export const categoryRename = async (t: CatTable, id: string, name: string) =>
   unwrap(await supabase.from(t).update({ name: name.trim() }).eq("id", id).select().single());
-// the list's order everywhere it's shown
+// the list's order everywhere it's shown; expense codes follow it
 export async function categoryReorder(t: CatTable, ids: string[]) {
   const res = await Promise.all(ids.map((id, i) => supabase.from(t).update({ sort_order: i + 1 }).eq("id", id)));
   const bad = res.find((r) => r.error);
   if (bad?.error) throw new Error(bad.error.message);
+  if (t === "expense_categories") await renumber();
 }
-export const categoryRecode = async (id: string, code: string) =>
-  unwrap(await supabase.from("expense_categories").update({ code: code.trim() || null }).eq("id", id).select().single());
+// a typed code holds; clearing it hands the code back to the list order
+export async function categoryRecode(t: CatTable, id: string, code: string) {
+  const c = code.trim().toUpperCase() || null;
+  if (t === "client_categories") { unwrap(await supabase.from(t).update({ code: c }).eq("id", id).select("id")); return; }
+  unwrap(await supabase.from(t).update({ code: c, code_locked: !!c }).eq("id", id).select("id"));
+  await renumber();
+}
 export async function categoryDelete(t: CatTable, id: string) {
   if (t === "client_categories") await supabase.from("clients").update({ category_id: null }).eq("category_id", id);
   else await supabase.from("expenses").update({ category_id: null }).eq("category_id", id);
   unwrap(await supabase.from(t).delete().eq("id", id).select("id"));
+  if (t === "expense_categories") await renumber();
 }
 
 /* Logo and signature: the public branding bucket. Returns the public URL. */

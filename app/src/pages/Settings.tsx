@@ -313,35 +313,65 @@ function Numbering({ s }: { s: S }) {
 
 /* ---------------- Categories & lists ---------------- */
 
+/* drag to reorder: the list follows the pointer, and the new order commits on drop */
+function useDragOrder<T>(saved: T[], key: (t: T) => string, commit: (keys: string[]) => Promise<void>) {
+  const [order, setOrder] = React.useState<string[] | null>(null);
+  const [dragging, setDragging] = React.useState<string | null>(null);
+  const dropping = React.useRef(false);
+  const byKey = new Map(saved.map((t) => [key(t), t]));
+  const rows = order ? order.map((k) => byKey.get(k)).filter((t): t is T => t !== undefined) : saved;
+  const keys = rows.map(key);
+  const drop = async () => {
+    if (dropping.current) return;
+    dropping.current = true;
+    setDragging(null);
+    if (keys.join("\u0000") !== saved.map(key).join("\u0000")) {
+      try { await commit(keys); } catch (e) { toast.error((e as Error).message); }
+    }
+    setOrder(null);
+  };
+  // if the row being dragged re-renders away, the page-level end still lands the drop
+  const dropRef = React.useRef(drop);
+  React.useLayoutEffect(() => { dropRef.current = drop; });
+  React.useEffect(() => {
+    if (!dragging) return;
+    const end = () => dropRef.current();
+    window.addEventListener("dragend", end);
+    return () => window.removeEventListener("dragend", end);
+  }, [dragging]);
+  const handle = (t: T) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", key(t)); dropping.current = false; setDragging(key(t)); setOrder(keys); },
+    onDragEnd: () => { if (dragging) drop(); },
+  });
+  const row = (t: T) => ({
+    onDragOver: (e: React.DragEvent) => {
+      if (!dragging) return;
+      e.preventDefault();
+      const k = key(t);
+      if (k === dragging) return;
+      const next = keys.filter((x) => x !== dragging);
+      next.splice(next.indexOf(k) + (keys.indexOf(dragging) < keys.indexOf(k) ? 1 : 0), 0, dragging);
+      setOrder(next);
+    },
+    onDrop: (e: React.DragEvent) => { e.preventDefault(); drop(); },
+  });
+  return { rows, dragging, handle, row };
+}
+
+function Grip(props: ReturnType<ReturnType<typeof useDragOrder>["handle"]>) {
+  return <span {...props} title="Drag to reorder" className="cursor-grab text-ink-faint hover:text-ink active:cursor-grabbing"><GripVertical className="size-4" /></span>;
+}
+
 function CategoryList({ table, title, hint }: { table: "client_categories" | "expense_categories"; title: string; hint: string }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const { data: saved = [] } = useQuery({ queryKey: ["settings", table], queryFn: () => categoryList(table) });
   const [name, setName] = React.useState("");
-  // drag to reorder: the list follows the pointer, and the new order saves on drop
-  const [order, setOrder] = React.useState<string[] | null>(null);
-  const [dragging, setDragging] = React.useState<string | null>(null);
-  const byId = new Map(saved.map((c) => [c.id, c]));
-  const rows = order ? order.map((id) => byId.get(id)).filter((c): c is (typeof saved)[number] => !!c) : saved;
-  const over = (id: string) => {
-    if (!dragging || dragging === id) return;
-    const ids = rows.map((c) => c.id).filter((x) => x !== dragging);
-    ids.splice(ids.indexOf(id) + (rows.findIndex((c) => c.id === dragging) < rows.findIndex((c) => c.id === id) ? 1 : 0), 0, dragging);
-    setOrder(ids);
-  };
-  const dropping = React.useRef(false);
-  const drop = async () => {
-    if (dropping.current) return;
-    dropping.current = true;
-    const ids = rows.map((c) => c.id);
-    setDragging(null);
-    if (ids.join() === saved.map((c) => c.id).join()) { setOrder(null); return; }
-    try { await categoryReorder(table, ids); await qc.invalidateQueries({ queryKey: ["settings", table] }); refresh(); }
-    catch (e) { toast.error((e as Error).message); }
-    setOrder(null);
-    dropping.current = false;
-  };
   const refresh = () => { qc.invalidateQueries({ queryKey: ["settings", table] }); qc.invalidateQueries({ queryKey: table === "client_categories" ? ["client_categories"] : booksKeys.categories }); };
+  type Cat = (typeof saved)[number] & { code?: string | null; code_locked?: boolean };
+  const drag = useDragOrder(saved as Cat[], (c) => c.id, async (ids) => { await categoryReorder(table, ids); refresh(); });
+  const rows = drag.rows;
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast.error((e as Error).message); } };
   return (
     <Card>
@@ -349,14 +379,12 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
       <p className="mt-1 text-[13px] text-ink-soft">{hint}</p>
       <ul className="mt-3 divide-y divide-border/60">
         {rows.map((c) => (
-          <li key={c.id} className={cn("flex items-center gap-2 py-1.5", dragging === c.id && "opacity-40")}
-            onDragOver={(e) => { if (dragging) { e.preventDefault(); over(c.id); } }} onDrop={(e) => { e.preventDefault(); drop(); }}>
-            <span draggable title="Drag to reorder" className="cursor-grab text-ink-faint hover:text-ink active:cursor-grabbing"
-              onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); dropping.current = false; setDragging(c.id); setOrder(rows.map((x) => x.id)); }}
-              onDragEnd={() => dragging && drop()}><GripVertical className="size-4" /></span>
-            {table === "expense_categories" && <Input className="h-8 w-20 border-transparent tabular-nums hover:border-border" placeholder="Code" defaultValue={(c as { code?: string | null }).code ?? ""}
-              onBlur={(e) => e.target.value.trim() !== ((c as { code?: string | null }).code ?? "") && run(() => categoryRecode(c.id, e.target.value))}
-              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />}
+          <li key={c.id} {...drag.row(c)} className={cn("flex items-center gap-2 py-1.5", drag.dragging === c.id && "opacity-40")}>
+            <Grip {...drag.handle(c)} />
+            <Input className={cn("h-8 w-20 border-transparent uppercase tabular-nums placeholder:normal-case hover:border-border", table === "expense_categories" && !c.code_locked && "text-ink-soft")}
+              key={c.code ?? ""} placeholder="Code" defaultValue={c.code ?? ""} title={table === "expense_categories" ? (c.code_locked ? "Typed code — stays put. Clear it to follow the list order." : "Follows the list order") : undefined}
+              onBlur={(e) => e.target.value.trim().toUpperCase() !== (c.code ?? "") && run(() => categoryRecode(table, c.id, e.target.value))}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
             <Input className="h-8 flex-1 border-transparent hover:border-border" defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.name && run(() => categoryRename(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
@@ -377,18 +405,22 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
 function MethodList({ field, title }: { field: "expense_payment_methods" | "income_payment_methods"; title: string }) {
   const qc = useQueryClient();
   const { data: st } = useQuery(booksStateQuery);
-  const items = (st?.[field] as string[] | null) ?? [];
+  const saved = (st?.[field] as string[] | null) ?? [];
   const [name, setName] = React.useState("");
-  const write = async (next: string[]) => {
-    const clean = [...new Set(next.map((v) => v.trim()).filter(Boolean))];
-    try { await setBooksState({ [field]: clean }); qc.invalidateQueries({ queryKey: booksKeys.state }); } catch (e) { toast.error((e as Error).message); }
+  const save = async (next: string[]) => {
+    await setBooksState({ [field]: [...new Set(next.map((v) => v.trim()).filter(Boolean))] });
+    await qc.invalidateQueries({ queryKey: booksKeys.state });
   };
+  const write = (next: string[]) => save(next).catch((e) => toast.error((e as Error).message));
+  const drag = useDragOrder(saved, (m) => m, save);
+  const items = drag.rows;
   return (
     <div>
       <div className="mb-1 text-[13px] font-medium text-ink-soft">{title}</div>
       <ul className="divide-y divide-border/60">
         {items.map((m, i) => (
-          <li key={m + i} className="flex items-center gap-2 py-1">
+          <li key={m} {...drag.row(m)} className={cn("flex items-center gap-2 py-1", drag.dragging === m && "opacity-40")}>
+            <Grip {...drag.handle(m)} />
             <Input className="h-8 flex-1 border-transparent hover:border-border" defaultValue={m}
               onBlur={(e) => e.target.value !== m && write(items.map((x, k) => (k === i ? e.target.value : x)))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
             <button title="Delete" className="text-ink-faint hover:text-bad" onClick={() => write(items.filter((_, k) => k !== i))}><Trash2 className="size-3.5" /></button>

@@ -151,7 +151,7 @@ export function CompanyForm({ d, set }: { d: Draft; set: (k: string, v: string |
       <Field label="Name"><Input {...t("name")} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Status"><Select {...t("client_status")}>{CLIENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
-        <Field label="Category"><Select {...t("category_id")}><option value="">—</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+        <Field label="Category"><Select {...t("category_id")}><option value="">—</option>{categories.map((c) => <option key={c.id} value={c.id}>{[c.code, c.name].filter(Boolean).join(" · ")}</option>)}</Select></Field>
       </div>
       <Field label="Website"><Input {...t("website")} placeholder="example.com" /></Field>
       <div className="grid grid-cols-2 gap-3">

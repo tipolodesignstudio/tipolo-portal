@@ -244,18 +244,21 @@ export type Database = {
       }
       client_categories: {
         Row: {
+          code: string | null
           created_at: string
           id: string
           name: string
           sort_order: number
         }
         Insert: {
+          code?: string | null
           created_at?: string
           id?: string
           name: string
           sort_order?: number
         }
         Update: {
+          code?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -445,6 +448,7 @@ export type Database = {
       }
       expense_categories: {
         Row: {
+          code_locked: boolean
           code: string | null
           created_at: string
           id: string
@@ -452,6 +456,7 @@ export type Database = {
           sort_order: number
         }
         Insert: {
+          code_locked?: boolean
           code?: string | null
           created_at?: string
           id?: string
@@ -459,6 +464,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          code_locked?: boolean
           code?: string | null
           created_at?: string
           id?: string
