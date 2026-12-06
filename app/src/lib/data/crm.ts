@@ -19,6 +19,7 @@ export type Person = Tables<"client_contacts"> & { client: { id: string; name: s
 export type Activity = Tables<"activities"> & {
   contact: { id: string; name: string } | null;
   client: { id: string; name: string } | null;
+  deal: { id: string; title: string } | null;
 };
 
 function unwrap<T>({ data, error }: { data: T; error: { message: string } | null }): NonNullable<T> {
@@ -45,11 +46,11 @@ export const peopleQuery = queryOptions({
   queryKey: crmKeys.people,
   queryFn: async () => (unwrap(await supabase.from("client_contacts").select(PERSON).order("name")) as unknown as Person[]),
 });
-export const activityQuery = (kind: "client" | "contact", id: string) => queryOptions({
+export const activityQuery = (kind: "client" | "contact" | "deal", id: string) => queryOptions({
   queryKey: crmKeys.activity(kind, id),
   queryFn: async () => unwrap(await supabase.from("activities")
-    .select("*, contact:contact_id(id, name), client:client_id(id, name)")
-    .eq(kind === "client" ? "client_id" : "contact_id", id)
+    .select("*, contact:contact_id(id, name), client:client_id(id, name), deal:deal_id(id, title)")
+    .eq(`${kind}_id`, id)
     .order("occurred_at", { ascending: false }).order("created_at", { ascending: false })) as unknown as Activity[],
 });
 export const companyWorkQuery = (id: string) => queryOptions({
@@ -115,7 +116,7 @@ export async function deletePerson(id: string) {
   unwrap(await supabase.from("client_contacts").delete().eq("id", id).select("id"));
 }
 
-export async function addActivity(a: { kind: string; body: string; occurred_at: string; client_id: string | null; contact_id: string | null }) {
+export async function addActivity(a: { kind: string; body: string; occurred_at: string; client_id: string | null; contact_id: string | null; deal_id?: string | null }) {
   unwrap(await supabase.from("activities").insert(a).select("id"));
 }
 export async function deleteActivity(id: string) {

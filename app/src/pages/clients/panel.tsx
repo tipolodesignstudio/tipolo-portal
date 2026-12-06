@@ -23,8 +23,10 @@ import {
   deleteActivity, deleteCompany, deletePerson, describeChanges, peopleQuery, saveCompany, savePerson,
   type Company, type FieldDef, type Person,
 } from "@/lib/data/crm";
+import { CLOSED, STAGE_TONE, dealsQuery, type Stage } from "@/lib/data/deals";
+import { NewDeal } from "@/pages/deals/DealsBoard";
 
-export type Open = { kind: "company" | "person"; id: string } | null;
+export type Open = { kind: "company" | "person" | "deal"; id: string } | null;
 
 /* ---------------- drafts ---------------- */
 
@@ -75,7 +77,7 @@ export function personPatch(d: Draft) {
     about: nul(d.about) as string | null,
   };
 }
-const same = (a: Draft, b: Draft) => Object.keys(a).every((k) => a[k] === b[k]);
+export const same = (a: Draft, b: Draft) => Object.keys(a).every((k) => a[k] === b[k]);
 
 /* Changes in words, with ids shown as names. */
 function words(defs: FieldDef[], before: Draft, after: Draft, names: Record<string, Record<string, string>>) {
@@ -126,7 +128,7 @@ export function UnsavedPrompt({ onKeep, onDiscard, onSave }: { onKeep: () => voi
   );
 }
 
-function Section({ title, count, action, children }: { title: string; count?: number; action?: React.ReactNode; children: React.ReactNode }) {
+export function Section({ title, count, action, children }: { title: string; count?: number; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="rounded-lg border border-border bg-card">
       <div className="flex items-center gap-2 px-4 pb-2 pt-3">
@@ -205,14 +207,16 @@ export function PersonForm({ d, set }: { d: Draft; set: (k: string, v: string | 
 const ICON: Record<string, React.ComponentType<{ className?: string }>> = { Note: StickyNote, Call: Phone, Email: Mail, Meeting: CalendarDays, Update: Pencil };
 const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
-function ActivityLog({ kind, id, clientId, people }: { kind: "client" | "contact"; id: string; clientId: string | null; people?: Person[] }) {
+export function ActivityLog({ kind, id, clientId, people, contactId }: {
+  kind: "client" | "contact" | "deal"; id: string; clientId: string | null; people?: Person[]; contactId?: string | null;
+}) {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const { data: items = [], isLoading } = useQuery(activityQuery(kind, id));
   const [type, setType] = React.useState<(typeof ACT_KINDS)[number]>("Note");
   const [body, setBody] = React.useState("");
   const [when, setWhen] = React.useState(nowLocal);
-  const [who, setWho] = React.useState("");
+  const [who, setWho] = React.useState(contactId ?? "");
   const [busy, setBusy] = React.useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["clients"] });
 
@@ -221,7 +225,7 @@ function ActivityLog({ kind, id, clientId, people }: { kind: "client" | "contact
     setBusy(true);
     try {
       await addActivity({ kind: type, body: body.trim(), occurred_at: new Date(when).toISOString(),
-        client_id: clientId, contact_id: kind === "contact" ? id : who || null });
+        client_id: clientId, contact_id: kind === "contact" ? id : who || null, deal_id: kind === "deal" ? id : null });
       setBody(""); setWhen(nowLocal()); refresh();
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
@@ -258,7 +262,8 @@ function ActivityLog({ kind, id, clientId, people }: { kind: "client" | "contact
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 text-[12px] text-ink-faint">
                   <span className={cn("font-medium", upd ? "text-ink-faint" : "text-ink-soft")}>{a.kind}</span>
-                  {kind === "client" && a.contact && <span>· {a.contact.name}</span>}
+                  {kind !== "contact" && a.contact && <span>· {a.contact.name}</span>}
+                  {kind !== "deal" && a.deal && <span>· {a.deal.title}</span>}
                   {kind === "contact" && a.client && <span>· {a.client.name}</span>}
                   <span title={new Date(a.occurred_at).toLocaleString()}>· {date(a.occurred_at)}{relTime(a.occurred_at) !== date(a.occurred_at) && ` (${relTime(a.occurred_at)})`}</span>
                 </div>
@@ -283,6 +288,10 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
   const { data: categories = [] } = useQuery(categoriesQuery);
   const { data: allPeople = [] } = useQuery(peopleQuery);
   const { data: work } = useQuery(companyWorkQuery(company.id));
+  const { data: allDeals = [] } = useQuery(dealsQuery);
+  const [dealing, setDealing] = React.useState(false);
+  const deals = allDeals.filter((x) => x.client_id === company.id)
+    .sort((a, b) => Number(CLOSED.includes(a.stage as Stage)) - Number(CLOSED.includes(b.stage as Stage)));
   const base = React.useMemo(() => companyDraft(company), [company]);
   const [d, setD] = React.useState(base);
   const [busy, setBusy] = React.useState(false);
@@ -333,6 +342,14 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
               ))}
             </ul>
           ) : <p className="px-4 pb-3 text-sm text-ink-faint">No one yet.</p>}
+        </Section>
+        <Section title="Deals" count={deals.length} action={<Button size="sm" variant="ghost" onClick={() => setDealing(true)}><Plus />New</Button>}>
+          {deals.length ? <ul className="divide-y divide-border/60">{deals.map((x) => (
+            <li key={x.id}><button type="button" onClick={() => onOpen({ kind: "deal", id: x.id })} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-bg/60">
+              <span className="min-w-0 flex-1 truncate">{x.title}</span>
+              {x.value != null && <span className="tabular-nums text-ink-soft">{money(x.value)}</span>}<Badge tone={STAGE_TONE[x.stage]}>{x.stage}</Badge>
+            </button></li>))}</ul> : <p className="px-4 pb-3 text-sm text-ink-faint">None.</p>}
+          {dealing && <NewDeal clientId={company.id} onClose={() => setDealing(false)} onCreated={(id) => { setDealing(false); onOpen({ kind: "deal", id }); }} />}
         </Section>
         <Section title="Projects" count={projects.length}>
           {projects.length ? <ul className="divide-y divide-border/60">{projects.map((p) => (

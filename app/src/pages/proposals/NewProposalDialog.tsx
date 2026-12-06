@@ -15,13 +15,18 @@ import {
 const STANDARD = "";
 const BLANK = "__blank__";
 
-export function NewProposalDialog({ open, onOpenChange, clientId }: {
-  open: boolean; onOpenChange: (v: boolean) => void; clientId?: string;
-}) {
-  return open ? <NewProposalForm onOpenChange={onOpenChange} clientId={clientId} /> : null;
+type Created = { id: string; number: string | null; title: string; status: string; subtotal: number | null };
+type Props = {
+  onOpenChange: (v: boolean) => void; clientId?: string; defaultTitle?: string;
+  /* runs before opening the new proposal, e.g. to link it to a deal */
+  onCreated?: (p: Created) => Promise<void> | void;
+};
+
+export function NewProposalDialog({ open, ...props }: Props & { open: boolean }) {
+  return open ? <NewProposalForm {...props} /> : null;
 }
 
-function NewProposalForm({ onOpenChange, clientId }: { onOpenChange: (v: boolean) => void; clientId?: string }) {
+function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: clients = [], isLoading } = useQuery({
@@ -37,7 +42,7 @@ function NewProposalForm({ onOpenChange, clientId }: { onOpenChange: (v: boolean
   const { data: templates = [] } = useQuery(templatesQuery);
   const { data: settings } = useQuery(settingsQuery);
 
-  const [title, setTitle] = React.useState("");
+  const [title, setTitle] = React.useState(defaultTitle ?? "");
   const [client, setClient] = React.useState(clientId ?? "");
   const [scope, setScope] = React.useState("landscape");
   const [template, setTemplate] = React.useState(STANDARD);
@@ -72,6 +77,7 @@ function NewProposalForm({ onOpenChange, clientId }: { onOpenChange: (v: boolean
         client_id: chosenClient, title: title.trim(), project_scope: scope,
         sections, line_items: lineItems, subtotal: Math.round(subtotal * 100) / 100, status: "draft",
       });
+      await onCreated?.(p);
       qc.invalidateQueries({ queryKey: proposalKeys.all });
       onOpenChange(false);
       navigate({ to: "/proposals/$id", params: { id: p.id } });

@@ -54,7 +54,14 @@ const db: Record<string, Row[]> = {
     { id: "a2", kind: "Note", body: "Deposit cheque received.", occurred_at: ago(18), client_id: "c1", contact_id: null, deal_id: null, created_at: ago(18) },
     { id: "a3", kind: "Update", body: "Status: Active → Customer", occurred_at: ago(25), client_id: "c1", contact_id: null, deal_id: null, created_at: ago(25) },
   ],
-  deals: [],
+  deals: [
+    { id: "d1", title: "Phase 2 — online store", client_id: "c1", contact_id: "ct1", stage: "Qualified", value: 6200, expected_close: "2026-11-20",
+      proposal_id: null, notes: null, closed_at: null, created_at: ago(14), updated_at: ago(3) },
+    { id: "d2", title: "Axford Bay Residence", client_id: "c2", contact_id: "ct3", stage: "Proposal", value: 2040, expected_close: "2027-01-15",
+      proposal_id: "pr2", notes: null, closed_at: null, created_at: ago(30), updated_at: ago(6) },
+    { id: "d3", title: "Website Redesign", client_id: "c1", contact_id: "ct1", stage: "Won", value: 4845, expected_close: null,
+      proposal_id: "pr1", notes: null, closed_at: ago(40).slice(0, 10), created_at: ago(60), updated_at: ago(40) },
+  ],
   tasks: [],
   client_notes: [
     { id: "n1", client_id: "c1", body: "Task 1 presented Sept 25 — they want a second round on the homepage hero.", created_at: ago(2) },
@@ -173,7 +180,12 @@ const FK: Record<string, Record<string, { table: string; on: string; many?: bool
     client_contacts: { table: "client_contacts", on: "client_id", many: true },
   },
   client_contacts: { client: { table: "clients", on: "client_id" }, client_id: { table: "clients", on: "client_id" } },
+  deals: {
+    client: { table: "clients", on: "client_id" }, contact: { table: "client_contacts", on: "contact_id" },
+    proposal: { table: "proposals", on: "proposal_id" },
+  },
   activities: {
+    deal: { table: "deals", on: "deal_id" },
     client: { table: "clients", on: "client_id" }, client_id: { table: "clients", on: "client_id" },
     contact: { table: "client_contacts", on: "contact_id" }, contact_id: { table: "client_contacts", on: "contact_id" },
   },

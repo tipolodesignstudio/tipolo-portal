@@ -60,6 +60,7 @@ export function ClientsList() {
   const [pending, setPending] = React.useState<{ next: Open } | null>(null);
   const apply = (next: Open) => {
     guard.current = { dirty: false, save: async () => true };
+    if (next?.kind === "deal") return navigate({ to: "/deals", search: { deal: next.id } });
     navigate({ to: "/clients", search: { ...(tab === "people" ? { tab: "people" as const } : {}),
       ...(next?.kind === "company" ? { company: next.id } : next?.kind === "person" ? { person: next.id } : {}) }, replace: !!open && !!next });
   };
