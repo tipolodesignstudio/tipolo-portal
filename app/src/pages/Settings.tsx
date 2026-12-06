@@ -370,6 +370,39 @@ function Grip(props: ReturnType<ReturnType<typeof useDragOrder>["handle"]>) {
   return <span {...props} title="Drag to reorder" className="cursor-grab text-ink-faint hover:text-ink active:cursor-grabbing"><GripVertical className="size-4" /></span>;
 }
 
+/* column widths you drag in a list's header row; remembered on this computer */
+function useColWidths(key: string, defaults: Record<string, number>) {
+  const [w, setW] = React.useState<Record<string, number>>(() => {
+    try { return { ...defaults, ...JSON.parse(localStorage.getItem(key) ?? "{}") }; } catch { return defaults; }
+  });
+  const resize = (col: string, min = 48) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLSpanElement>) => {
+      e.preventDefault();
+      const el = e.currentTarget, x0 = e.clientX, w0 = w[col];
+      el.setPointerCapture(e.pointerId);
+      let last = w0;
+      const move = (ev: PointerEvent) => { last = Math.max(min, Math.min(640, Math.round(w0 + ev.clientX - x0))); setW((v) => ({ ...v, [col]: last })); };
+      const up = () => {
+        el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+        setW((v) => { const next = { ...v, [col]: last }; try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* */ } return next; });
+      };
+      el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    },
+    onDoubleClick: () => setW((v) => { const next = { ...v, [col]: defaults[col] }; try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* */ } return next; }),
+  });
+  return { w, resize };
+}
+
+function HeadCell({ children, width, grip }: { children: React.ReactNode; width?: number; grip?: React.HTMLAttributes<HTMLSpanElement> }) {
+  return (
+    <div className={cn("relative shrink-0 select-none px-3", width == null && "min-w-0 flex-1")} style={width != null ? { width } : undefined}>
+      {children}
+      {grip && <span {...grip} title="Drag to resize · double-click to reset"
+        className="absolute -right-[7px] top-0 z-10 flex h-full w-3 cursor-col-resize justify-center after:h-full after:w-px after:bg-border hover:after:w-0.5 hover:after:bg-ink-faint" />}
+    </div>
+  );
+}
+
 function CategoryList({ table, title, hint }: { table: "client_categories" | "expense_categories"; title: string; hint: string }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
@@ -380,19 +413,30 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
   const drag = useDragOrder(saved as Cat[], (c) => c.id, async (ids) => { await categoryReorder(table, ids); refresh(); });
   const rows = drag.rows;
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast.error((e as Error).message); } };
+  const exp = table === "expense_categories";
+  const { w, resize } = useColWidths(`tipolo.cols.${table}`, exp ? { code: 80, name: 224 } : { code: 80 });
   return (
     <Card>
       <CardTitle>{title}</CardTitle>
       <p className="mt-1 text-[13px] text-ink-soft">{hint}</p>
-      <ul className="mt-3 divide-y divide-border/60">
+      <div className="mt-3 flex items-center gap-2 border-b border-border pb-1.5 text-[12px] font-medium text-ink-faint">
+        <span className="w-4 shrink-0" />
+        <HeadCell width={w.code} grip={resize("code")}>Code</HeadCell>
+        {exp ? <>
+          <HeadCell width={w.name} grip={resize("name", 96)}>Category</HeadCell>
+          <HeadCell>Description</HeadCell>
+        </> : <HeadCell>Category</HeadCell>}
+        <span className="w-3.5 shrink-0" />
+      </div>
+      <ul className="divide-y divide-border/60">
         {rows.map((c) => (
           <li key={c.id} {...drag.row(c)} className={cn("flex items-center gap-2 py-1.5", drag.dragging === c.id && "opacity-40")}>
             <Grip {...drag.handle(c)} />
-            <Input className={cn("h-8 w-20 border-transparent uppercase tabular-nums placeholder:normal-case hover:border-border", table === "expense_categories" && !c.code_locked && "text-ink-soft")}
+            <Input style={{ width: w.code }} className={cn("h-8 shrink-0 border-transparent uppercase tabular-nums placeholder:normal-case hover:border-border", table === "expense_categories" && !c.code_locked && "text-ink-soft")}
               key={c.code ?? ""} placeholder="Code" defaultValue={c.code ?? ""} title={table === "expense_categories" ? (c.code_locked ? "Typed code — stays put. Clear it to follow the list order." : "Follows the list order") : undefined}
               onBlur={(e) => e.target.value.trim().toUpperCase() !== (c.code ?? "") && run(() => categoryRecode(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-            <Input className={cn("h-8 border-transparent hover:border-border", table === "expense_categories" ? "w-56 min-w-0 shrink" : "flex-1")} defaultValue={c.name}
+            <Input style={exp ? { width: w.name } : undefined} className={cn("h-8 border-transparent hover:border-border", exp ? "shrink-0" : "min-w-0 flex-1")} defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.name && run(() => categoryRename(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
             {table === "expense_categories" && (
@@ -401,7 +445,7 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
                 onBlur={(e) => e.target.value.trim() !== (c.description ?? "") && run(() => categoryDescribe(c.id, e.target.value))}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
             )}
-            <button title="Delete" className="text-ink-faint hover:text-bad" onClick={async () => {
+            <button title="Delete" className="shrink-0 text-ink-faint hover:text-bad" onClick={async () => {
               if (await confirm({ title: "Delete category", message: `Delete “${c.name}”? It's cleared from anything that uses it.`, confirm: "Delete", danger: true })) run(() => categoryDelete(table, c.id));
             }}><Trash2 className="size-3.5" /></button>
           </li>
