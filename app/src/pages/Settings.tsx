@@ -2,7 +2,7 @@
 // Google Drive connection. Lists save as you edit them; the forms have a Save button.
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Plus, Trash2, Upload, X } from "lucide-react";
+import { ExternalLink, GripVertical, Plus, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { money } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import {
-  categoryCreate, categoryDelete, categoryList, categoryRecode, categoryRename, createTier, deleteTier, saveSettings, setDefaultTier,
+  categoryCreate, categoryDelete, categoryList, categoryRecode, categoryRename, categoryReorder, createTier, deleteTier, saveSettings, setDefaultTier,
   settingsQuery, updateTier, uploadBranding, type Settings as S,
 } from "@/lib/data/settings";
 import { booksKeys, booksStateQuery, setBooksState, setCostRate, staffQuery } from "@/lib/data/books";
@@ -316,8 +316,31 @@ function Numbering({ s }: { s: S }) {
 function CategoryList({ table, title, hint }: { table: "client_categories" | "expense_categories"; title: string; hint: string }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
-  const { data: rows = [] } = useQuery({ queryKey: ["settings", table], queryFn: () => categoryList(table) });
+  const { data: saved = [] } = useQuery({ queryKey: ["settings", table], queryFn: () => categoryList(table) });
   const [name, setName] = React.useState("");
+  // drag to reorder: the list follows the pointer, and the new order saves on drop
+  const [order, setOrder] = React.useState<string[] | null>(null);
+  const [dragging, setDragging] = React.useState<string | null>(null);
+  const byId = new Map(saved.map((c) => [c.id, c]));
+  const rows = order ? order.map((id) => byId.get(id)).filter((c): c is (typeof saved)[number] => !!c) : saved;
+  const over = (id: string) => {
+    if (!dragging || dragging === id) return;
+    const ids = rows.map((c) => c.id).filter((x) => x !== dragging);
+    ids.splice(ids.indexOf(id) + (rows.findIndex((c) => c.id === dragging) < rows.findIndex((c) => c.id === id) ? 1 : 0), 0, dragging);
+    setOrder(ids);
+  };
+  const dropping = React.useRef(false);
+  const drop = async () => {
+    if (dropping.current) return;
+    dropping.current = true;
+    const ids = rows.map((c) => c.id);
+    setDragging(null);
+    if (ids.join() === saved.map((c) => c.id).join()) { setOrder(null); return; }
+    try { await categoryReorder(table, ids); await qc.invalidateQueries({ queryKey: ["settings", table] }); refresh(); }
+    catch (e) { toast.error((e as Error).message); }
+    setOrder(null);
+    dropping.current = false;
+  };
   const refresh = () => { qc.invalidateQueries({ queryKey: ["settings", table] }); qc.invalidateQueries({ queryKey: table === "client_categories" ? ["client_categories"] : booksKeys.categories }); };
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast.error((e as Error).message); } };
   return (
@@ -326,7 +349,11 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
       <p className="mt-1 text-[13px] text-ink-soft">{hint}</p>
       <ul className="mt-3 divide-y divide-border/60">
         {rows.map((c) => (
-          <li key={c.id} className="flex items-center gap-2 py-1.5">
+          <li key={c.id} className={cn("flex items-center gap-2 py-1.5", dragging === c.id && "opacity-40")}
+            onDragOver={(e) => { if (dragging) { e.preventDefault(); over(c.id); } }} onDrop={(e) => { e.preventDefault(); drop(); }}>
+            <span draggable title="Drag to reorder" className="cursor-grab text-ink-faint hover:text-ink active:cursor-grabbing"
+              onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); dropping.current = false; setDragging(c.id); setOrder(rows.map((x) => x.id)); }}
+              onDragEnd={() => dragging && drop()}><GripVertical className="size-4" /></span>
             {table === "expense_categories" && <Input className="h-8 w-20 border-transparent tabular-nums hover:border-border" placeholder="Code" defaultValue={(c as { code?: string | null }).code ?? ""}
               onBlur={(e) => e.target.value.trim() !== ((c as { code?: string | null }).code ?? "") && run(() => categoryRecode(c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />}

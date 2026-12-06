@@ -73,6 +73,12 @@ export async function categoryCreate(t: CatTable, name: string) {
 }
 export const categoryRename = async (t: CatTable, id: string, name: string) =>
   unwrap(await supabase.from(t).update({ name: name.trim() }).eq("id", id).select().single());
+// the list's order everywhere it's shown
+export async function categoryReorder(t: CatTable, ids: string[]) {
+  const res = await Promise.all(ids.map((id, i) => supabase.from(t).update({ sort_order: i + 1 }).eq("id", id)));
+  const bad = res.find((r) => r.error);
+  if (bad?.error) throw new Error(bad.error.message);
+}
 export const categoryRecode = async (id: string, code: string) =>
   unwrap(await supabase.from("expense_categories").update({ code: code.trim() || null }).eq("id", id).select().single());
 export async function categoryDelete(t: CatTable, id: string) {
