@@ -34,15 +34,15 @@ function taxColumns<T extends Taxed>(rows: T[]): ColumnDef<T, unknown>[] {
   const num = (id: string, header: string, fn: (r: T) => number, show = blank): ColumnDef<T, unknown> =>
     ({ id, header, accessorFn: fn, meta: { align: "right" }, cell: ({ getValue }) => <span className="whitespace-nowrap tabular-nums">{show(getValue() as number)}</span> });
   return [
-    num("base", "Base", base, (n) => money(n)),
+    num("base", "Amount", base, (n) => money(n)),
     ...(["gst", "pst", "hst"] as const).filter(used).map((k) => num(k, k.toUpperCase(), (r) => Number(r[k]) || 0)),
     num("amount", "Total", (r) => Number(r.amount) || 0, (n) => <strong className="font-medium">{money(n)}</strong>),
   ];
 }
 function TaxTotals({ rows }: { rows: Taxed[] }) {
   const t = (fn: (r: Taxed) => number) => rows.reduce((s, r) => s + fn(r), 0);
-  const parts: [string, number][] = [["Base", t(base)], ["GST", t((r) => Number(r.gst) || 0)], ["PST", t((r) => Number(r.pst) || 0)], ["HST", t((r) => Number(r.hst) || 0)]];
-  return <>{parts.filter(([k, v]) => v || k === "Base").map(([k, v]) => <span key={k}> · {k} {money(v)}</span>)}</>;
+  const parts: [string, number][] = [["Amount", t(base)], ["GST", t((r) => Number(r.gst) || 0)], ["PST", t((r) => Number(r.pst) || 0)], ["HST", t((r) => Number(r.hst) || 0)]];
+  return <>{parts.filter(([k, v]) => v || k === "Amount").map(([k, v]) => <span key={k}> · {k} {money(v)}</span>)}</>;
 }
 
 type Tab = "expenses" | "income" | "summary" | "fixed";

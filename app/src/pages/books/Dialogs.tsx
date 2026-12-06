@@ -40,7 +40,7 @@ function TaxFields({ t, onChange }: { t: TaxState; onChange: (t: TaxState) => vo
   const total = taxSave(t).amount;
   return (
     <div className="grid grid-cols-2 gap-4 sm:col-span-2 sm:grid-cols-5">
-      <Field label="Base amount *"><Input type="number" step="0.01" min="0" value={t.base} onChange={set("base")} /></Field>
+      <Field label="Amount *"><Input type="number" step="0.01" min="0" value={t.base} onChange={set("base")} /></Field>
       <Field label="GST"><Input type="number" step="0.01" min="0" value={t.gst} onChange={set("gst")} /></Field>
       <Field label="PST"><Input type="number" step="0.01" min="0" value={t.pst} onChange={set("pst")} /></Field>
       <Field label="HST"><Input type="number" step="0.01" min="0" value={t.hst} onChange={set("hst")} /></Field>
