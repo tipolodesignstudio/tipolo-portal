@@ -144,11 +144,11 @@ export async function deleteProposal(id: string) {
 /* The project keeps the proposal's number (the insert trigger only draws one when none
    is given) and, for an imported proposal, its PDF. */
 export async function convertProposal(p: Proposal, opts: {
-  start_date: string | null; due_date: string | null; deliverables: { label: string; done: boolean }[];
+  start_date: string | null; due_date: string | null; deliverables: { label: string; done: boolean }[]; status?: string;
 }) {
   const project = unwrap(await supabase.from("projects").insert({
     number: p.number, client_id: p.client_id, title: p.title, scope: p.project_scope ?? "other",
-    status: "lead", start_date: opts.start_date, due_date: opts.due_date,
+    status: opts.status ?? "lead", start_date: opts.start_date, due_date: opts.due_date,
     deliverables: opts.deliverables as unknown as Json,
     source_pdf_path: p.source_pdf_path ?? null,
   }).select("id, number").single());

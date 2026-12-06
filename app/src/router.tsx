@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/shell/AppShell";
 import { ClientRedirect, ClientsList, validateClientsSearch } from "@/pages/clients/ClientsList";
-import { DealsBoard, validateDealsSearch } from "@/pages/deals/DealsBoard";
+import { Pipeline, validatePipelineSearch } from "@/pages/pipeline/Pipeline";
 import { ProposalsList } from "@/pages/proposals/ProposalsList";
 import { ProjectsList } from "@/pages/projects/ProjectsList";
 import { ProjectDetail } from "@/pages/projects/ProjectDetail";
@@ -36,7 +36,7 @@ const root = createRootRoute({
 const home = createRoute({ getParentRoute: () => root, path: "/", component: Home });
 const clients = createRoute({ getParentRoute: () => root, path: "/clients", component: ClientsList, validateSearch: validateClientsSearch });
 const client = createRoute({ getParentRoute: () => root, path: "/clients/$id", component: ClientRedirect });
-const deals = createRoute({ getParentRoute: () => root, path: "/deals", component: DealsBoard, validateSearch: validateDealsSearch });
+const pipeline = createRoute({ getParentRoute: () => root, path: "/pipeline", component: Pipeline, validateSearch: validatePipelineSearch });
 const proposals = createRoute({ getParentRoute: () => root, path: "/proposals", component: ProposalsList });
 // the builder uses the whole window, beside the sidebar
 const projects = createRoute({ getParentRoute: () => root, path: "/projects", component: ProjectsList });
@@ -57,7 +57,7 @@ const template = createRoute({ getParentRoute: () => root, path: "/proposals/tem
 const proposal = createRoute({ getParentRoute: () => root, path: "/proposals/$id", component: ProposalBuilder, staticData: { fullBleed: true } });
 
 export const router = createRouter({
-  routeTree: root.addChildren([home, clients, client, deals, proposals, proposal, templates, template, importPdf, fromDrive, projects, project, timesheets, invoices, invoicesFromDrive, invoice, books, settings]),
+  routeTree: root.addChildren([home, clients, client, pipeline, proposals, proposal, templates, template, importPdf, fromDrive, projects, project, timesheets, invoices, invoicesFromDrive, invoice, books, settings]),
   defaultPreload: "intent",
 });
 

@@ -820,6 +820,7 @@ export type Database = {
           status: string
           title: string
           updated_at: string
+          closed_at: string | null
         }
         Insert: {
           budget?: number | null
@@ -840,6 +841,7 @@ export type Database = {
           status?: string
           title: string
           updated_at?: string
+          closed_at?: string | null
         }
         Update: {
           budget?: number | null
@@ -860,6 +862,7 @@ export type Database = {
           status?: string
           title?: string
           updated_at?: string
+          closed_at?: string | null
         }
         Relationships: [
           {

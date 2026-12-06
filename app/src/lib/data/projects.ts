@@ -5,8 +5,8 @@ import { supabase } from "@/lib/supabase";
 import type { Json, Tables, TablesInsert, TablesUpdate } from "@/lib/database.types";
 import { localISO } from "@/lib/format";
 
-export type ProjectStatus = "lead" | "proposal" | "active" | "on_hold" | "complete" | "archived";
-export const PROJECT_STATUSES: ProjectStatus[] = ["lead", "proposal", "active", "on_hold", "complete", "archived"];
+export type ProjectStatus = "lead" | "proposal" | "active" | "on_hold" | "complete" | "cancelled" | "archived";
+export const PROJECT_STATUSES: ProjectStatus[] = ["lead", "proposal", "active", "on_hold", "complete", "cancelled", "archived"];
 
 export type Contact = Pick<Tables<"client_contacts">, "id" | "name" | "title" | "email" | "phone" | "is_primary">;
 export type Deliverable = { label: string; done: boolean };
@@ -49,7 +49,7 @@ export const projectsQuery = (f: { search: string; status: string; scope: string
   queryKey: projectKeys.list(f),
   queryFn: async (): Promise<ProjectRow[]> => {
     let q = supabase.from("projects").select(SELECT).order("number", { ascending: false });
-    if (f.status === "open") q = q.not("status", "in", "(complete,archived)");
+    if (f.status === "open") q = q.not("status", "in", "(complete,cancelled,archived)");
     else if (f.status) q = q.eq("status", f.status);
     if (f.scope) q = q.eq("scope", f.scope);
     const term = cleanTerm(f.search);
@@ -137,7 +137,7 @@ export const activeProjectsQuery = queryOptions({
   queryKey: ["projects", "active-lite"],
   queryFn: async () => unwrap(await supabase.from("projects")
     .select("id, number, title, hourly_rate, client:clients(id, name, default_rate)")
-    .not("status", "in", "(archived,complete)").order("number", { ascending: false })),
+    .not("status", "in", "(archived,complete,cancelled)").order("number", { ascending: false })),
 });
 
 export function useTimeEntryMutations() {

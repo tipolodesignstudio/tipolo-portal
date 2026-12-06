@@ -23,10 +23,10 @@ import {
   deleteActivity, deleteCompany, deletePerson, describeChanges, peopleQuery, saveCompany, savePerson,
   type Company, type FieldDef, type Person,
 } from "@/lib/data/crm";
-import { CLOSED, STAGE_TONE, dealsQuery, type Stage } from "@/lib/data/deals";
-import { NewDeal } from "@/pages/deals/DealsBoard";
+import { isOpenLead, leadsQuery } from "@/lib/data/deals";
+import { NewLead } from "@/pages/pipeline/Pipeline";
 
-export type Open = { kind: "company" | "person" | "deal"; id: string } | null;
+export type Open = { kind: "company" | "person" | "lead"; id: string } | null;
 
 /* ---------------- drafts ---------------- */
 
@@ -288,10 +288,9 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
   const { data: categories = [] } = useQuery(categoriesQuery);
   const { data: allPeople = [] } = useQuery(peopleQuery);
   const { data: work } = useQuery(companyWorkQuery(company.id));
-  const { data: allDeals = [] } = useQuery(dealsQuery);
-  const [dealing, setDealing] = React.useState(false);
-  const deals = allDeals.filter((x) => x.client_id === company.id)
-    .sort((a, b) => Number(CLOSED.includes(a.stage as Stage)) - Number(CLOSED.includes(b.stage as Stage)));
+  const { data: allLeads = [] } = useQuery(leadsQuery);
+  const [adding, setAdding] = React.useState(false);
+  const leads = allLeads.filter((x) => x.client_id === company.id && isOpenLead(x));
   const base = React.useMemo(() => companyDraft(company), [company]);
   const [d, setD] = React.useState(base);
   const [busy, setBusy] = React.useState(false);
@@ -343,13 +342,14 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
             </ul>
           ) : <p className="px-4 pb-3 text-sm text-ink-faint">No one yet.</p>}
         </Section>
-        <Section title="Deals" count={deals.length} action={<Button size="sm" variant="ghost" onClick={() => setDealing(true)}><Plus />New</Button>}>
-          {deals.length ? <ul className="divide-y divide-border/60">{deals.map((x) => (
-            <li key={x.id}><button type="button" onClick={() => onOpen({ kind: "deal", id: x.id })} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-bg/60">
+        <Section title="Leads" count={leads.length} action={<Button size="sm" variant="ghost" onClick={() => setAdding(true)}><Plus />New</Button>}>
+          {leads.length ? <ul className="divide-y divide-border/60">{leads.map((x) => (
+            <li key={x.id}><button type="button" onClick={() => onOpen({ kind: "lead", id: x.id })} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-bg/60">
               <span className="min-w-0 flex-1 truncate">{x.title}</span>
-              {x.value != null && <span className="tabular-nums text-ink-soft">{money(x.value)}</span>}<Badge tone={STAGE_TONE[x.stage]}>{x.stage}</Badge>
-            </button></li>))}</ul> : <p className="px-4 pb-3 text-sm text-ink-faint">None.</p>}
-          {dealing && <NewDeal clientId={company.id} onClose={() => setDealing(false)} onCreated={(id) => { setDealing(false); onOpen({ kind: "deal", id }); }} />}
+              {x.value != null && <span className="tabular-nums text-ink-soft">{money(x.value)}</span>}
+              {x.expected_close && <span className="text-[12.5px] text-ink-faint">{date(x.expected_close)}</span>}
+            </button></li>))}</ul> : <p className="px-4 pb-3 text-sm text-ink-faint">None open.</p>}
+          {adding && <NewLead clientId={company.id} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); onOpen({ kind: "lead", id }); }} />}
         </Section>
         <Section title="Projects" count={projects.length}>
           {projects.length ? <ul className="divide-y divide-border/60">{projects.map((p) => (

@@ -58,6 +58,7 @@ export const STATUS: Record<string, { label: string; tone: Tone }> = {
   on_hold: { label: "On hold", tone: "amber" },
   complete: { label: "Complete", tone: "grey" },
   archived: { label: "Archived", tone: "grey" },
+  cancelled: { label: "Cancelled", tone: "red" },
   draft: { label: "Draft", tone: "grey" },
   sent: { label: "Sent", tone: "amber" },
   accepted: { label: "Accepted", tone: "green" },
