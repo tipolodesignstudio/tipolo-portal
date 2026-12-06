@@ -132,6 +132,13 @@ const projectLabel = (p: { number: string | null; title: string } | null) => (p 
 const byDate = <T extends { created_at: string }>(field: keyof T) => (a: T, b: T) =>
   String(a[field] ?? "").localeCompare(String(b[field] ?? "")) || a.created_at.localeCompare(b.created_at);
 
+// filled only where the workbook has these headers
+const taxCells = (r: { amount: number; gst: number; pst: number; hst: number }) => {
+  const [g, p, h] = [Number(r.gst) || 0, Number(r.pst) || 0, Number(r.hst) || 0];
+  const b = Math.round(((Number(r.amount) || 0) - g - p - h) * 100) / 100;
+  return { "Base": b, "Base Amount": b, "Subtotal": b, "GST": g, "PST": p, "HST": h, "Total": Number(r.amount) || 0 };
+};
+
 export async function syncTracker() {
   const st = await getBooksState();
   if (!st.drive_tracker_file_id) throw new Error("Google Drive isn't linked yet — Settings → Google Drive.");
@@ -149,12 +156,12 @@ export async function syncTracker() {
   const blob: Blob = await xl.writeTracker(template, {
     expenses: [...expenses].sort(byDate<Expense>("expense_date")).map((e) => ({
       "Date": { serial: xl.toSerial(e.expense_date) }, "Description": e.description || e.vendor || "",
-      "Client / Project": projectLabel(e.project) || "N/A", "Amount": Number(e.amount) || 0,
-      "Category": e.category?.name ?? "", "Payment Method": e.payment_method ?? "",
+      "Client / Project": projectLabel(e.project) || "N/A", "Amount": Number(e.amount) || 0, ...taxCells(e),
+      "Category": e.category?.name ?? "", "Code": e.category?.code ?? "", "Payment Method": e.payment_method ?? "",
     })),
     income: [...income].sort(byDate<Income>("income_date")).map((i) => ({
       "Date": { serial: xl.toSerial(i.income_date) }, "Client / Project": i.client?.name || projectLabel(i.project),
-      "Description": i.description ?? "", "Amount": Number(i.amount) || 0, "Payment Method": i.payment_method ?? "",
+      "Description": i.description ?? "", "Amount": Number(i.amount) || 0, ...taxCells(i), "Payment Method": i.payment_method ?? "",
       "Invoice #": i.invoice?.number ?? "",
     })),
     fixed: fixed.map((f) => ({ item: f.item, category: f.category?.name ?? "", annual_cost: f.annual_cost, notes: f.notes })),

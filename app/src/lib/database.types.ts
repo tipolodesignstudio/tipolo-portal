@@ -445,18 +445,21 @@ export type Database = {
       }
       expense_categories: {
         Row: {
+          code: string | null
           created_at: string
           id: string
           name: string
           sort_order: number
         }
         Insert: {
+          code?: string | null
           created_at?: string
           id?: string
           name: string
           sort_order?: number
         }
         Update: {
+          code?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -466,6 +469,9 @@ export type Database = {
       }
       expenses: {
         Row: {
+          gst: number
+          pst: number
+          hst: number
           amount: number
           billable: boolean
           category_id: string | null
@@ -488,6 +494,9 @@ export type Database = {
           vendor: string | null
         }
         Insert: {
+          gst?: number
+          pst?: number
+          hst?: number
           amount?: number
           billable?: boolean
           category_id?: string | null
@@ -510,6 +519,9 @@ export type Database = {
           vendor?: string | null
         }
         Update: {
+          gst?: number
+          pst?: number
+          hst?: number
           amount?: number
           billable?: boolean
           category_id?: string | null
@@ -598,6 +610,9 @@ export type Database = {
       }
       income: {
         Row: {
+          gst: number
+          pst: number
+          hst: number
           amount: number
           client_id: string | null
           created_at: string
@@ -611,6 +626,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          gst?: number
+          pst?: number
+          hst?: number
           amount?: number
           client_id?: string | null
           created_at?: string
@@ -624,6 +642,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          gst?: number
+          pst?: number
+          hst?: number
           amount?: number
           client_id?: string | null
           created_at?: string

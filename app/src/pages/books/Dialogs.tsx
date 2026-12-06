@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
-import { localISO } from "@/lib/format";
+import { localISO, money } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import {
   booksStateQuery, categoriesQuery, pickerClientsQuery, pickerProjectsQuery, saveExpense, saveIncome,
@@ -14,9 +14,60 @@ import {
 } from "@/lib/data/books";
 import { drive, refileReceipt, uploadReceipt, type ReceiptRef } from "@/lib/books";
 
-const DEFAULT_EXPENSE_METHODS = ["Tipolo Credit Card", "Personal Credit Card", "Cash", "E-transfer", "Cheque"];
-const DEFAULT_INCOME_METHODS = ["Business card", "Personal card", "Cash", "E-transfer", "Cheque"];
-const withCurrent = (list: string[], v: string | null | undefined) => (v && !list.includes(v) ? [...list, v] : list);
+const DEFAULT_METHODS = ["Wealthsimple VISA *8977", "Scotiabank VISA *3629", "Scotiabank VISA *6254", "Scotiabank AMEX *4025", "Cash", "E-Transfer / Interac", "Cheque"];
+const OTHER = "__other";
+const listOr = (v: unknown) => ((v as string[] | null)?.length ? (v as string[]) : DEFAULT_METHODS);
+
+export const categoryLabel = (c: { code?: string | null; name: string }) => [c.code, c.name].filter(Boolean).join(" · ");
+
+const num = (v: string) => Number(v) || 0;
+const cents = (n: number) => Math.round(n * 100) / 100;
+const str = (n: number | null | undefined) => (Number(n) ? String(n) : "");
+
+/* base + GST + PST + HST = total */
+type TaxState = { base: string; gst: string; pst: string; hst: string };
+const taxInit = (r?: { amount: number; gst?: number | null; pst?: number | null; hst?: number | null } | null): TaxState => {
+  const tax = Number(r?.gst ?? 0) + Number(r?.pst ?? 0) + Number(r?.hst ?? 0);
+  return { base: r?.amount != null ? String(cents(Number(r.amount) - tax)) : "", gst: str(r?.gst), pst: str(r?.pst), hst: str(r?.hst) };
+};
+const taxSave = (t: TaxState) => {
+  const gst = cents(num(t.gst)), pst = cents(num(t.pst)), hst = cents(num(t.hst));
+  return { amount: cents(num(t.base) + gst + pst + hst), gst, pst, hst, tax_amount: cents(gst + pst + hst) };
+};
+
+function TaxFields({ t, onChange }: { t: TaxState; onChange: (t: TaxState) => void }) {
+  const set = (k: keyof TaxState) => (ev: React.ChangeEvent<HTMLInputElement>) => onChange({ ...t, [k]: ev.target.value });
+  const total = taxSave(t).amount;
+  return (
+    <div className="grid grid-cols-2 gap-4 sm:col-span-2 sm:grid-cols-5">
+      <Field label="Base amount *"><Input type="number" step="0.01" min="0" value={t.base} onChange={set("base")} /></Field>
+      <Field label="GST"><Input type="number" step="0.01" min="0" value={t.gst} onChange={set("gst")} /></Field>
+      <Field label="PST"><Input type="number" step="0.01" min="0" value={t.pst} onChange={set("pst")} /></Field>
+      <Field label="HST"><Input type="number" step="0.01" min="0" value={t.hst} onChange={set("hst")} /></Field>
+      <Field label="Total"><div className="flex h-9 items-center justify-end rounded-md bg-bg-alt px-3 text-sm font-medium tabular-nums">{money(total)}</div></Field>
+    </div>
+  );
+}
+
+/* the list, plus "Others (specify)" with its own box */
+function useMethod(list: string[], current: string | null | undefined) {
+  const known = !current || list.includes(current);
+  const [pick, setPick] = React.useState(known ? current ?? "" : OTHER);
+  const [other, setOther] = React.useState(known ? "" : current ?? "");
+  const value = pick === OTHER ? other.trim() : pick;
+  const field = (
+    <Field label="Payment method">
+      <div className="space-y-2">
+        <Select value={pick} onChange={(ev) => setPick(ev.target.value)}>
+          <option value="">—</option>{list.map((m) => <option key={m}>{m}</option>)}
+          <option value={OTHER}>Others (specify)</option>
+        </Select>
+        {pick === OTHER && <Input autoFocus value={other} onChange={(ev) => setOther(ev.target.value)} placeholder="Specify" />}
+      </div>
+    </Field>
+  );
+  return { value, field };
+}
 
 export const receiptLink = (e: Pick<Expense, "receipt_drive_url" | "receipt_url">) => e.receipt_drive_url || e.receipt_url || "";
 
@@ -47,17 +98,17 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
   const { data: projects = [] } = useQuery(pickerProjectsQuery);
   const { data: books } = useQuery(booksStateQuery);
   const linked = drive.configured() && !!books?.drive_receipts_folder_id;
-  const methods = withCurrent((books?.expense_payment_methods as string[] | null)?.length ? books!.expense_payment_methods as string[] : DEFAULT_EXPENSE_METHODS, e?.payment_method);
+  const method = useMethod(listOr(books?.expense_payment_methods), e?.payment_method);
+  const [tax, setTax] = React.useState(() => taxInit(e));
 
   const [f, setF] = React.useState({
     expense_date: e?.expense_date ?? localISO(), description: e?.description ?? e?.vendor ?? "",
-    project_id: e?.project_id ?? prefill?.project_id ?? "", amount: e?.amount != null ? String(e.amount) : "",
-    category_id: e?.category_id ?? "", payment_method: e?.payment_method ?? "",
-    tax_amount: e?.tax_amount ? String(e.tax_amount) : "", markup_pct: e?.markup_pct ? String(e.markup_pct) : "",
+    project_id: e?.project_id ?? prefill?.project_id ?? "",
+    category_id: e?.category_id ?? "", markup_pct: e?.markup_pct ? String(e.markup_pct) : "",
     billable: e?.billable ?? false, notes: e?.notes ?? "",
   });
   const [file, setFile] = React.useState<File | null>(null);
-  const [more, setMore] = React.useState(!!(e?.billable || Number(e?.tax_amount) || e?.notes));
+  const [more, setMore] = React.useState(!!(e?.billable || e?.notes));
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const set = (k: keyof typeof f) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -65,7 +116,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
 
   const save = async () => {
     if (!f.description.trim()) return setError("Describe the expense.");
-    if (!(Number(f.amount) > 0)) return setError("Enter an amount.");
+    if (!(taxSave(tax).amount > 0)) return setError("Enter an amount.");
     const moved = !!e?.receipt_drive_id && (f.expense_date !== e.expense_date || f.description.trim() !== (e.description || e.vendor || ""));
     // Google's sign-in popup has to open inside this click, before anything is awaited.
     const auth = (file || moved) && !drive.connected() ? drive.connect() : Promise.resolve("");
@@ -79,9 +130,9 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
       }
       await saveExpense(e?.id, {
         expense_date: f.expense_date, description: f.description.trim(), category_id: f.category_id || null,
-        project_id: f.project_id || null, amount: Number(f.amount), tax_amount: f.tax_amount ? Number(f.tax_amount) : 0,
+        project_id: f.project_id || null, ...taxSave(tax),
         billable: f.billable, markup_pct: f.markup_pct ? Number(f.markup_pct) : 0,
-        payment_method: f.payment_method || null, notes: f.notes.trim() || null, ...receipt,
+        payment_method: method.value || null, notes: f.notes.trim() || null, ...receipt,
       });
       toast.success(e ? "Expense saved" : "Expense added");
       onSaved(); onClose();
@@ -95,25 +146,21 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
         <Button onClick={save} disabled={busy}>{busy ? "Saving…" : e ? "Save" : "Add expense"}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Date"><Input type="date" value={f.expense_date} onChange={set("expense_date")} /></Field>
-        <Field label="Description *"><Input autoFocus value={f.description} onChange={set("description")} placeholder="Office table" /></Field>
         <Field label="Client / Project">
           <Select value={f.project_id} onChange={set("project_id")}>
             <option value="">N/A (business expense)</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{[p.number, p.title].filter(Boolean).join(" · ")}</option>)}
           </Select>
         </Field>
-        <Field label="Amount (tax incl.) *"><Input type="number" step="0.01" min="0" value={f.amount} onChange={set("amount")} /></Field>
+        <Field label="Description *" className="sm:col-span-2"><Textarea autoFocus rows={3} value={f.description} onChange={set("description")} placeholder="Office table" /></Field>
+        <TaxFields t={tax} onChange={setTax} />
         <Field label="Category">
           <Select value={f.category_id} onChange={set("category_id")}>
             <option value="">Uncategorized</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {categories.map((c) => <option key={c.id} value={c.id}>{categoryLabel(c)}</option>)}
           </Select>
         </Field>
-        <Field label="Payment method">
-          <Select value={f.payment_method} onChange={set("payment_method")}>
-            <option value="">—</option>{methods.map((m) => <option key={m}>{m}</option>)}
-          </Select>
-        </Field>
+        {method.field}
         <Field label="Receipt" className="sm:col-span-2"
           hint={linked ? "Filed in Google Drive under Receipts / year / month, named by date and description."
             : drive.configured() ? "Link Google Drive in Settings to attach receipts." : "Google Drive isn't set up yet."}>
@@ -129,11 +176,10 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
         </Field>
       </div>
       <button type="button" className="mt-4 text-[13px] text-ink-faint hover:text-ink" onClick={() => setMore((v) => !v)}>
-        {more ? "▾" : "▸"} Tax, billing and notes
+        {more ? "▾" : "▸"} Billing and notes
       </button>
       {more && (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <Field label="Tax portion" hint="For your input tax credits"><Input type="number" step="0.01" min="0" value={f.tax_amount} onChange={set("tax_amount")} /></Field>
           <Field label="Markup %" hint="Added when billed to the client"><Input type="number" step="0.5" min="0" value={f.markup_pct} onChange={set("markup_pct")} /></Field>
           <Checkbox className="sm:col-span-2" label="Billable to the client" checked={f.billable} onChange={set("billable")} />
           <Field label="Notes" className="sm:col-span-2"><Textarea rows={2} value={f.notes} onChange={set("notes")} /></Field>
@@ -149,20 +195,22 @@ export function IncomeDialog({ income, onClose, onSaved }: { income?: Income; on
   const { data: clients = [] } = useQuery(pickerClientsQuery);
   const { data: projects = [] } = useQuery(pickerProjectsQuery);
   const { data: books } = useQuery(booksStateQuery);
-  const methods = withCurrent((books?.income_payment_methods as string[] | null)?.length ? books!.income_payment_methods as string[] : DEFAULT_INCOME_METHODS, i?.payment_method);
+  const method = useMethod(listOr(books?.income_payment_methods), i?.payment_method);
+  const [tax, setTax] = React.useState(() => taxInit(i));
   const [f, setF] = React.useState({
-    income_date: i?.income_date ?? localISO(), amount: i?.amount != null ? String(i.amount) : "",
-    client_id: i?.client_id ?? "", project_id: i?.project_id ?? "", description: i?.description ?? "", payment_method: i?.payment_method ?? "",
+    income_date: i?.income_date ?? localISO(),
+    client_id: i?.client_id ?? "", project_id: i?.project_id ?? "", description: i?.description ?? "",
   });
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const set = (k: keyof typeof f) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: ev.target.value }));
+  const set = (k: keyof typeof f) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: ev.target.value }));
   const save = async () => {
-    if (!(Number(f.amount) > 0)) return setError("Enter an amount.");
+    if (!(taxSave(tax).amount > 0)) return setError("Enter an amount.");
     setBusy(true);
     try {
-      await saveIncome(i?.id, { income_date: f.income_date, amount: Number(f.amount), client_id: f.client_id || null,
-        project_id: f.project_id || null, description: f.description.trim() || null, payment_method: f.payment_method || null });
+      const { tax_amount: _t, ...amounts } = taxSave(tax);
+      await saveIncome(i?.id, { income_date: f.income_date, ...amounts, client_id: f.client_id || null,
+        project_id: f.project_id || null, description: f.description.trim() || null, payment_method: method.value || null });
       toast.success(i ? "Income saved" : "Income added");
       onSaved(); onClose();
     } catch (err) { setError((err as Error).message); setBusy(false); }
@@ -173,11 +221,11 @@ export function IncomeDialog({ income, onClose, onSaved }: { income?: Income; on
         <Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save} disabled={busy}>{i ? "Save" : "Add income"}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Date"><Input type="date" value={f.income_date} onChange={set("income_date")} /></Field>
-        <Field label="Amount *"><Input autoFocus type="number" step="0.01" min="0" value={f.amount} onChange={set("amount")} /></Field>
+        {method.field}
         <Field label="Client"><Select value={f.client_id} onChange={set("client_id")}><option value="">—</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Field label="Project"><Select value={f.project_id} onChange={set("project_id")}><option value="">—</option>{projects.map((p) => <option key={p.id} value={p.id}>{[p.number, p.title].filter(Boolean).join(" · ")}</option>)}</Select></Field>
-        <Field label="Description" className="sm:col-span-2"><Input value={f.description} onChange={set("description")} placeholder="Task 1: Template exploration & mock-ups" /></Field>
-        <Field label="Payment method"><Select value={f.payment_method} onChange={set("payment_method")}><option value="">—</option>{methods.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+        <Field label="Description" className="sm:col-span-2"><Textarea autoFocus rows={3} value={f.description} onChange={set("description")} placeholder="Task 1: Template exploration & mock-ups" /></Field>
+        <TaxFields t={tax} onChange={setTax} />
       </div>
       {i?.invoice && <p className="mt-4 rounded-md bg-bg-alt px-3 py-2 text-[13px] text-ink-soft">From invoice {i.invoice.number}, added when it was marked paid.</p>}
     </Dialog>

@@ -6,7 +6,7 @@ import type { Tables, TablesInsert, TablesUpdate } from "@/lib/database.types";
 
 export type Category = Tables<"expense_categories">;
 export type Expense = Tables<"expenses"> & {
-  category: { id: string; name: string } | null;
+  category: { id: string; name: string; code: string | null } | null;
   project: { id: string; number: string | null; title: string } | null;
 };
 export type Income = Tables<"income"> & {
@@ -19,7 +19,7 @@ export type BooksState = Pick<Tables<"app_settings">,
   "books_changed_at" | "tracker_synced_at" | "drive_folder_id" | "drive_receipts_folder_id" | "drive_tracker_file_id" |
   "drive_proposals_folder_id" | "drive_projects_folder_id" | "expense_payment_methods" | "income_payment_methods">;
 
-export const EXPENSE_SELECT = "*, category:category_id(id, name), project:project_id(id, number, title)";
+export const EXPENSE_SELECT = "*, category:category_id(id, name, code), project:project_id(id, number, title)";
 export const INCOME_SELECT = "*, client:client_id(id, name), project:project_id(id, number, title), invoice:invoice_id(id, number)";
 
 export function unwrap<T>({ data, error }: { data: T; error: { message: string } | null }): NonNullable<T> {

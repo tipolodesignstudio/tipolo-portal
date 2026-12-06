@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { money } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import {
-  categoryCreate, categoryDelete, categoryList, categoryRename, createTier, deleteTier, saveSettings, setDefaultTier,
+  categoryCreate, categoryDelete, categoryList, categoryRecode, categoryRename, createTier, deleteTier, saveSettings, setDefaultTier,
   settingsQuery, updateTier, uploadBranding, type Settings as S,
 } from "@/lib/data/settings";
 import { booksKeys, booksStateQuery, setBooksState, setCostRate, staffQuery } from "@/lib/data/books";
@@ -327,6 +327,9 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
       <ul className="mt-3 divide-y divide-border/60">
         {rows.map((c) => (
           <li key={c.id} className="flex items-center gap-2 py-1.5">
+            {table === "expense_categories" && <Input className="h-8 w-20 border-transparent tabular-nums hover:border-border" placeholder="Code" defaultValue={(c as { code?: string | null }).code ?? ""}
+              onBlur={(e) => e.target.value.trim() !== ((c as { code?: string | null }).code ?? "") && run(() => categoryRecode(c.id, e.target.value))}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />}
             <Input className="h-8 flex-1 border-transparent hover:border-border" defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.name && run(() => categoryRename(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />

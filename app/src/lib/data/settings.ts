@@ -73,6 +73,8 @@ export async function categoryCreate(t: CatTable, name: string) {
 }
 export const categoryRename = async (t: CatTable, id: string, name: string) =>
   unwrap(await supabase.from(t).update({ name: name.trim() }).eq("id", id).select().single());
+export const categoryRecode = async (id: string, code: string) =>
+  unwrap(await supabase.from("expense_categories").update({ code: code.trim() || null }).eq("id", id).select().single());
 export async function categoryDelete(t: CatTable, id: string) {
   if (t === "client_categories") await supabase.from("clients").update({ category_id: null }).eq("category_id", id);
   else await supabase.from("expenses").update({ category_id: null }).eq("category_id", id);
