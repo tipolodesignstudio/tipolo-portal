@@ -1,3 +1,4 @@
+import { localISO } from "@/lib/format";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Play, Square, X } from "lucide-react";
@@ -34,7 +35,9 @@ export function Timer({ compact = false }: { compact?: boolean } = {}) {
     const minutes = Math.max(1, Math.round((Date.now() - new Date(state.startedAt).getTime()) / 60000));
     writeTimer(null);                // the clock stops even if the dialog is dismissed
     setState(null);
-    setLogging({ project_id: state.projectId, minutes });
+    const at = new Date(state.startedAt);
+    setLogging({ project_id: state.projectId, minutes, entry_date: localISO(at),
+      start_time: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` });
   };
   const discard = async () => {
     if (await confirm({ title: "Discard timer", message: "Discard the running timer without logging any time?", confirm: "Discard", danger: true })) {

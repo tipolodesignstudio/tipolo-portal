@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Segmented, Select } from "@/components/ui/fields";
 import { useConfirm } from "@/components/ui/confirm";
 import { TimeEntryDialog, type TimePrefill } from "@/components/time/TimeEntryDialog";
+import { Calendar } from "@/pages/timesheets/Calendar";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { hours, localISO, minutesToHM, money } from "@/lib/format";
@@ -21,7 +22,8 @@ const dayLabel = (iso: string, opts: Intl.DateTimeFormatOptions) =>
 export function Timesheets() {
   const { session } = useAuth();
   const [weekStart, setWeekStart] = React.useState(() => localISO(weekStartOf()));
-  const [view, setView] = React.useState<"grid" | "list">(() => { try { return (localStorage.getItem("tipolo.time.view") as "grid" | "list") || "grid"; } catch { return "grid"; } });
+  type View = "calendar" | "grid" | "list";
+  const [view, setView] = React.useState<View>(() => { try { const v = localStorage.getItem("tipolo.time.view"); return v === "grid" || v === "list" ? v : "calendar"; } catch { return "calendar"; } });
   const [f, setF] = React.useState<TimeFilters>({ projectId: "", billable: "", billed: "", mine: false });
   const [dialog, setDialog] = React.useState<{ entry?: TimeEntry; prefill?: TimePrefill } | null>(null);
   const [cell, setCell] = React.useState<{ project: WeekEntry["project"]; day: string } | null>(null);
@@ -34,7 +36,7 @@ export function Timesheets() {
   const total = entries.reduce((s, e) => s + e.minutes, 0);
   const billable = entries.filter((e) => e.billable).reduce((s, e) => s + e.minutes, 0);
   const value = entries.filter((e) => e.billable).reduce((s, e) => s + (e.minutes / 60) * (Number(e.rate) || 0), 0);
-  const setViewSaved = (v: "grid" | "list") => { setView(v); try { localStorage.setItem("tipolo.time.view", v); } catch { /* */ } };
+  const setViewSaved = (v: View) => { setView(v); try { localStorage.setItem("tipolo.time.view", v); } catch { /* */ } };
 
   return (
     <div className="space-y-5">
@@ -66,7 +68,7 @@ export function Timesheets() {
         <Select className="w-36" value={f.billed} onChange={(e) => setF((x) => ({ ...x, billed: e.target.value as TimeFilters["billed"] }))}>
           <option value="">Billed or not</option><option value="unbilled">Unbilled</option><option value="billed">Billed</option>
         </Select>
-        <div className="ml-auto"><Segmented value={view} onChange={setViewSaved} options={[{ value: "grid", label: "Grid" }, { value: "list", label: "By day" }]} /></div>
+        <div className="ml-auto"><Segmented value={view} onChange={setViewSaved} options={[{ value: "calendar", label: "Calendar" }, { value: "grid", label: "Grid" }, { value: "list", label: "By day" }]} /></div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -85,6 +87,8 @@ export function Timesheets() {
 
       {error ? <div className="rounded-md bg-bad-bg px-4 py-3 text-sm text-bad">{(error as Error).message}</div>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
+        : view === "calendar"
+          ? <Calendar days={days} today={today} entries={entries} onEdit={(e) => setDialog({ entry: e })} onNew={(prefill) => setDialog({ prefill: { ...prefill, project_id: f.projectId || undefined } })} />
         : view === "grid"
           ? <Grid days={days} today={today} entries={entries}
               onCell={(project, day, list) => list.length ? setCell({ project, day }) : setDialog({ prefill: { project_id: project?.id, entry_date: day } })} />

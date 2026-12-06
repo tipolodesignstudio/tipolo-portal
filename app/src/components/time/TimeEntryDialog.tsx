@@ -9,7 +9,7 @@ import { localISO, minutesToHM, parseDuration } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
 import { activeProjectsQuery, useTimeEntryMutations, type TimeEntry } from "@/lib/data/projects";
 
-export type TimePrefill = { project_id?: string; entry_date?: string; minutes?: number; description?: string };
+export type TimePrefill = { project_id?: string; entry_date?: string; start_time?: string | null; minutes?: number; description?: string };
 
 /* Log or edit a time entry. The rate is snapshotted when the time is logged:
    the project's own rate, else the client's, else the studio default. */
@@ -26,6 +26,7 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
   const [projectId, setProjectId] = React.useState(entry?.project_id ?? prefill.project_id ?? "");
   const [day, setDay] = React.useState(entry?.entry_date ?? prefill.entry_date ?? localISO());
   const [duration, setDuration] = React.useState(entry ? minutesToHM(entry.minutes) : prefill.minutes != null ? minutesToHM(prefill.minutes) : "");
+  const [start, setStart] = React.useState((entry?.start_time ?? prefill.start_time ?? "").slice(0, 5));
   const [description, setDescription] = React.useState(entry?.description ?? prefill.description ?? "");
   const [rate, setRate] = React.useState<string>(entry?.rate != null ? String(entry.rate) : "");
   const [rateTouched, setRateTouched] = React.useState(!!entry);
@@ -45,7 +46,7 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
     if (parsed == null || parsed <= 0) return setError("Enter a duration like 1:30, 1.5h or 90m.");
     try {
       await m.save.mutateAsync({ id: entry?.id, patch: {
-        project_id: chosen, entry_date: day, minutes: parsed, billable,
+        project_id: chosen, entry_date: day, start_time: start || null, minutes: parsed, billable,
         description: description.trim() || null, rate: shownRate === "" ? null : Number(shownRate),
       } });
       toast.success(isNew ? "Time logged" : "Entry saved");
@@ -73,8 +74,9 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
               })}
             </Select>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Date"><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
+            <Field label="Start"><Input type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} /></Field>
             <Field label="Duration" hint={parsed ? `= ${minutesToHM(parsed)} h` : "1:30, 1.5h or 90m"}>
               <Input autoFocus value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="1:30" />
             </Field>

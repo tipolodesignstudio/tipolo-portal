@@ -1748,3 +1748,10 @@ update public.client_categories set code = upper(left(regexp_replace(name, '[^A-
 
 alter table public.expense_categories add column if not exists code_locked boolean not null default false;
 update public.expense_categories set code_locked = true where code = '99';
+
+-- ===== 0036_time_start.sql =====
+-- 0036_time_start.sql
+-- A time entry can carry the time it started, so the timesheet can lay the week out as a
+-- calendar. Entries without one (everything logged before this) sit above the timeline.
+
+alter table public.time_entries add column if not exists start_time time;

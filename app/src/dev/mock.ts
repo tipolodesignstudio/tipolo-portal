@@ -92,9 +92,9 @@ const db: Record<string, Row[]> = {
     { id: "te3", project_id: "p1", entry_date: "2026-09-12", minutes: 480, billable: true, rate: 85, cost_rate: 45, invoice_id: "i1", description: "Template exploration", created_at: ago(31) },
     { id: "te4", project_id: "p1", entry_date: "2026-10-10", minutes: 45, billable: false, rate: 85, cost_rate: 45, invoice_id: null, description: "Internal file setup", created_at: ago(3) },
     // this week, so the timesheet has something on it
-    { id: "te5", project_id: "p1", entry_date: thisWeek(1), minutes: 240, billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Inner page layouts", created_by: "u-mock", created_at: ago(2) },
-    { id: "te6", project_id: "p1", entry_date: thisWeek(1), minutes: 60, billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Image research", created_by: "u-other", created_at: ago(2) },
-    { id: "te7", project_id: "p2", entry_date: thisWeek(2), minutes: 90, billable: true, rate: 95, cost_rate: 45, invoice_id: null, description: "Site visit", created_by: "u-mock", created_at: ago(1) },
+    { id: "te5", project_id: "p1", entry_date: thisWeek(1), minutes: 240, start_time: "09:00:00", billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Inner page layouts", created_by: "u-mock", created_at: ago(2) },
+    { id: "te6", project_id: "p1", entry_date: thisWeek(1), minutes: 60, start_time: "13:30:00", billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Image research", created_by: "u-other", created_at: ago(2) },
+    { id: "te7", project_id: "p2", entry_date: thisWeek(2), minutes: 90, start_time: "10:15:00", billable: true, rate: 95, cost_rate: 45, invoice_id: null, description: "Site visit", created_by: "u-mock", created_at: ago(1) },
     { id: "te8", project_id: "p2", entry_date: thisWeek(2), minutes: 30, billable: false, rate: 95, cost_rate: 45, invoice_id: null, description: "Travel", created_by: "u-mock", created_at: ago(1) },
   ],
   expenses: [
