@@ -15,7 +15,13 @@ export type Project = Omit<Tables<"projects">, "deliverables"> & {
   client: (Pick<Tables<"clients">, "id" | "name" | "is_individual" | "default_rate"> & { contacts: Contact[] }) | null;
   contact: Omit<Contact, "is_primary"> | null;
 };
-export type Rollup = { minutes: number; billableMinutes: number; unbilledValue: number; billed: number; paid: number; budget: number | null };
+export type Rollup = {
+  minutes: number; billableMinutes: number; unbilledValue: number; billed: number; paid: number; budget: number | null;
+  /* the work done so far at what it's worth: all time at its rate, plus expenses before tax */
+  accrued: number; timeValue: number; expenseCost: number;
+  /* how far along: the deliverables (the fee schedule's phases), else the project's tasks */
+  progress: { done: number; total: number; current: string | null; from: "phases" | "tasks" | null };
+};
 export type ProjectRow = Project & { rollup: Rollup };
 export type TimeEntry = Tables<"time_entries">;
 
@@ -45,6 +51,18 @@ function budgetFor(p: Tables<"projects">, proposals: { converted_project_id: str
   return from.reduce((s, x) => s + (Number(x.subtotal) || 0), 0);
 }
 
+function progressFor(p: Project, tasks: { title: string; done: boolean; due_date: string | null }[]): Rollup["progress"] {
+  const phases = Array.isArray(p.deliverables) ? p.deliverables.filter((d) => d?.label) : [];
+  if (phases.length) {
+    return { done: phases.filter((d) => d.done).length, total: phases.length, current: phases.find((d) => !d.done)?.label ?? null, from: "phases" };
+  }
+  if (tasks.length) {
+    const open = tasks.filter((x) => !x.done).sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"));
+    return { done: tasks.length - open.length, total: tasks.length, current: open[0]?.title ?? null, from: "tasks" };
+  }
+  return { done: 0, total: 0, current: null, from: null };
+}
+
 export const projectsQuery = (f: { search: string; status: string; scope: string }) => queryOptions({
   queryKey: projectKeys.list(f),
   queryFn: async (): Promise<ProjectRow[]> => {
@@ -54,17 +72,22 @@ export const projectsQuery = (f: { search: string; status: string; scope: string
     if (f.scope) q = q.eq("scope", f.scope);
     const term = cleanTerm(f.search);
     if (term) q = q.or(`title.ilike.%${term}%,number.ilike.%${term}%,description.ilike.%${term}%`);
-    const [projects, time, invoices, proposals] = await Promise.all([
+    const [projects, time, invoices, proposals, expenses, tasks] = await Promise.all([
       q,
       supabase.from("time_entries").select("project_id, minutes, rate, billable, invoice_id"),
       supabase.from("invoices").select("project_id, total, status"),
       supabase.from("proposals").select("converted_project_id, subtotal, status").not("converted_project_id", "is", null),
+      supabase.from("expenses").select("project_id, amount, gst, pst, hst").not("project_id", "is", null),
+      supabase.from("tasks").select("project_id, title, done, due_date").not("project_id", "is", null),
     ]);
     const rows = unwrap(projects) as unknown as Project[];
-    const t = time.data ?? [], inv = invoices.data ?? [], pr = proposals.data ?? [];
+    const t = time.data ?? [], inv = invoices.data ?? [], pr = proposals.data ?? [], ex = expenses.data ?? [], tk = tasks.data ?? [];
     return rows.map((p) => {
       const te = t.filter((x) => x.project_id === p.id);
       const iv = inv.filter((x) => x.project_id === p.id && x.status !== "draft");
+      const timeValue = te.reduce((s, x) => s + (x.minutes / 60) * (Number(x.rate) || Number(p.hourly_rate) || 0), 0);
+      const expenseCost = ex.filter((x) => x.project_id === p.id)
+        .reduce((s, x) => s + Number(x.amount || 0) - Number(x.gst || 0) - Number(x.pst || 0) - Number(x.hst || 0), 0);
       return {
         ...p,
         rollup: {
@@ -74,6 +97,8 @@ export const projectsQuery = (f: { search: string; status: string; scope: string
           billed: iv.reduce((s, x) => s + (Number(x.total) || 0), 0),
           paid: iv.filter((x) => x.status === "paid").reduce((s, x) => s + (Number(x.total) || 0), 0),
           budget: budgetFor(p as unknown as Tables<"projects">, pr),
+          accrued: timeValue + expenseCost, timeValue, expenseCost,
+          progress: progressFor(p, tk.filter((x) => x.project_id === p.id)),
         },
       };
     });

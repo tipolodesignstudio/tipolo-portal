@@ -34,51 +34,106 @@ const OPEN = new Set(["lead", "proposal", "active", "on_hold"]);
 const soft = (v: React.ReactNode) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{v}</span>;
 const none = <span className="text-ink-faint">—</span>;
 
+/* The phase it's in, and a bar of the phases (or tasks) done. */
+function PhaseBar({ p }: { p: ProjectRow }) {
+  const { done, total, current, from } = p.rollup.progress;
+  if (!total) return none;
+  const pct = (done / total) * 100;
+  const finished = done === total;
+  return (
+    <div className="w-28" title={`${finished ? "" : `${current} · `}${done} of ${total} ${from === "tasks" ? "tasks" : "phases"} done`}>
+      <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+        <span className={cn("truncate", finished ? "text-ink-faint" : "text-ink")}>{finished ? "All done" : current}</span>
+        <span className="shrink-0 tabular-nums text-[11.5px] text-ink-faint">{done}/{total}</span>
+      </div>
+      <div className="mt-1 flex h-1.5 gap-0.5">
+        {total <= 12
+          ? Array.from({ length: total }, (_, i) => (
+              <span key={i} className={cn("h-full flex-1 rounded-full", i < done ? "bg-ok" : i === done ? "bg-ok/35" : "bg-bg-alt")} />
+            ))
+          : <span className="h-full flex-1 overflow-hidden rounded-full bg-bg-alt"><span className="block h-full rounded-full bg-ok" style={{ width: `${pct}%` }} /></span>}
+      </div>
+    </div>
+  );
+}
+
+/* What the work done so far is worth (time at its rate + expenses) against the budget it was sold on. */
+function HealthBar({ p }: { p: ProjectRow }) {
+  const { accrued, budget, timeValue, expenseCost, minutes } = p.rollup;
+  const detail = `${money(timeValue)} of time (${hours(minutes)} h)${expenseCost ? ` + ${money(expenseCost)} expenses` : ""}`;
+  if (!budget) return <span className="text-[12.5px] text-ink-faint" title={detail}>{accrued ? `${money(accrued)} accrued` : "No budget"}</span>;
+  const pct = Math.min(100, (accrued / budget) * 100);
+  const over = accrued > budget + 0.5;
+  return (
+    <div className="min-w-28" title={`${detail}, against a ${money(budget)} budget`}>
+      <div className="flex justify-between gap-2 text-[12px] tabular-nums">
+        <span className={over ? "font-medium text-bad" : "text-ink-soft"}>{money(accrued)}</span>
+        <span className={over ? "text-bad" : "text-ink-faint"}>{Math.round((accrued / budget) * 100)}%</span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bg-alt">
+        <div className={cn("h-full rounded-full", over ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-ok")} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+const amount = (v: number | null, cls = "") => v == null ? none : <span className={cn("whitespace-nowrap tabular-nums", cls)}>{money(v)}</span>;
+
 const columns: ColumnDef<ProjectRow, unknown>[] = [
   {
-    id: "number", header: "No.", accessorFn: (p) => p.number ?? "", meta: { className: "w-20" },
+    id: "number", header: "No.", accessorFn: (p) => p.number ?? "", meta: { className: "w-16" },
     cell: ({ getValue }) => <span className="tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span>,
   },
-  { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-48" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span> },
+  { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span> },
   { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[13px] text-ink-soft">{getValue() as string}</span> : none) },
-  { id: "scope", header: "Scope", accessorFn: (p) => SCOPE[p.scope ?? ""] ?? p.scope ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => (getValue() ? soft(getValue() as string) : none) },
-  { id: "status", header: "Status", accessorFn: (p) => PROJECT_STATUSES.indexOf(p.status as never), meta: { className: "w-28" },
+  { id: "scope", header: "Project type", accessorFn: (p) => SCOPE[p.scope ?? ""] ?? p.scope ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => (getValue() ? soft(getValue() as string) : none) },
+  { id: "status", header: "Status", accessorFn: (p) => PROJECT_STATUSES.indexOf(p.status as never), meta: { className: "w-24" },
     cell: ({ row: { original: p } }) => <StatusBadge status={p.status} /> },
   {
-    id: "due", header: "Due", accessorFn: (p) => p.due_date ?? "", meta: { className: "w-28" },
+    id: "phase", header: "Current phase", accessorFn: (p) => p.rollup.progress.total ? p.rollup.progress.done / p.rollup.progress.total : -1, meta: { className: "w-36" },
+    cell: ({ row: { original: p } }) => <PhaseBar p={p} />,
+  },
+  {
+    id: "due", header: "Projected completion", accessorFn: (p) => p.due_date ?? "", meta: { className: "w-28 whitespace-normal" },
     cell: ({ row: { original: p } }) => {
       if (!p.due_date) return none;
       const late = OPEN.has(p.status) && p.due_date < localISO();
-      return <span className={cn("whitespace-nowrap text-[13px]", late ? "text-bad" : "text-ink-soft")} title={late ? "Past due" : undefined}>{date(p.due_date)}</span>;
+      return <span className={cn("whitespace-nowrap text-[13px]", late ? "text-bad" : "text-ink-soft")} title={late ? "Past the projected completion" : undefined}>{date(p.due_date)}</span>;
     },
   },
   {
-    id: "budget", header: "Billed / budget", accessorFn: (p) => p.rollup.budget ? p.rollup.billed / p.rollup.budget : -1, meta: { className: "w-44" },
-    cell: ({ row: { original: p } }) => <BudgetBar billed={p.rollup.billed} budget={p.rollup.budget} />,
+    id: "health", header: "Budget health", accessorFn: (p) => p.rollup.budget ? p.rollup.accrued / p.rollup.budget : -1, meta: { className: "w-36" },
+    cell: ({ row: { original: p } }) => <HealthBar p={p} />,
   },
   {
-    id: "paid", header: "Paid", accessorFn: (p) => p.rollup.paid, meta: { align: "right", className: "w-28" },
+    id: "budget", header: "Budget", accessorFn: (p) => p.rollup.budget ?? -1, meta: { align: "right", className: "w-24" },
+    cell: ({ row: { original: p } }) => amount(p.rollup.budget),
+  },
+  {
+    id: "invoiced", header: "Invoiced", accessorFn: (p) => p.rollup.billed, meta: { align: "right", className: "w-24" },
     cell: ({ row: { original: p } }) => {
       const owed = p.rollup.billed - p.rollup.paid;
       return p.rollup.billed ? (
-        <div>
-          <div className="tabular-nums">{money(p.rollup.paid)}</div>
+        <div title={`${money(p.rollup.paid)} paid`}>
+          <div className="tabular-nums">{money(p.rollup.billed)}</div>
           {owed > 0.5 && <div className="whitespace-nowrap text-[11.5px] text-ink-faint">{money(owed)} owing</div>}
         </div>
       ) : none;
     },
   },
-  { id: "hours", header: "Hours", accessorFn: (p) => p.rollup.minutes, meta: { align: "right", className: "w-20" }, cell: ({ getValue }) => <span className="tabular-nums">{hours(getValue() as number)}</span> },
   {
-    id: "unbilled", header: "Unbilled", accessorFn: (p) => p.rollup.unbilledValue, meta: { align: "right", className: "w-28" },
-    cell: ({ row: { original: p } }) => p.billable === false ? <span className="whitespace-nowrap text-[12px] text-ink-faint">not billable</span>
-      : p.rollup.unbilledValue > 0 ? <span className="tabular-nums text-warn">{money(p.rollup.unbilledValue)}</span> : none,
+    id: "variance", header: "Variance", accessorFn: (p) => p.rollup.budget == null ? null : p.rollup.budget - p.rollup.billed, meta: { align: "right", className: "w-24" },
+    cell: ({ row: { original: p } }) => {
+      if (p.rollup.budget == null) return none;
+      const v = p.rollup.budget - p.rollup.billed;
+      return <span title={v < -0.5 ? "Invoiced over budget" : "Budget not yet invoiced"}>{amount(v, v < -0.5 ? "text-bad" : "text-ink-soft")}</span>;
+    },
   },
 ];
 
 export function ProjectsList() {
   const navigate = useNavigate();
-  const [f, setF] = React.useState({ search: "", status: "open", scope: "" });
+  const [f, setF] = React.useState({ search: "", status: "", scope: "" });
   const [search, setSearch] = React.useState("");
   React.useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, search })), 220); return () => clearTimeout(t); }, [search]);
   const { data: rows = [], isLoading, error } = useQuery({ ...projectsQuery(f), placeholderData: (p) => p });
@@ -107,7 +162,7 @@ export function ProjectsList() {
           {PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
         </Select>
         <Select className="w-40" value={f.scope} onChange={(e) => setF((x) => ({ ...x, scope: e.target.value }))}>
-          <option value="">All scopes</option><option value="landscape">Landscape</option><option value="multimedia">Multimedia</option><option value="other">Other</option>
+          <option value="">All project types</option><option value="landscape">Landscape</option><option value="multimedia">Multimedia</option><option value="other">Other</option>
         </Select>
       </div>
 
