@@ -116,6 +116,12 @@ export function Pipeline() {
         : (
           <div className="-mx-1 overflow-x-auto pb-2">
             <div className="grid min-w-[1050px] grid-cols-7 gap-3 px-1">
+              {/* stages grouped: a lead becomes a proposal, a proposal becomes a project */}
+              <div />
+              {([["Proposal", "col-span-2"], ["Project", "col-span-3"]] as const).map(([label, span]) => (
+                <div key={label} className={cn("border-b-2 border-ink/15 pb-1 text-[11.5px] font-medium uppercase tracking-wide text-ink-faint", span)}>{label}</div>
+              ))}
+              <div />
               {COLUMNS.map((col) => {
                 const list = shown.filter((c) => c.col === col);
                 const total = list.reduce((s, c) => s + (Number(c.value) || 0), 0);
