@@ -4,8 +4,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { Tables, TablesInsert, TablesUpdate } from "@/lib/database.types";
 
-export const CLIENT_STATUSES = ["Lead", "Active", "Customer", "Inactive"] as const;
-export const STATUS_TONE: Record<string, "grey" | "amber" | "green" | "accent"> = { Lead: "amber", Active: "accent", Customer: "green", Inactive: "grey" };
+export const CLIENT_STATUSES = ["Lead", "Active", "Inactive"] as const;
+export const STATUS_TONE: Record<string, "grey" | "amber" | "green" | "accent"> = { Lead: "amber", Active: "green", Inactive: "grey" };
 export const PREFER = ["Email", "Phone", "Text message", "LinkedIn", "In person"];
 export const SOURCES = ["Referral", "Website inquiry", "Trade show or conference", "Cold outreach", "Existing customer", "Social media", "Other"];
 export const ACT_KINDS = ["Note", "Call", "Email", "Meeting"] as const;

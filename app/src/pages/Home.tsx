@@ -25,11 +25,11 @@ import { BudgetBar } from "@/pages/projects/ProjectsList";
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const NO_FILTER = { projectId: "", categoryId: "", billable: "", billed: "" } as const;
 
-function Stat({ label, value, sub, to, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; to?: string; tone?: "bad" | "warn" }) {
+function Stat({ label, value, sub, to, tone, colour }: { label: string; value: React.ReactNode; sub?: React.ReactNode; to?: string; tone?: "bad" | "warn"; colour?: string }) {
   const body = (
-    <Card className={cn("h-full py-4 transition-shadow", to && "group-hover:shadow-md")}>
+    <Card className={cn("h-full py-4 transition-shadow", to && "group-hover:shadow-md", colour && "border-l-4")} style={colour ? { borderLeftColor: colour } : undefined}>
       <div className="text-[12px] font-medium text-ink-faint">{label}</div>
-      <div className={cn("mt-1 font-heading text-2xl tabular-nums", tone === "bad" && "text-bad", tone === "warn" && "text-warn")}>{value}</div>
+      <div className={cn("mt-1 font-heading text-2xl tabular-nums", tone === "bad" && "text-bad", tone === "warn" && "text-warn")} style={colour && !tone ? { color: colour } : undefined}>{value}</div>
       {sub && <div className="mt-0.5 text-[12.5px] text-ink-soft">{sub}</div>}
     </Card>
   );
@@ -145,9 +145,9 @@ export function Home() {
           </div>
         </Card>
         <div className="grid gap-4">
-          <Stat label={`Income ${year}`} value={money(incomeYear)} to="/expenses" />
-          <Stat label={`Expenses ${year}`} value={money(expenseYear)} sub={labourYear ? `incl. ${money(labourYear)} staff time` : undefined} to="/expenses" />
-          <Stat label="Net" value={money(incomeYear - expenseYear)} sub="income − expenses" tone={incomeYear < expenseYear ? "bad" : undefined} />
+          <Stat label={`Income ${year}`} value={money(incomeYear)} to="/expenses" colour={CHART.income} />
+          <Stat label={`Expenses ${year}`} value={money(expenseYear)} sub={labourYear ? `incl. ${money(labourYear)} staff time` : undefined} to="/expenses" colour={CHART.expenses} />
+          <Stat label="Net" value={money(incomeYear - expenseYear)} sub="income − expenses" colour={incomeYear < expenseYear ? "#B42318" : CHART.income} />
         </div>
       </div>
 
