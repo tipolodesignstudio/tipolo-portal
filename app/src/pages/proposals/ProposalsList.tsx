@@ -23,7 +23,7 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     id: "version", header: "Version", accessorFn: (p) => p.version ?? 1, meta: { className: "w-16" },
     cell: ({ getValue }) => <span className="tabular-nums text-[13px] text-ink-soft">v{getValue() as number}</span>,
   },  {
-    id: "title", header: "Proposal", accessorFn: (p) => p.title, meta: { className: "w-[22rem]" },
+    id: "title", header: "Proposal", accessorFn: (p) => p.title, meta: { className: "w-px whitespace-nowrap" },
     cell: ({ row: { original: p } }) => (
       <div className="flex items-center gap-1.5 font-medium text-ink">
         {p.title}
