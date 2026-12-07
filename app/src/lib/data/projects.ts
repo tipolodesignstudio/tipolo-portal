@@ -22,7 +22,7 @@ export type Rollup = {
   /* how far along: the deliverables (the fee schedule's phases), else the project's tasks */
   progress: { done: number; total: number; current: string | null; from: "phases" | "tasks" | null };
   /* sent and not yet paid; due is the earliest due date among them (their payment terms, Net 30 if none set) */
-  owing: { amount: number; count: number; due: string | null };
+  owing: { amount: number; count: number; due: string | null; next: number };
 };
 export type ProjectRow = Project & { rollup: Rollup };
 export type TimeEntry = Tables<"time_entries">;
@@ -56,8 +56,12 @@ function budgetFor(p: Tables<"projects">, proposals: { converted_project_id: str
 const plusDays = (iso: string, n: number) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return localISO(d); };
 function owingFor(invoices: { total: number | null; status: string; due_date: string | null; sent_date: string | null; issue_date: string | null }[]): Rollup["owing"] {
   const open = invoices.filter((x) => x.status === "sent");
-  const dues = open.map((x) => x.due_date ?? plusDays(x.sent_date ?? x.issue_date ?? localISO(), 30)).sort();
-  return { amount: open.reduce((s, x) => s + (Number(x.total) || 0), 0), count: open.length, due: dues[0] ?? null };
+  const withDue = open.map((x) => ({ total: Number(x.total) || 0, due: x.due_date ?? plusDays(x.sent_date ?? x.issue_date ?? localISO(), 30) }));
+  const due = withDue.map((x) => x.due).sort()[0] ?? null;
+  return {
+    amount: withDue.reduce((s, x) => s + x.total, 0), count: open.length, due,
+    next: withDue.filter((x) => x.due === due).reduce((s, x) => s + x.total, 0),   // what falls due first
+  };
 }
 
 function progressFor(p: Project, tasks: { title: string; done: boolean; due_date: string | null }[]): Rollup["progress"] {

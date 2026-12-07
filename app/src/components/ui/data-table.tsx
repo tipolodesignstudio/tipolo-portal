@@ -124,6 +124,22 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
             </tr>
           ))}
         </tbody>
+        {/* totals: only when a column defines a footer */}
+        {cols.some((c) => c.columnDef.footer) && table.getFooterGroups().slice(0, 1).map((fg) => (
+          <tfoot key={fg.id}>
+            <tr className="border-t-2 border-border bg-bg-alt/50">
+              {fg.headers.map((h) => {
+                const meta = (h.column.columnDef.meta ?? {}) as Meta;
+                return (
+                  <td key={h.id} className={cn("align-top text-[13px] font-medium", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "text-right tabular-nums", meta.className)}>
+                    {h.column.columnDef.footer ? flexRender(h.column.columnDef.footer, h.getContext()) : null}
+                  </td>
+                );
+              })}
+              <td aria-hidden className="p-0" />
+            </tr>
+          </tfoot>
+        ))}
       </table>
     </div>
   );

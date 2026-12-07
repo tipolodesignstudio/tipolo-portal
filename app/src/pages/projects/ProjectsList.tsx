@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, Table } from "@tanstack/react-table";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/badge";
@@ -83,8 +83,10 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
   {
     id: "number", header: "No.", accessorFn: (p) => p.number ?? "", meta: { className: "w-16" },
     cell: ({ getValue }) => <span className="tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span>,
+    footer: "Total",
   },
-  { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span> },
+  { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span>,
+    footer: ({ table }) => { const n = all(table).length; return <span className="text-ink-soft">{n} project{n === 1 ? "" : "s"}</span>; } },
   { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[13px] text-ink-soft">{getValue() as string}</span> : none) },
   { id: "scope", header: "Project type", accessorFn: (p) => SCOPE[p.scope ?? ""] ?? p.scope ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => (getValue() ? soft(getValue() as string) : none) },
   { id: "status", header: "Status", accessorFn: (p) => PROJECT_STATUSES.indexOf(p.status as never), meta: { className: "w-24" },
@@ -92,6 +94,12 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
   {
     id: "phase", header: "Current phase", accessorFn: (p) => p.rollup.progress.total ? p.rollup.progress.done / p.rollup.progress.total : -1, meta: { className: "w-36" },
     cell: ({ row: { original: p } }) => <PhaseBar p={p} />,
+    footer: ({ table }) => {
+      const rows = all(table).filter((p) => p.rollup.progress.total);
+      if (!rows.length) return null;
+      const avg = rows.reduce((s, p) => s + p.rollup.progress.done / p.rollup.progress.total, 0) / rows.length;
+      return <span className="whitespace-nowrap text-ink-soft" title={`Average across ${rows.length} project${rows.length === 1 ? "" : "s"} with phases or tasks`}>Avg {Math.round(avg * 100)}% done</span>;
+    },
   },
   {
     id: "due", header: "Projected completion", accessorFn: (p) => p.due_date ?? "", meta: { className: "w-28 whitespace-normal" },
@@ -104,14 +112,23 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
   {
     id: "health", header: "Budget health", accessorFn: (p) => p.rollup.budget ? p.rollup.accrued / p.rollup.budget : -1, meta: { className: "w-36" },
     cell: ({ row: { original: p } }) => <HealthBar p={p} />,
+    footer: ({ table }) => {
+      const rows = all(table).filter((p) => p.rollup.budget);
+      const accrued = rows.reduce((s, p) => s + p.rollup.accrued, 0), budget = rows.reduce((s, p) => s + (p.rollup.budget ?? 0), 0);
+      if (!budget) return null;
+      const pct = Math.round((accrued / budget) * 100);
+      return <span className={cn("whitespace-nowrap tabular-nums", pct > 100 ? "text-bad" : "text-ink-soft")} title={`${money(accrued)} accrued of ${money(budget)} budgeted`}>{money(accrued)} · {pct}%</span>;
+    },
   },
   {
     id: "budget", header: "Budget", accessorFn: (p) => p.rollup.budget ?? -1, meta: { align: "right", className: "w-24" },
     cell: ({ row: { original: p } }) => amount(p.rollup.budget),
+    footer: ({ table }) => sumOf(table, (p) => p.rollup.budget),
   },
   {
     id: "invoiced", header: "Invoiced", accessorFn: (p) => p.rollup.billed, meta: { align: "right", className: "w-24" },
     cell: ({ row: { original: p } }) => p.rollup.billed ? <span title={`${money(p.rollup.paid)} paid`}>{amount(p.rollup.billed)}</span> : none,
+    footer: ({ table }) => sumOf(table, (p) => p.rollup.billed),
   },
   {
     id: "variance", header: "Variance", accessorFn: (p) => p.rollup.budget == null ? null : p.rollup.budget - p.rollup.billed, meta: { align: "right", className: "w-24" },
@@ -120,27 +137,52 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
       const v = p.rollup.budget - p.rollup.billed;
       return <span title={v < -0.5 ? "Invoiced over budget" : "Budget not yet invoiced"}>{amount(v, v < -0.5 ? "text-bad" : "text-ink-soft")}</span>;
     },
+    footer: ({ table }) => sumOf(table, (p) => p.rollup.budget == null ? null : p.rollup.budget - p.rollup.billed),
   },
   {
-    id: "owing", header: "Amount owing", accessorFn: (p) => p.rollup.owing.amount, meta: { align: "right", className: "w-32 whitespace-normal" },
-    cell: ({ row: { original: p } }) => <Owing p={p} />,
+    id: "owing", header: "Amount owing", accessorFn: (p) => p.rollup.owing.amount, meta: { align: "right", className: "w-28" },
+    cell: ({ row: { original: p } }) => {
+      const { amount: owed, count, due } = p.rollup.owing;
+      if (owed < 0.5) return none;
+      return <span title={`${count} unpaid invoice${count === 1 ? "" : "s"}`}>{amount(owed, due && daysTo(due) < 0 ? "text-bad" : "")}</span>;
+    },
+    footer: ({ table }) => sumOf(table, (p) => p.rollup.owing.amount),
+  },
+  {
+    id: "invoiceDue", header: "Invoice due", accessorFn: (p) => p.rollup.owing.due ?? "9999", meta: { align: "right", className: "w-32" },
+    cell: ({ row: { original: p } }) => <NextDue p={p} />,
+    footer: ({ table }) => {
+      const rows = all(table).filter((p) => p.rollup.owing.due && daysTo(p.rollup.owing.due) < 0);
+      if (!rows.length) return null;
+      return <span className="whitespace-nowrap text-bad" title="Overdue first invoices">{money(rows.reduce((s, p) => s + p.rollup.owing.next, 0))} overdue</span>;
+    },
   },
 ];
 
+/* ---------- totals ---------- */
+type T = Table<ProjectRow>;
+const all = (t: T) => t.getCoreRowModel().rows.map((r) => r.original);
+const sumOf = (t: T, f: (p: ProjectRow) => number | null) => {
+  const v = all(t).reduce((s, p) => s + (f(p) ?? 0), 0);
+  return <span className="whitespace-nowrap tabular-nums">{money(v)}</span>;
+};
+
 const DAY = 86_400_000;
 const SOON = 7;
-/* What's owed, and how it stands against its payment terms. */
-function Owing({ p }: { p: ProjectRow }) {
-  const { amount: owed, count, due } = p.rollup.owing;
-  if (owed < 0.5 || !due) return none;
-  const days = Math.round((new Date(due + "T00:00:00").getTime() - new Date(localISO() + "T00:00:00").getTime()) / DAY);
+const daysTo = (iso: string) => Math.round((new Date(iso + "T00:00:00").getTime() - new Date(localISO() + "T00:00:00").getTime()) / DAY);
+
+/* The invoice that falls due first: its amount, and how it stands against its payment terms. */
+function NextDue({ p }: { p: ProjectRow }) {
+  const { next, due } = p.rollup.owing;
+  if (!due || next < 0.5) return none;
+  const days = daysTo(due);
   const [label, tone] = days < 0 ? [`${-days} day${days === -1 ? "" : "s"} overdue`, "text-bad font-medium"]
     : days === 0 ? ["Due today", "text-warn font-medium"]
     : days <= SOON ? [`Due in ${days} day${days === 1 ? "" : "s"}`, "text-warn"]
     : [`Due ${date(due)}`, "text-ink-faint"];
   return (
-    <div title={`${count} unpaid invoice${count === 1 ? "" : "s"}${count > 1 ? "; the earliest" : ""} due ${date(due)}`}>
-      <div className={cn("tabular-nums", days < 0 && "text-bad")}>{money(owed)}</div>
+    <div title={`Due ${date(due)}`}>
+      <div className={cn("tabular-nums", days < 0 && "text-bad")}>{money(next)}</div>
       <div className={cn("flex items-center justify-end gap-1 whitespace-nowrap text-[11.5px]", tone)}>
         {days <= SOON && <span className={cn("size-1.5 rounded-full", days < 0 ? "bg-bad" : "bg-warn")} />}{label}
       </div>
