@@ -107,6 +107,7 @@ const db: Record<string, Row[]> = {
   trips: [
     { id: "tr1", trip_date: "2026-10-02", description: "Site visit", project_id: "p1", trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Coquitlam Centre, Coquitlam, BC", round_trip: true, km: 12, created_by: "u-mock", created_at: ago(20) },
     { id: "tr2", trip_date: "2026-11-14", description: "Supplier pickup", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Home Depot, Burnaby, BC", round_trip: false, km: 18, created_by: "u-mock", created_at: ago(9) },
+    { id: "tr3", trip_date: "2026-11-20", description: "Plant nursery", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Maple Ridge, BC", round_trip: true, km: 54, created_by: "u-other", created_at: ago(5) },
   ],
   odometer_readings: [{ id: "od2026", year: 2026, start_km: 48210, end_km: null }],
   expense_categories: [

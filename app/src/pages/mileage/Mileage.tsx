@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Checkbox, Select } from "@/components/ui/fields";
+import { Checkbox, Segmented, Select } from "@/components/ui/fields";
+import { useAuth } from "@/lib/auth";
 import { Dialog } from "@/components/ui/dialog";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
@@ -23,20 +24,27 @@ import { TripDialog } from "./TripDialog";
 
 const km = (n: number) => `${n.toLocaleString("en-CA", { maximumFractionDigits: 1 })} km`;
 const place = (s: string | null) => (s ?? "").split(",")[0];
+const WHO_KEY = "tipolo.mileage.who";
 
 export function Mileage() {
   const [thisYear] = React.useState(() => new Date().getFullYear());
   const [year, setYear] = React.useState(thisYear);
   const { data: first } = useQuery(firstTripYearQuery);
   const years = Array.from({ length: thisYear - Math.min(first ?? thisYear, thisYear - 1) + 1 }, (_, i) => thisYear - i);
-  const { data: trips = [], isLoading, error } = useQuery({ ...tripsQuery(year), placeholderData: (p) => p });
+  const { data: all = [], isLoading, error } = useQuery({ ...tripsQuery(year), placeholderData: (p) => p });
+  // the list: my trips or everyone's; the totals above stay with the whole vehicle log
+  const { session } = useAuth();
+  const me = session?.user.id;
+  const [who, setWho] = React.useState<"mine" | "all">(() => { try { return localStorage.getItem(WHO_KEY) === "all" ? "all" : "mine"; } catch { return "mine"; } });
+  const pick = (v: "mine" | "all") => { setWho(v); try { localStorage.setItem(WHO_KEY, v); } catch { /* */ } };
+  const trips = who === "mine" ? all.filter((t) => t.created_by === me) : all;
   const [editing, setEditing] = React.useState<Trip | null>(null);
   const [adding, setAdding] = React.useState(false);
   const staff = useStaff();
   const confirm = useConfirm();
   const qc = useQueryClient();
 
-  const business = trips.reduce((s, t) => s + Number(t.km || 0), 0);
+  const business = all.reduce((s, t) => s + Number(t.km || 0), 0);
 
   const remove = async (t: Trip) => {
     if (!(await confirm({ title: "Delete trip", message: "Delete this trip?", confirm: "Delete", danger: true }))) return;
@@ -76,12 +84,14 @@ export function Mileage() {
         </div>
       </div>
 
-      <Share year={year} business={business} trips={trips.length} />
+      <Share year={year} business={business} trips={all.length} />
+
+      <Segmented value={who} onChange={pick} options={[{ value: "mine", label: "Me" }, { value: "all", label: "Team" }]} />
 
       {error ? <EmptyState title="Couldn't load trips">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
         : <DataTable name="trips" dense data={trips} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
-            empty={<EmptyState title={`No trips in ${year}`}>Log each business drive: where, why and how far.</EmptyState>} />}
+            empty={<EmptyState title={who === "mine" ? `No trips of yours in ${year}` : `No trips in ${year}`}>Log each business drive: where, why and how far.</EmptyState>} />}
 
       {(adding || editing) && <TripDialog trip={editing ?? undefined} onClose={() => { setAdding(false); setEditing(null); }} />}
     </div>
