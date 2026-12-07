@@ -10,7 +10,6 @@ import { CommandMenu, type CommandAction } from "./CommandMenu";
 import { Timer, timerCommand } from "@/components/time/Timer";
 import { TimeEntryDialog } from "@/components/time/TimeEntryDialog";
 import { TaskDialog } from "@/components/tasks/TaskList";
-import { NewLead } from "@/pages/pipeline/Pipeline";
 import { NewCompany } from "@/pages/clients/ClientsList";
 import { ExpenseDialog, IncomeDialog } from "@/pages/books/Dialogs";
 import { TripDialog } from "@/pages/mileage/TripDialog";
@@ -139,7 +138,6 @@ export function AppShell() {
       {/* mounted only while open, so the search box always starts empty */}
       {searchOpen && <CommandMenu open onOpenChange={setSearchOpen} onAction={run} />}
       {action?.kind === "task" && <TaskDialog task={action.task} onClose={done} />}
-      {action?.kind === "lead" && <NewLead onClose={done} onCreated={(id) => { done(); navigate({ to: "/pipeline", search: { lead: id } }); }} />}
       {action?.kind === "company" && <NewCompany onClose={done} onCreated={(id) => { done(); navigate({ to: "/clients", search: { company: id } }); }} />}
       {action?.kind === "time" && <TimeEntryDialog onClose={done} />}
       {action?.kind === "expense" && <ExpenseDialog onClose={done} onSaved={() => { done(); qc.invalidateQueries({ queryKey: ["books"] }); }} />}

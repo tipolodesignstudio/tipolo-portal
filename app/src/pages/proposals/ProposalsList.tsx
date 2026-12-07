@@ -2,7 +2,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { FileText, FileUp, HardDrive, LayoutTemplate, Plus } from "lucide-react";
+import { ExternalLink, FileText, FileUp, HardDrive, LayoutTemplate, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badge";
 import { Segmented } from "@/components/ui/fields";
@@ -20,7 +20,10 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     cell: ({ getValue }) => <span className="tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span>,
   },
   {
-    id: "title", header: "Proposal", accessorFn: (p) => p.title, meta: { className: "min-w-52" },
+    id: "version", header: "Version", accessorFn: (p) => p.version ?? 1, meta: { className: "w-16" },
+    cell: ({ getValue }) => <span className="tabular-nums text-[13px] text-ink-soft">v{getValue() as number}</span>,
+  },  {
+    id: "title", header: "Proposal", accessorFn: (p) => p.title, meta: { className: "w-[22rem]" },
     cell: ({ row: { original: p } }) => (
       <div className="flex items-center gap-1.5 font-medium text-ink">
         {p.title}
@@ -28,12 +31,9 @@ const columns: ColumnDef<Proposal, unknown>[] = [
       </div>
     ),
   },
+
   {
-    id: "version", header: "Version", accessorFn: (p) => p.version ?? 1, meta: { className: "w-16" },
-    cell: ({ getValue }) => <span className="tabular-nums text-[13px] text-ink-soft">v{getValue() as number}</span>,
-  },
-  {
-    id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "",
+    id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", meta: { className: "w-64" },
     cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span>,
   },
   {
@@ -61,10 +61,10 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     cell: ({ row: { original: p } }) => <StatusBadge proposal status={p.status} />,
   },
   {
-    id: "project", header: "Project", accessorFn: (p) => p.converted_project?.number ?? "", meta: { className: "w-24" },
+    id: "project", header: "Project", accessorFn: (p) => p.converted_project?.number ?? "", meta: { className: "w-20" },
     cell: ({ row: { original: p } }) => p.converted_project
-      ? <Link to="/projects/$id" params={{ id: p.converted_project.id }} onClick={(e) => e.stopPropagation()}
-          className="tabular-nums text-[13px] text-accent hover:underline">{p.converted_project.number ?? "Open"}</Link>
+      ? <a href={`/projects/${p.converted_project.id}`} target="_blank" rel="noopener" title={`Open project ${p.converted_project.number ?? ""} in a new tab`}
+          onClick={(e) => e.stopPropagation()} className="inline-grid size-7 place-items-center rounded text-ink-soft hover:bg-bg-alt hover:text-accent"><ExternalLink className="size-3.5" /></a>
       : <span className="text-ink-faint">—</span>,
   },
 ];

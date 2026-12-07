@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/command";
 
 export type CommandAction =
-  | { kind: "task"; task?: Task } | { kind: "lead" } | { kind: "company" } | { kind: "time" }
+  | { kind: "task"; task?: Task } | { kind: "company" } | { kind: "time" }
   | { kind: "expense" } | { kind: "income" } | { kind: "trip" } | { kind: "timer"; op: "start" | "stop" };
 
 type Hit = { key: string; icon: LucideIcon; label: string; sub?: string; run: () => void };
@@ -74,7 +74,6 @@ export function CommandMenu({ open, onOpenChange, onAction }: {
   const actions: Hit[] = [
     ...(undo ? [{ key: "undo", icon: Undo2, label: `Undo: ${undo.label}`, sub: "⌘Z", run: () => { close(); undoLast(); } }] : []),
     { key: "new-task", icon: ListChecks, label: "New task", run: act({ kind: "task" }) },
-    { key: "new-lead", icon: Target, label: "New lead", run: act({ kind: "lead" }) },
     { key: "new-company", icon: Building2, label: "New company", run: act({ kind: "company" }) },
     { key: "log-time", icon: Clock, label: "Log time", run: act({ kind: "time" }) },
     readTimer()

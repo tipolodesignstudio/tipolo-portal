@@ -15,7 +15,8 @@ type Saved = { w: Widths };
 /* Column widths you drag in the header row, remembered per table on this computer.
    Until one is dragged the table sizes itself; the first drag fixes every column at the
    width it had. Dragging an edge moves the columns after it; spare room collects past
-   the last column, and a table wider than the page scrolls. */
+   the last column, and a table wider than the page scrolls. A table whose columns all
+   have widths does the same before any drag: the empty last column takes the slack. */
 function useWidths(name?: string) {
   const key = name ? `tipolo.table.${name}` : "";
   const [saved, setSaved] = React.useState<Saved | null>(() => {
@@ -98,7 +99,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
                   </th>
                 );
               })}
-              {fixed && <th aria-hidden className="p-0" />}
+              <th aria-hidden className="p-0" />
             </tr>
           ))}
         </thead>
@@ -119,7 +120,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
                   </td>
                 );
               })}
-              {fixed && <td aria-hidden className="p-0" />}
+              <td aria-hidden className="p-0" />
             </tr>
           ))}
         </tbody>
