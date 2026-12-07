@@ -21,6 +21,8 @@ export type Rollup = {
   accrued: number; timeValue: number; expenseCost: number;
   /* how far along: the deliverables (the fee schedule's phases), else the project's tasks */
   progress: { done: number; total: number; current: string | null; from: "phases" | "tasks" | null };
+  /* sent and not yet paid; due is the earliest due date among them (their payment terms, Net 30 if none set) */
+  owing: { amount: number; count: number; due: string | null };
 };
 export type ProjectRow = Project & { rollup: Rollup };
 export type TimeEntry = Tables<"time_entries">;
@@ -51,6 +53,13 @@ function budgetFor(p: Tables<"projects">, proposals: { converted_project_id: str
   return from.reduce((s, x) => s + (Number(x.subtotal) || 0), 0);
 }
 
+const plusDays = (iso: string, n: number) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return localISO(d); };
+function owingFor(invoices: { total: number | null; status: string; due_date: string | null; sent_date: string | null; issue_date: string | null }[]): Rollup["owing"] {
+  const open = invoices.filter((x) => x.status === "sent");
+  const dues = open.map((x) => x.due_date ?? plusDays(x.sent_date ?? x.issue_date ?? localISO(), 30)).sort();
+  return { amount: open.reduce((s, x) => s + (Number(x.total) || 0), 0), count: open.length, due: dues[0] ?? null };
+}
+
 function progressFor(p: Project, tasks: { title: string; done: boolean; due_date: string | null }[]): Rollup["progress"] {
   const phases = Array.isArray(p.deliverables) ? p.deliverables.filter((d) => d?.label) : [];
   if (phases.length) {
@@ -75,7 +84,7 @@ export const projectsQuery = (f: { search: string; status: string; scope: string
     const [projects, time, invoices, proposals, expenses, tasks] = await Promise.all([
       q,
       supabase.from("time_entries").select("project_id, minutes, rate, billable, invoice_id"),
-      supabase.from("invoices").select("project_id, total, status"),
+      supabase.from("invoices").select("project_id, total, status, due_date, sent_date, issue_date"),
       supabase.from("proposals").select("converted_project_id, subtotal, status").not("converted_project_id", "is", null),
       supabase.from("expenses").select("project_id, amount, gst, pst, hst").not("project_id", "is", null),
       supabase.from("tasks").select("project_id, title, done, due_date").not("project_id", "is", null),
@@ -99,6 +108,7 @@ export const projectsQuery = (f: { search: string; status: string; scope: string
           budget: budgetFor(p as unknown as Tables<"projects">, pr),
           accrued: timeValue + expenseCost, timeValue, expenseCost,
           progress: progressFor(p, tk.filter((x) => x.project_id === p.id)),
+          owing: owingFor(iv),
         },
       };
     });

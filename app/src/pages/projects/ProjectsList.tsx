@@ -111,15 +111,7 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
   },
   {
     id: "invoiced", header: "Invoiced", accessorFn: (p) => p.rollup.billed, meta: { align: "right", className: "w-24" },
-    cell: ({ row: { original: p } }) => {
-      const owed = p.rollup.billed - p.rollup.paid;
-      return p.rollup.billed ? (
-        <div title={`${money(p.rollup.paid)} paid`}>
-          <div className="tabular-nums">{money(p.rollup.billed)}</div>
-          {owed > 0.5 && <div className="whitespace-nowrap text-[11.5px] text-ink-faint">{money(owed)} owing</div>}
-        </div>
-      ) : none;
-    },
+    cell: ({ row: { original: p } }) => p.rollup.billed ? <span title={`${money(p.rollup.paid)} paid`}>{amount(p.rollup.billed)}</span> : none,
   },
   {
     id: "variance", header: "Variance", accessorFn: (p) => p.rollup.budget == null ? null : p.rollup.budget - p.rollup.billed, meta: { align: "right", className: "w-24" },
@@ -129,7 +121,32 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
       return <span title={v < -0.5 ? "Invoiced over budget" : "Budget not yet invoiced"}>{amount(v, v < -0.5 ? "text-bad" : "text-ink-soft")}</span>;
     },
   },
+  {
+    id: "owing", header: "Amount owing", accessorFn: (p) => p.rollup.owing.amount, meta: { align: "right", className: "w-32 whitespace-normal" },
+    cell: ({ row: { original: p } }) => <Owing p={p} />,
+  },
 ];
+
+const DAY = 86_400_000;
+const SOON = 7;
+/* What's owed, and how it stands against its payment terms. */
+function Owing({ p }: { p: ProjectRow }) {
+  const { amount: owed, count, due } = p.rollup.owing;
+  if (owed < 0.5 || !due) return none;
+  const days = Math.round((new Date(due + "T00:00:00").getTime() - new Date(localISO() + "T00:00:00").getTime()) / DAY);
+  const [label, tone] = days < 0 ? [`${-days} day${days === -1 ? "" : "s"} overdue`, "text-bad font-medium"]
+    : days === 0 ? ["Due today", "text-warn font-medium"]
+    : days <= SOON ? [`Due in ${days} day${days === 1 ? "" : "s"}`, "text-warn"]
+    : [`Due ${date(due)}`, "text-ink-faint"];
+  return (
+    <div title={`${count} unpaid invoice${count === 1 ? "" : "s"}${count > 1 ? "; the earliest" : ""} due ${date(due)}`}>
+      <div className={cn("tabular-nums", days < 0 && "text-bad")}>{money(owed)}</div>
+      <div className={cn("flex items-center justify-end gap-1 whitespace-nowrap text-[11.5px]", tone)}>
+        {days <= SOON && <span className={cn("size-1.5 rounded-full", days < 0 ? "bg-bad" : "bg-warn")} />}{label}
+      </div>
+    </div>
+  );
+}
 
 export function ProjectsList() {
   const navigate = useNavigate();
