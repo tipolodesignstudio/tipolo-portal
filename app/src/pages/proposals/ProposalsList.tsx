@@ -4,7 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { FileText, FileUp, HardDrive, LayoutTemplate, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge, StatusBadge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/badge";
 import { Segmented } from "@/components/ui/fields";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
 import { date, money } from "@/lib/format";
@@ -36,19 +36,23 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     cell: ({ getValue }) => money(getValue() as number),
   },
   {
-    id: "dates", header: "Sent / valid until", accessorFn: (p) => p.sent_date ?? "", meta: { className: "w-44" },
-    cell: ({ row: { original: p } }) => p.sent_date
-      ? <span className="text-[13px] text-ink-soft">{date(p.sent_date)}<span className="text-ink-faint"> → {date(p.valid_until)}</span></span>
-      : <span className="text-ink-faint">—</span>,
+    id: "sent", header: "Sent", accessorFn: (p) => p.sent_date ?? "", meta: { className: "w-28" },
+    cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{getValue() ? date(getValue() as string) : "—"}</span>,
   },
   {
-    id: "status", header: "Status", accessorFn: (p) => p.status, meta: { className: "w-40" },
-    cell: ({ row: { original: p } }) => (
-      <div className="flex flex-wrap gap-1">
-        <StatusBadge status={p.status} />
-        {p.converted_project && <Badge>project {p.converted_project.number}</Badge>}
-      </div>
-    ),
+    id: "valid", header: "Valid until", accessorFn: (p) => p.valid_until ?? "", meta: { className: "w-28" },
+    cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{getValue() ? date(getValue() as string) : "—"}</span>,
+  },
+  {
+    id: "status", header: "Status", accessorFn: (p) => p.status, meta: { className: "w-28" },
+    cell: ({ row: { original: p } }) => <StatusBadge status={p.status} />,
+  },
+  {
+    id: "project", header: "Project", accessorFn: (p) => p.converted_project?.number ?? "", meta: { className: "w-24" },
+    cell: ({ row: { original: p } }) => p.converted_project
+      ? <Link to="/projects/$id" params={{ id: p.converted_project.id }} onClick={(e) => e.stopPropagation()}
+          className="tabular-nums text-[13px] text-accent hover:underline">{p.converted_project.number ?? "Open"}</Link>
+      : <span className="text-ink-faint">—</span>,
   },
 ];
 
