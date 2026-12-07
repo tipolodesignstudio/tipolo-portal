@@ -45,6 +45,7 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
   const [title, setTitle] = React.useState(defaultTitle ?? "");
   const [client, setClient] = React.useState(clientId ?? "");
   const [scope, setScope] = React.useState("landscape");
+  const [deadline, setDeadline] = React.useState("");
   const [template, setTemplate] = React.useState(STANDARD);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -54,6 +55,7 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
     e?.preventDefault();
     if (!title.trim()) return setError("Give the project a title.");
     if (!chosenClient) return setError("Pick a client.");
+    if (!deadline) return setError("Set the deadline: when it's due to the client.");
     setBusy(true); setError("");
     try {
       // No template = the house proposal, complete with the standard work plan, fees and
@@ -74,7 +76,7 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
       const subtotal = lineItems.reduce((s, li) => s + lineAmount(li), 0);
       const p = await createProposal({
         template_id: template && template !== BLANK ? template : null,
-        client_id: chosenClient, title: title.trim(), project_scope: scope,
+        client_id: chosenClient, title: title.trim(), project_scope: scope, deadline,
         sections, line_items: lineItems, subtotal: Math.round(subtotal * 100) / 100, status: "draft",
       });
       await onCreated?.(p);
@@ -102,11 +104,16 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
           <Field label="Project title *">
             <Input autoFocus placeholder="Front garden redesign" value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label="Client">
-            <Select value={chosenClient} onChange={(e) => setClient(e.target.value)}>
-              {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-[1fr_11rem]">
+            <Field label="Client">
+              <Select value={chosenClient} onChange={(e) => setClient(e.target.value)}>
+                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+            </Field>
+            <Field label="Deadline *" hint="Due to the client">
+              <Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+            </Field>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Scope">
               <Select value={scope} onChange={(e) => setScope(e.target.value)}>

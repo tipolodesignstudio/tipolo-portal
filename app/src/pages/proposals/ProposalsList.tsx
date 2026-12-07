@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badge";
 import { Segmented } from "@/components/ui/fields";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
-import { date, money } from "@/lib/format";
+import { date, localISO, money } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { proposalsQuery, type Proposal } from "@/lib/data/proposals";
 import { NewProposalDialog } from "./NewProposalDialog";
 
@@ -19,7 +20,7 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     cell: ({ getValue }) => <span className="tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span>,
   },
   {
-    id: "title", header: "Proposal", accessorFn: (p) => p.title,
+    id: "title", header: "Proposal", accessorFn: (p) => p.title, meta: { className: "min-w-52" },
     cell: ({ row: { original: p } }) => (
       <div className="flex items-center gap-1.5 font-medium text-ink">
         {p.title}
@@ -28,12 +29,24 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     ),
   },
   {
+    id: "version", header: "Version", accessorFn: (p) => p.version ?? 1, meta: { className: "w-16" },
+    cell: ({ getValue }) => <span className="tabular-nums text-[13px] text-ink-soft">v{getValue() as number}</span>,
+  },
+  {
     id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "",
     cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span>,
   },
   {
     id: "subtotal", header: "Fee", accessorFn: (p) => Number(p.subtotal) || 0, meta: { align: "right", className: "w-32" },
     cell: ({ getValue }) => money(getValue() as number),
+  },
+  {
+    id: "deadline", header: "Deadline", accessorFn: (p) => p.deadline ?? "", meta: { className: "w-28" },
+    cell: ({ row: { original: p } }) => {
+      if (!p.deadline) return <span className="text-ink-faint">—</span>;
+      const late = p.status === "draft" && p.deadline < localISO();
+      return <span className={cn("whitespace-nowrap text-[13px]", late ? "font-medium text-bad" : "text-ink-soft")} title={late ? "Past the deadline" : undefined}>{date(p.deadline)}</span>;
+    },
   },
   {
     id: "sent", header: "Date sent", accessorFn: (p) => p.sent_date ?? "", meta: { className: "w-28" },

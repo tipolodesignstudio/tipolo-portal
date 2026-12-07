@@ -1030,8 +1030,51 @@ export type Database = {
         }
         Relationships: []
       }
+      proposal_versions: {
+        Row: {
+          id: string
+          proposal_id: string
+          version: number
+          snapshot: Json
+          sent_on: string | null
+          note: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          proposal_id: string
+          version: number
+          snapshot: Json
+          sent_on?: string | null
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          proposal_id?: string
+          version?: number
+          snapshot?: Json
+          sent_on?: string | null
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_versions_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposals: {
         Row: {
+          version: number
+          deadline: string | null
           client_id: string
           converted_project_id: string | null
           created_at: string
@@ -1053,6 +1096,8 @@ export type Database = {
           valid_until: string | null
         }
         Insert: {
+          version?: number
+          deadline?: string | null
           client_id: string
           converted_project_id?: string | null
           created_at?: string
@@ -1074,6 +1119,8 @@ export type Database = {
           valid_until?: string | null
         }
         Update: {
+          version?: number
+          deadline?: string | null
           client_id?: string
           converted_project_id?: string | null
           created_at?: string

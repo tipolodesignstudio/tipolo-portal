@@ -21,6 +21,7 @@ export type Template = Omit<Tables<"proposal_templates">, "sections" | "default_
   default_line_items: LineItem[];
 };
 export type Revision = Tables<"proposal_revisions">;
+export type Version = Tables<"proposal_versions">;
 
 const SELECT =
   "*, client:clients(id, name, is_individual, email, phone, street, city, province, postal_code, " +
@@ -38,6 +39,7 @@ export const proposalKeys = {
   list: (status: string) => ["proposals", "list", status] as const,
   one: (id: string) => ["proposals", "one", id] as const,
   revisions: (id: string) => ["proposals", "revisions", id] as const,
+  versions: (id: string) => ["proposals", "versions", id] as const,
   templates: ["proposal_templates"] as const,
 };
 
@@ -83,6 +85,16 @@ export const revisionsQuery = (proposalId: string) => queryOptions({
   queryFn: async () => unwrap(await supabase.from("proposal_revisions").select("*")
     .eq("proposal_id", proposalId).order("revised_on", { ascending: false }).order("created_at", { ascending: false })),
 });
+
+/* Each version the client was sent, frozen when it went to them (see 0047). */
+export const versionsQuery = (proposalId: string) => queryOptions({
+  queryKey: proposalKeys.versions(proposalId),
+  queryFn: async () => unwrap(await supabase.from("proposal_versions").select("*")
+    .eq("proposal_id", proposalId).order("version", { ascending: false })) as Version[],
+});
+export async function saveVersionNote(id: string, note: string) {
+  unwrap(await supabase.from("proposal_versions").update({ note: note.trim() || null }).eq("id", id).select("id"));
+}
 
 /* ---------------- changes ---------------- */
 

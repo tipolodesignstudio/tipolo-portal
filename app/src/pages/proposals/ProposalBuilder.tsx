@@ -2,7 +2,7 @@
 // as you type. The five parts of a Tipolo proposal are tabs; inside each you type into
 // headings and paragraphs set in the document's own type. A proposal imported from a
 // PDF has no document to build — the PDF is the document — so it only shows the client,
-// the fee schedule and the revision log beside the PDF.
+// the fee schedule and its versions beside the PDF.
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,10 +17,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
-import { date } from "@/lib/format";
+import { date, localISO } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
 import {
-  deleteProposal, proposalKeys, proposalQuery, revisionsQuery, saveTemplate, sourceName, sourceUrl,
+  deleteProposal, proposalKeys, proposalQuery, saveTemplate, versionsQuery, sourceName, sourceUrl,
   statusPatch, updateProposal, uploadProposalSource, useUpdateProposal,
   type Proposal, type ProposalStatus,
 } from "@/lib/data/proposals";
@@ -30,10 +30,11 @@ import {
 import { ConvertDialog } from "./ConvertDialog";
 import { FeeEditor } from "./builder/BlockEditors";
 import { BlockList } from "./builder/BlockList";
-import { RecipientPanel, RevisionsPanel } from "./builder/Panels";
+import { RecipientPanel } from "./builder/Panels";
+import { VersionsPanel } from "./builder/Versions";
 import { Preview } from "./builder/Preview";
 
-type Tab = Part | "revisions" | "client" | "feesheet";
+type Tab = Part | "versions" | "client" | "feesheet";
 const SPLIT_KEY = "tipolo.builder.split";
 
 export function ProposalBuilder() {
@@ -69,7 +70,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   const [mobileView, setMobileView] = React.useState<"edit" | "preview">("edit");
   const [converting, setConverting] = React.useState(false);
   const [templating, setTemplating] = React.useState(false);
-  const { data: revisions = [] } = useQuery(revisionsQuery(p.id));
+  const { data: versions = [] } = useQuery(versionsQuery(p.id));
 
   const live = React.useMemo(() => ({ ...p, title, project_scope: scope, sections: blocks, line_items: items }),
     [p, title, scope, blocks, items]);
@@ -110,7 +111,9 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       else if (dirty && !(await confirm({ title: "Unsaved edits", message: "Change the status anyway? Your unsaved edits will be lost.", confirm: "Change status", danger: true }))) return;
       await save.mutateAsync({ id: p.id, patch: statusPatch(next) });
       setDirty(false);
-      toast.success({ sent: "Marked as in with client", accepted: "Accepted", declined: "Declined", draft: "Back to draft" }[next]);
+      qc.invalidateQueries({ queryKey: proposalKeys.versions(p.id) });
+      const revising = next === "draft" && versions.some((v) => v.version === (p.version ?? 1));
+      toast.success(revising ? `Version ${(p.version ?? 1) + 1} started` : { sent: `Marked as in with client, version ${p.version ?? 1} kept`, accepted: "Accepted", declined: "Declined", draft: "Back to draft" }[next]);
     } catch (e) { toast.error((e as Error).message); }
   };
 
@@ -160,11 +163,11 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
 
   /* ---- what's on the left ---- */
   const tabs: { id: Tab; label: string; n?: number }[] = pdfBacked
-    ? [{ id: "client", label: "Client" }, { id: "feesheet", label: "Fee schedule", n: items.length }, { id: "revisions", label: "Revisions", n: revisions.length }]
+    ? [{ id: "client", label: "Client" }, { id: "feesheet", label: "Fee schedule", n: items.length }, { id: "versions", label: "Versions", n: versions.length }]
     : [...PARTS.map((pt) => ({ id: pt.id as Tab, label: pt.label, n: blocks.filter((b) => (b.part ?? "workplan") === pt.id).length })),
-       { id: "revisions", label: "Revisions", n: revisions.length }];
+       { id: "versions", label: "Versions", n: versions.length }];
 
-  const editorBody = tab === "revisions" ? <RevisionsPanel proposalId={p.id} />
+  const editorBody = tab === "versions" ? <VersionsPanel proposal={p} settings={settings} />
     : tab === "client" ? <RecipientPanel proposal={p} editable={editable} heading="Client" />
     : tab === "feesheet" ? (
       <div className="rounded-md border border-border bg-card p-4">
@@ -189,11 +192,18 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
             <Link to="/proposals" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
             {p.client && <>·<Link to="/clients/$id" params={{ id: p.client.id }} className="hover:text-ink">{p.client.name}</Link></>}
             {p.source_pdf_path && <>·<button onClick={openSource} className="inline-flex items-center gap-1 hover:text-ink">{sourceName(p.source_pdf_path)}<ExternalLink className="size-3" /></button></>}
+            ·<label className={cn("inline-flex items-center gap-1", s === "draft" && p.deadline && p.deadline < localISO() && "text-bad")} title="When it's due to the client">
+              Deadline
+              <input type="date" key={p.deadline ?? ""} defaultValue={p.deadline ?? ""}
+                className="h-6 rounded border border-transparent bg-transparent px-1 text-[12.5px] hover:border-border focus:border-accent/50 focus:outline-none"
+                onChange={(e) => { const v = e.target.value; if (v && v !== p.deadline) save.mutate({ id: p.id, patch: { deadline: v } }, { onSuccess: () => toast.success("Deadline saved"), onError: (er) => toast.error(er.message) }); }} />
+            </label>
           </div>
           <h1 className="mt-0.5 flex items-center gap-2 truncate text-xl">
             {p.number && <span className="tabular-nums text-ink-faint">{p.number}</span>}
             <span className="truncate">{title || "Untitled proposal"}</span>
             <StatusBadge proposal status={p.status} />
+            <button type="button" onClick={() => setTab("versions")} className="text-[13px] font-normal tabular-nums text-ink-faint hover:text-ink" title="Versions">v{p.version ?? 1}</button>
           </h1>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -206,10 +216,10 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
           {s === "sent" && <>
             <Button size="sm" onClick={() => setStatus("accepted")}><Check />Accepted</Button>
             <Button variant="outline" size="sm" onClick={() => setStatus("declined")}>Declined</Button>
-            <Button variant="ghost" size="sm" onClick={() => setStatus("draft")}>Back to draft</Button>
+            <Button variant="ghost" size="sm" title={`Start version ${(p.version ?? 1) + 1}`} onClick={() => setStatus("draft")}>Revise</Button>
           </>}
           {s === "accepted" && !p.converted_project_id && <Button size="sm" onClick={() => setConverting(true)}>Convert to project</Button>}
-          {s === "declined" && <Button variant="outline" size="sm" onClick={() => setStatus("draft")}>Reopen</Button>}
+          {s === "declined" && <Button variant="outline" size="sm" title={`Start version ${(p.version ?? 1) + 1}`} onClick={() => setStatus("draft")}>Revise</Button>}
           {!pdfBacked && <Button variant="ghost" size="icon" title="Save as a template" onClick={() => setTemplating(true)}><LayoutTemplate /></Button>}
           <Button variant="ghost" size="icon" title="Delete proposal" onClick={remove}><Trash2 /></Button>
         </div>
