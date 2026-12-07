@@ -80,7 +80,7 @@ export function Pipeline() {
       else if (r.ok === "convert") setConvert(c.kind === "proposal" ? c.proposal : null);
       else {
         const undo = r.undo;
-        const label = `${c.number ? `${c.number} ` : ""}${c.title} → ${to}`;
+        const label = `${c.number ? `${c.number} ` : ""}${c.title} → ${LABEL[to] ?? to}`;
         if (undo) undoable(label, async () => { try { await undo(); } finally { refreshAll(qc); } });
         else toast.success(label);
       }
@@ -128,10 +128,10 @@ export function Pipeline() {
                   <div key={col}
                     onDragOver={(e) => { e.preventDefault(); setOver(col); }} onDragLeave={() => setOver((o) => (o === col ? null : o))}
                     onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData("text/card"), col); }}
-                    className={cn("flex min-h-[460px] flex-col rounded-lg border transition-colors", over === col ? "border-accent bg-accent/5" : cn("border-border", TONE_BG[stageTone(col)]))}>
+                    className={cn("flex min-h-[calc(100vh-14.5rem)] flex-col rounded-lg border transition-colors", over === col ? "border-accent bg-accent/5" : cn("border-border", TONE_BG[stageTone(col)]))}>
                     <div className="flex items-baseline gap-2 px-3 pb-2 pt-3">
                       <span className={cn("size-2 shrink-0 self-center rounded-full", TONE_DOT[stageTone(col)])} />
-                      <span className="text-[13px] font-medium">{col}</span>
+                      <span className="whitespace-nowrap text-[13px] font-medium">{LABEL[col] ?? col}</span>
                       <span className="text-[12px] text-ink-faint">{list.length}</span>
                       <span className="ml-auto text-[12px] tabular-nums text-ink-soft">{total ? money(total) : ""}</span>
                     </div>
@@ -161,10 +161,12 @@ export function Pipeline() {
 
 // each stage takes the colour its status has on the Proposals and Projects lists
 const STAGE_STATUS: Record<Column, string> = { Leads: "lead", Draft: "draft", Sent: "sent", Active: "active", "On hold": "on_hold", Completed: "complete", Cancelled: "cancelled" };
-const TONE_TEXT: Record<Tone, string> = { grey: "text-ink-faint", amber: "text-warn", green: "text-ok", red: "text-bad", blue: "text-info" };
-const TONE_EDGE: Record<Tone, string> = { grey: "border-l-ink-faint/40", amber: "border-l-warn", green: "border-l-ok", red: "border-l-bad", blue: "border-l-info" };
-const TONE_DOT: Record<Tone, string> = { grey: "bg-ink-faint", amber: "bg-warn", green: "bg-ok", red: "bg-bad", blue: "bg-info" };
-const TONE_BG: Record<Tone, string> = { grey: "bg-bg-alt/70", amber: "bg-warn-bg/70", green: "bg-ok-bg/70", red: "bg-bad-bg/60", blue: "bg-info-bg/70" };
+const TONE_TEXT: Record<Tone, string> = { grey: "text-ink-faint", amber: "text-warn", green: "text-ok", red: "text-bad", blue: "text-info", teal: "text-teal", orange: "text-orange" };
+const TONE_EDGE: Record<Tone, string> = { grey: "border-l-ink-faint/40", amber: "border-l-warn", green: "border-l-ok", red: "border-l-bad", blue: "border-l-info", teal: "border-l-teal", orange: "border-l-orange" };
+const TONE_DOT: Record<Tone, string> = { grey: "bg-ink-faint", amber: "bg-warn", green: "bg-ok", red: "bg-bad", blue: "bg-info", teal: "bg-teal", orange: "bg-orange" };
+const TONE_BG: Record<Tone, string> = { grey: "bg-bg-alt/70", amber: "bg-warn-bg/70", green: "bg-ok-bg/70", red: "bg-bad-bg/60", blue: "bg-info-bg/70", teal: "bg-teal-bg/70", orange: "bg-orange-bg/70" };
+// what each stage is called on the board
+const LABEL: Partial<Record<Column, string>> = { Sent: "In with client", Cancelled: "Cancelled / Rejected" };
 const BOARD = COLUMNS.filter((c) => c !== "Leads");
 const stageTone = (col: Column): Tone => STATUS[STAGE_STATUS[col]]?.tone ?? "grey";
 const KIND: Record<string, string> = { lead: "Lead", proposal: "Proposal", project: "Project" };

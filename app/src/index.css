@@ -22,6 +22,10 @@
   --color-bad: #B42318;
   --color-info-bg: #E8EFFD;
   --color-info: #2457C5;
+  --color-teal-bg: #DDF3F0;
+  --color-teal: #0F766E;
+  --color-orange-bg: #FDEBDC;
+  --color-orange: #C2410C;
 
   --font-heading: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;

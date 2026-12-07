@@ -49,18 +49,18 @@ export function formatPhone(input: string | null | undefined, cc = "1") {
   return parts.join(".");
 }
 
-export type Tone = "grey" | "amber" | "green" | "red" | "blue";
+export type Tone = "grey" | "amber" | "green" | "red" | "blue" | "teal" | "orange";
 
 export const STATUS: Record<string, { label: string; tone: Tone }> = {
   lead: { label: "Lead", tone: "grey" },
   proposal: { label: "Proposal", tone: "amber" },
   active: { label: "Active", tone: "green" },
   on_hold: { label: "On hold", tone: "amber" },
-  complete: { label: "Complete", tone: "grey" },
+  complete: { label: "Complete", tone: "orange" },
   archived: { label: "Archived", tone: "grey" },
   cancelled: { label: "Cancelled", tone: "red" },
-  draft: { label: "Draft", tone: "grey" },
-  sent: { label: "Sent", tone: "amber" },
+  draft: { label: "Draft", tone: "blue" },
+  sent: { label: "Sent", tone: "teal" },
   accepted: { label: "Accepted", tone: "green" },
   declined: { label: "Declined", tone: "red" },
   paid: { label: "Paid", tone: "green" },
