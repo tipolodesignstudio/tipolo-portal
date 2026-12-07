@@ -1866,3 +1866,10 @@ alter table public.app_settings
 update public.app_settings set mileage_category_id = (
   select id from public.expense_categories where code = '6-4050' and name = 'Transportation' limit 1)
  where id = 1 and mileage_category_id is null;
+
+-- ===== 0042_trip_places.sql =====
+-- 0042: where a mileage trip went, kept with the expense (a mileage log needs it)
+alter table public.expenses
+  add column if not exists trip_from text,
+  add column if not exists trip_to text,
+  add column if not exists round_trip boolean not null default false;

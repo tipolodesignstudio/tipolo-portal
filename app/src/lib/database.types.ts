@@ -484,6 +484,9 @@ export type Database = {
       }
       expenses: {
         Row: {
+          trip_from: string | null
+          trip_to: string | null
+          round_trip: boolean
           km: number | null
           km_rate: number | null
           gst: number
@@ -511,6 +514,9 @@ export type Database = {
           vendor: string | null
         }
         Insert: {
+          trip_from?: string | null
+          trip_to?: string | null
+          round_trip?: boolean
           km?: number | null
           km_rate?: number | null
           gst?: number
@@ -538,6 +544,9 @@ export type Database = {
           vendor?: string | null
         }
         Update: {
+          trip_from?: string | null
+          trip_to?: string | null
+          round_trip?: boolean
           km?: number | null
           km_rate?: number | null
           gst?: number

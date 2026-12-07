@@ -139,7 +139,7 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
       cell: ({ row: { original: e } }) => (
         <div className="flex items-center gap-2">
           <span>{e.description || e.vendor || "—"}
-            {e.km != null && <span className="ml-1.5 whitespace-nowrap text-[12px] text-ink-faint">{Number(e.km)} km × {money(Number(e.km_rate))}</span>}</span>
+            {e.km != null && <span className="ml-1.5 whitespace-nowrap text-[12px] text-ink-faint">{[e.trip_from && e.trip_to ? `${e.trip_from.split(",")[0]} → ${e.trip_to.split(",")[0]}${e.round_trip ? " ↺" : ""}` : "", `${Number(e.km)} km × ${money(Number(e.km_rate))}`].filter(Boolean).join(" · ")}</span>}</span>
           {receiptLink(e) && <button title={e.receipt_name ?? "View receipt"} onClick={() => openReceipt(receiptLink(e))} className="text-ink-faint hover:text-accent"><Receipt className="size-3.5" /></button>}
         </div>
       ),

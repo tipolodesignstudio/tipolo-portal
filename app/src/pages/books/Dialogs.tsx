@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox, Field, Segmented, Select, Textarea } from "@/components/ui/fields";
 import { Combobox } from "@/components/ui/combobox";
+import { AddressInput } from "@/components/ui/address-input";
+import { settingsQuery } from "@/lib/data/settings";
+import { drivingKm } from "@/lib/route";
 import { localISO, money } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import {
@@ -107,6 +110,29 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
   const kmRate = e?.km_rate != null ? Number(e.km_rate) : books?.mileage_rate != null ? Number(books.mileage_rate) : null;
   const mileage = kind === "mileage";
   const kmTotal = kmRate != null ? cents(num(km) * kmRate) : 0;
+  // where the trip went; the distance is worked out by road, doubled for a round trip
+  const { data: settings } = useQuery(settingsQuery);
+  const geoKey = (settings as { geoapify_key?: string | null } | undefined)?.geoapify_key?.trim() || "";
+  const home = (settings as { address?: string | null } | undefined)?.address ?? "";
+  type Place = { text: string; at?: { lat: number; lon: number } };
+  const [fromState, setFrom] = React.useState<Place | null>(e ? { text: e.trip_from ?? "" } : null);
+  const from: Place = fromState ?? { text: home };
+  const [to, setTo] = React.useState<Place>({ text: e?.trip_to ?? "" });
+  const [round, setRound] = React.useState(e?.round_trip ?? false);
+  const [oneWay, setOneWay] = React.useState<number | null>(null);
+  const [routing, setRouting] = React.useState(false);
+  const route = async (a = from, b = to, r = round) => {
+    if (!geoKey || !a.text.trim() || !b.text.trim()) return;
+    setRouting(true); setError("");
+    try { const d = await drivingKm(a, b, geoKey); setOneWay(d); setKm(String(Math.round(d * (r ? 2 : 1) * 10) / 10)); }
+    catch (err) { setError((err as Error).message); }
+    finally { setRouting(false); }
+  };
+  const placePick = (set: (p: Place) => void, other: Place, which: "from" | "to") => (a: { street: string; city: string }, pt: { full: string; lat: number; lon: number }) => {
+    const p: Place = { text: pt.full || [a.street, a.city].filter(Boolean).join(", "), at: Number.isFinite(pt.lat) && Number.isFinite(pt.lon) ? { lat: pt.lat, lon: pt.lon } : undefined };
+    set(p);
+    if (other.text.trim()) route(which === "from" ? p : other, which === "from" ? other : p);
+  };
 
   const [f, setF] = React.useState({
     expense_date: e?.expense_date ?? localISO(), description: e?.description ?? e?.vendor ?? "",
@@ -139,8 +165,9 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
       await saveExpense(e?.id, {
         expense_date: f.expense_date, description: f.description.trim(), category_id: f.category_id || null,
         project_id: f.project_id || null,
-        ...(mileage ? { amount: kmTotal, gst: 0, pst: 0, hst: 0, tax_amount: 0, km: num(km), km_rate: kmRate }
-          : { ...taxSave(tax), km: null, km_rate: null }),
+        ...(mileage ? { amount: kmTotal, gst: 0, pst: 0, hst: 0, tax_amount: 0, km: num(km), km_rate: kmRate,
+            trip_from: from.text.trim() || null, trip_to: to.text.trim() || null, round_trip: round }
+          : { ...taxSave(tax), km: null, km_rate: null, trip_from: null, trip_to: null, round_trip: false }),
         billable: f.billable, markup_pct: f.markup_pct ? Number(f.markup_pct) : 0,
         payment_method: method.value || null, notes: f.notes.trim() || null, ...receipt,
       });
@@ -173,6 +200,27 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
           </Select>
         </Field>
         <Field label="Description *" className="sm:col-span-2"><Textarea autoFocus rows={4} value={f.description} onChange={set("description")} placeholder={mileage ? "Site visit, studio to Coquitlam and back" : "Office table"} /></Field>
+        {mileage && (
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <Field label="From">
+              <AddressInput value={from.text} placeholder="Start typing a place" onChange={(v) => setFrom({ text: v })} onPick={placePick(setFrom, to, "from")} />
+            </Field>
+            <Field label="To">
+              <AddressInput value={to.text} placeholder="Start typing a place" onChange={(v) => setTo({ text: v })} onPick={placePick(setTo, from, "to")} />
+            </Field>
+            <div className="flex items-center gap-3 pb-1.5">
+              <Checkbox label="Round trip" checked={round} onChange={(ev) => {
+                const r = ev.target.checked; setRound(r);
+                if (oneWay != null) setKm(String(Math.round(oneWay * (r ? 2 : 1) * 10) / 10));
+                else if (num(km)) setKm(String(Math.round(num(km) * (r ? 2 : 0.5) * 10) / 10));
+              }} />
+              <Button type="button" variant="outline" size="sm" disabled={!geoKey || routing || !from.text.trim() || !to.text.trim()}
+                title={geoKey ? undefined : "Add the address lookup key in Settings to work out distances"} onClick={() => route()}>
+                {routing ? "Working…" : "Get distance"}
+              </Button>
+            </div>
+          </div>
+        )}
         {mileage ? (
           <div className="grid grid-cols-3 gap-4 sm:col-span-2">
             <Field label="Distance (km) *"><Input type="number" step="0.1" min="0" value={km} onChange={(ev) => setKm(ev.target.value)} /></Field>
@@ -244,7 +292,7 @@ export function IncomeDialog({ income, onClose, onSaved }: { income?: Income; on
     } catch (err) { setError((err as Error).message); setBusy(false); }
   };
   return (
-    <Dialog open wide onOpenChange={(v) => !v && onClose()} title={i ? "Edit income" : "New income"}
+    <Dialog open size="xl" onOpenChange={(v) => !v && onClose()} title={i ? "Edit income" : "New income"}
       footer={<>{error && <div className="mr-auto text-sm text-bad">{error}</div>}
         <Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save} disabled={busy}>{i ? "Save" : "Add income"}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">

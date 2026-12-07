@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 import { settingsQuery } from "@/lib/data/settings";
 
 export type Address = { street: string; city: string; province: string; postal_code: string };
-type Hit = Address & { label: string; sub: string };
+export type Place = { full: string; lat: number; lon: number };
+type Hit = Address & Place & { label: string; sub: string };
 
 // Suggestions lean toward the Lower Mainland; anywhere in Canada still comes up.
 const NEAR = "proximity:-122.85,49.28";
@@ -22,18 +23,20 @@ async function lookUp(text: string, key: string, signal: AbortSignal): Promise<H
   if (!r.ok) throw new Error(r.status === 401 ? "The address lookup key was refused — check it in Settings." : `Address lookup failed (${r.status})`);
   const { results = [] } = await r.json() as { results?: Record<string, string>[] };
   return results.map((x) => {
+    const pt = { lat: Number(x.lat), lon: Number(x.lon), full: x.formatted ?? "" };
     const street = [x.housenumber, x.street].filter(Boolean).join(" ") || x.address_line1 || "";
     return {
       street, city: x.city ?? x.town ?? x.village ?? x.county ?? "", province: x.state_code ?? x.state ?? "",
       postal_code: (x.postcode ?? "").toUpperCase(),
       label: street || x.address_line1 || "",
       sub: [x.city ?? x.town ?? x.village, x.state_code, x.postcode].filter(Boolean).join(", "),
+      ...pt,
     };
   }).filter((h, i, all) => h.label && all.findIndex((o) => o.label === h.label && o.sub === h.sub) === i);
 }
 
 export function AddressInput({ value, onChange, onPick, className, placeholder }: {
-  value: string; onChange: (v: string) => void; onPick: (a: Address) => void; className?: string; placeholder?: string;
+  value: string; onChange: (v: string) => void; onPick: (a: Address, place: Place) => void; className?: string; placeholder?: string;
 }) {
   const { data: settings } = useQuery(settingsQuery);
   const key = (settings as { geoapify_key?: string | null } | undefined)?.geoapify_key?.trim() || "";
@@ -57,7 +60,7 @@ export function AddressInput({ value, onChange, onPick, className, placeholder }
   const pick = (h: Hit) => {
     typed.current = false;
     setOpen(false); setHits([]);
-    onPick({ street: h.street, city: h.city, province: h.province, postal_code: h.postal_code });
+    onPick({ street: h.street, city: h.city, province: h.province, postal_code: h.postal_code }, { full: h.full, lat: h.lat, lon: h.lon });
   };
   const show = open && hits.length > 0;
 
