@@ -3,7 +3,7 @@ import * as D from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function Dialog({ open, onOpenChange, title, description, children, footer, wide }: {
+export function Dialog({ open, onOpenChange, title, description, children, footer, wide, size }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
@@ -11,6 +11,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   children: React.ReactNode;
   footer?: React.ReactNode;
   wide?: boolean;
+  size?: "xl";   // larger than wide, for the busier forms
 }) {
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
@@ -21,7 +22,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
           className={cn(
             "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100vh-48px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col",
             "rounded-lg border border-border bg-card shadow-2xl",
-            wide ? "max-w-2xl" : "max-w-lg",
+            size === "xl" ? "max-w-4xl" : wide ? "max-w-2xl" : "max-w-lg",
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">

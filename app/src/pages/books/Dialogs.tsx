@@ -150,7 +150,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
   };
 
   return (
-    <Dialog open wide onOpenChange={(v) => !v && onClose()} title={e ? "Edit expense" : "New expense"}
+    <Dialog open size="xl" onOpenChange={(v) => !v && onClose()} title={e ? "Edit expense" : "New expense"}
       footer={<>{error && <div className="mr-auto text-sm text-bad">{error}</div>}
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
         <Button onClick={save} disabled={busy}>{busy ? "Saving…" : e ? "Save" : "Add expense"}</Button></>}>
@@ -174,7 +174,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
             {projects.map((p) => <option key={p.id} value={p.id}>{[p.number, p.title].filter(Boolean).join(" · ")}</option>)}
           </Select>
         </Field>
-        <Field label="Description *" className="sm:col-span-2"><Textarea autoFocus rows={3} value={f.description} onChange={set("description")} placeholder={mileage ? "Site visit, studio to Coquitlam and back" : "Office table"} /></Field>
+        <Field label="Description *" className="sm:col-span-2"><Textarea autoFocus rows={4} value={f.description} onChange={set("description")} placeholder={mileage ? "Site visit, studio to Coquitlam and back" : "Office table"} /></Field>
         {mileage ? (
           <div className="grid grid-cols-3 gap-4 sm:col-span-2">
             <Field label="Distance (km) *"><Input type="number" step="0.1" min="0" value={km} onChange={(ev) => setKm(ev.target.value)} /></Field>
