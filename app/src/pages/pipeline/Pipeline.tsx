@@ -44,7 +44,7 @@ export function Pipeline() {
   const proposals = useQuery(proposalsQuery(""));
   const projects = useQuery(pipelineProjectsQuery);
   const [q, setQ] = React.useState("");
-  const [adding, setAdding] = React.useState(false);
+  const [creating, setCreating] = React.useState(false);
   const [over, setOver] = React.useState<Column | null>(null);
   const [moving, setMoving] = React.useState<string | null>(null);
   const [proposeFor, setProposeFor] = React.useState<Lead | null>(null);
@@ -63,7 +63,7 @@ export function Pipeline() {
   const loading = leads.isLoading || proposals.isLoading || projects.isLoading;
   const cards = React.useMemo(() => toCards(leads.data ?? [], proposals.data ?? [], projects.data ?? []), [leads.data, proposals.data, projects.data]);
   const term = q.trim().toLowerCase();
-  const shown = cards.filter((c) => !term || [c.title, c.client, c.number].some((v) => (v ?? "").toLowerCase().includes(term)));
+  const shown = cards.filter((c) => c.kind !== "lead").filter((c) => !term || [c.title, c.client, c.number].some((v) => (v ?? "").toLowerCase().includes(term)));
   const openLead = search.lead ? leads.data?.find((l) => l.id === search.lead) : undefined;
   const count = (...cols: Column[]) => cards.filter((c) => cols.includes(c.col)).length;
   const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -101,9 +101,9 @@ export function Pipeline() {
         <div>
           <h1 className="text-2xl">Pipeline</h1>
           <p className="mt-1 text-sm text-ink-soft">{loading ? "Loading…"
-            : [plural(count("Leads"), "lead"), plural(count("Draft", "Sent"), "proposal"), `${count("Active")} active`].join(" · ")}</p>
+            : [plural(count("Draft", "Sent"), "proposal"), `${count("Active")} active`].join(" · ")}</p>
         </div>
-        <Button onClick={() => setAdding(true)}><Plus />New lead</Button>
+        <Button onClick={() => setCreating(true)}><Plus />New proposal</Button>
       </div>
 
       <div className="relative w-full max-w-xs">
@@ -115,21 +115,20 @@ export function Pipeline() {
         : loading ? <div className="h-96 animate-pulse rounded-lg border border-border bg-card" />
         : (
           <div className="-mx-1 overflow-x-auto pb-2">
-            <div className="grid min-w-[1050px] grid-cols-7 gap-3 px-1">
+            <div className="grid min-w-[960px] grid-cols-6 gap-3 px-1">
               {/* stages grouped: a lead becomes a proposal, a proposal becomes a project */}
-              <div />
               {([["Proposal", "col-span-2"], ["Project", "col-span-3"]] as const).map(([label, span]) => (
                 <div key={label} className={cn("border-b-2 border-ink/15 pb-1 text-[11.5px] font-medium uppercase tracking-wide text-ink-faint", span)}>{label}</div>
               ))}
               <div />
-              {COLUMNS.map((col) => {
+              {BOARD.map((col) => {
                 const list = shown.filter((c) => c.col === col);
                 const total = list.reduce((s, c) => s + (Number(c.value) || 0), 0);
                 return (
                   <div key={col}
                     onDragOver={(e) => { e.preventDefault(); setOver(col); }} onDragLeave={() => setOver((o) => (o === col ? null : o))}
                     onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData("text/card"), col); }}
-                    className={cn("flex min-h-[460px] flex-col rounded-lg border bg-bg-alt/50 transition-colors", over === col ? "border-accent bg-accent/5" : "border-border")}>
+                    className={cn("flex min-h-[460px] flex-col rounded-lg border transition-colors", over === col ? "border-accent bg-accent/5" : cn("border-border", TONE_BG[stageTone(col)]))}>
                     <div className="flex items-baseline gap-2 px-3 pb-2 pt-3">
                       <span className={cn("size-2 shrink-0 self-center rounded-full", TONE_DOT[stageTone(col)])} />
                       <span className="text-[13px] font-medium">{col}</span>
@@ -150,7 +149,7 @@ export function Pipeline() {
       {pending && <UnsavedPrompt onKeep={() => setPending(null)}
         onDiscard={() => { const n = pending.next; setPending(null); apply(n); }}
         onSave={async () => { const n = pending.next; if (await guard.current.save()) { setPending(null); apply(n); } }} />}
-      {adding && <NewLead onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); go({ kind: "lead", id }); }} />}
+      <NewProposalDialog open={creating} onOpenChange={setCreating} />
       {proposeFor && <NewProposalDialog open onOpenChange={(v) => !v && setProposeFor(null)} clientId={proposeFor.client_id ?? undefined} defaultTitle={proposeFor.title}
         onCreated={async (p) => { await linkProposal(proposeFor, p); await refreshAll(qc); }} />}
       {convert && <ConvertDialog proposal={convert} items={convert.line_items} status="active"
@@ -165,6 +164,8 @@ const STAGE_STATUS: Record<Column, string> = { Leads: "lead", Draft: "draft", Se
 const TONE_TEXT: Record<Tone, string> = { grey: "text-ink-faint", amber: "text-warn", green: "text-ok", red: "text-bad", blue: "text-info" };
 const TONE_EDGE: Record<Tone, string> = { grey: "border-l-ink-faint/40", amber: "border-l-warn", green: "border-l-ok", red: "border-l-bad", blue: "border-l-info" };
 const TONE_DOT: Record<Tone, string> = { grey: "bg-ink-faint", amber: "bg-warn", green: "bg-ok", red: "bg-bad", blue: "bg-info" };
+const TONE_BG: Record<Tone, string> = { grey: "bg-bg-alt/70", amber: "bg-warn-bg/70", green: "bg-ok-bg/70", red: "bg-bad-bg/60", blue: "bg-info-bg/70" };
+const BOARD = COLUMNS.filter((c) => c !== "Leads");
 const stageTone = (col: Column): Tone => STATUS[STAGE_STATUS[col]]?.tone ?? "grey";
 const KIND: Record<string, string> = { lead: "Lead", proposal: "Proposal", project: "Project" };
 
