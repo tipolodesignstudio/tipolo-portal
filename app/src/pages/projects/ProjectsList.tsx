@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/fields";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
-import { date, hours, money, STATUS } from "@/lib/format";
+import { date, hours, localISO, money, STATUS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PROJECT_STATUSES, projectsQuery, type ProjectRow } from "@/lib/data/projects";
 
@@ -29,38 +29,50 @@ export function BudgetBar({ billed, budget, className }: { billed: number; budge
   );
 }
 
+const SCOPE: Record<string, string> = { landscape: "Landscape", multimedia: "Multimedia", other: "Other" };
+const OPEN = new Set(["lead", "proposal", "active", "on_hold"]);
+const soft = (v: React.ReactNode) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{v}</span>;
+const none = <span className="text-ink-faint">—</span>;
+
 const columns: ColumnDef<ProjectRow, unknown>[] = [
   {
     id: "number", header: "No.", accessorFn: (p) => p.number ?? "", meta: { className: "w-20" },
     cell: ({ getValue }) => <span className="tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span>,
   },
-  {
-    id: "title", header: "Project", accessorFn: (p) => p.title,
-    cell: ({ row: { original: p } }) => (
-      <div>
-        <div className="font-medium">{p.title}</div>
-        <div className="mt-0.5 text-[12.5px] text-ink-faint">{p.client?.name ?? "No client"} · {p.scope}</div>
-      </div>
-    ),
-  },
+  { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-48" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span> },
+  { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[13px] text-ink-soft">{getValue() as string}</span> : none) },
+  { id: "scope", header: "Scope", accessorFn: (p) => SCOPE[p.scope ?? ""] ?? p.scope ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => (getValue() ? soft(getValue() as string) : none) },
   { id: "status", header: "Status", accessorFn: (p) => PROJECT_STATUSES.indexOf(p.status as never), meta: { className: "w-28" },
     cell: ({ row: { original: p } }) => <StatusBadge status={p.status} /> },
   {
-    id: "budget", header: "Billed / budget", accessorFn: (p) => p.rollup.budget ? p.rollup.billed / p.rollup.budget : -1, meta: { className: "w-52" },
+    id: "due", header: "Due", accessorFn: (p) => p.due_date ?? "", meta: { className: "w-28" },
+    cell: ({ row: { original: p } }) => {
+      if (!p.due_date) return none;
+      const late = OPEN.has(p.status) && p.due_date < localISO();
+      return <span className={cn("whitespace-nowrap text-[13px]", late ? "text-bad" : "text-ink-soft")} title={late ? "Past due" : undefined}>{date(p.due_date)}</span>;
+    },
+  },
+  {
+    id: "budget", header: "Billed / budget", accessorFn: (p) => p.rollup.budget ? p.rollup.billed / p.rollup.budget : -1, meta: { className: "w-44" },
     cell: ({ row: { original: p } }) => <BudgetBar billed={p.rollup.billed} budget={p.rollup.budget} />,
   },
   {
-    id: "hours", header: "Hours", accessorFn: (p) => p.rollup.minutes, meta: { align: "right", className: "w-24" },
-    cell: ({ row: { original: p } }) => (
-      <div>
-        <div className="tabular-nums">{hours(p.rollup.minutes)}</div>
-        {p.rollup.unbilledValue > 0 && <div className="text-[11.5px] text-warn">{money(p.rollup.unbilledValue)} unbilled</div>}
-      </div>
-    ),
+    id: "paid", header: "Paid", accessorFn: (p) => p.rollup.paid, meta: { align: "right", className: "w-28" },
+    cell: ({ row: { original: p } }) => {
+      const owed = p.rollup.billed - p.rollup.paid;
+      return p.rollup.billed ? (
+        <div>
+          <div className="tabular-nums">{money(p.rollup.paid)}</div>
+          {owed > 0.5 && <div className="whitespace-nowrap text-[11.5px] text-ink-faint">{money(owed)} owing</div>}
+        </div>
+      ) : none;
+    },
   },
+  { id: "hours", header: "Hours", accessorFn: (p) => p.rollup.minutes, meta: { align: "right", className: "w-20" }, cell: ({ getValue }) => <span className="tabular-nums">{hours(getValue() as number)}</span> },
   {
-    id: "due", header: "Due", accessorFn: (p) => p.due_date ?? "", meta: { className: "w-28" },
-    cell: ({ row: { original: p } }) => <span className="text-[13px] text-ink-soft">{p.due_date ? date(p.due_date) : "—"}</span>,
+    id: "unbilled", header: "Unbilled", accessorFn: (p) => p.rollup.unbilledValue, meta: { align: "right", className: "w-28" },
+    cell: ({ row: { original: p } }) => p.billable === false ? <span className="whitespace-nowrap text-[12px] text-ink-faint">not billable</span>
+      : p.rollup.unbilledValue > 0 ? <span className="tabular-nums text-warn">{money(p.rollup.unbilledValue)}</span> : none,
   },
 ];
 
@@ -101,7 +113,7 @@ export function ProjectsList() {
 
       {error ? <EmptyState title="Couldn't load projects">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable name="projects" data={rows} columns={columns}
+        : <DataTable name="projects" dense data={rows} columns={columns}
             onRowClick={(p) => navigate({ to: "/projects/$id", params: { id: p.id } })}
             empty={<EmptyState title="No projects here">Projects appear once you convert an accepted <Link to="/proposals" className="text-accent underline">proposal</Link>.</EmptyState>} />}
     </div>
