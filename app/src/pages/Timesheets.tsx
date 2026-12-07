@@ -27,7 +27,7 @@ export function Timesheets() {
   const [weekStart, setWeekStart] = React.useState(() => localISO(weekStartOf()));
   type View = "calendar" | "grid" | "list";
   const [view, setView] = React.useState<View>(() => { try { const v = localStorage.getItem("tipolo.time.view"); return v === "grid" || v === "list" ? v : "calendar"; } catch { return "calendar"; } });
-  const [f, setF] = React.useState<TimeFilters>({ projectId: "", billable: "", billed: "", mine: false });
+  const [f, setF] = React.useState<TimeFilters>({ projectId: "", billable: "", billed: "", mine: true });
   const [dialog, setDialog] = React.useState<{ entry?: TimeEntry; prefill?: TimePrefill } | null>(null);
   const [cell, setCell] = React.useState<{ project: WeekEntry["project"]; day: string } | null>(null);
   const { data: projects = [] } = useQuery(activeProjectsQuery);
@@ -60,7 +60,7 @@ export function Timesheets() {
           <button className="px-2 py-1.5 text-ink-soft hover:text-ink" title="Next week" onClick={() => setWeekStart(shiftWeek(weekStart, 1))}><ChevronRight className="size-4" /></button>
         </div>
         <Segmented value={f.mine ? "mine" : "all"} onChange={(v) => setF((x) => ({ ...x, mine: v === "mine" }))}
-          options={[{ value: "all", label: "Everyone" }, { value: "mine", label: "Mine" }]} />
+          options={[{ value: "mine", label: "Me" }, { value: "all", label: "Team" }]} />
         <Select className="w-52" value={f.projectId} onChange={(e) => setF((x) => ({ ...x, projectId: e.target.value }))}>
           <option value="">All projects</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{[p.number, p.title].filter(Boolean).join(" · ")}</option>)}
@@ -93,7 +93,7 @@ export function Timesheets() {
         : view === "calendar"
           ? <Calendar days={days} today={today} entries={entries} onEdit={(e) => setDialog({ entry: e })} onNew={(prefill) => setDialog({ prefill: { ...prefill, project_id: f.projectId || undefined } })} />
         : view === "grid"
-          ? <Grid days={days} today={today} entries={entries}
+          ? <Grid days={days} today={today} entries={entries} me={f.mine ? session?.user.id : undefined}
               onCell={(project, day, list) => list.length ? setCell({ project, day }) : setDialog({ prefill: { project_id: project?.id, entry_date: day } })} />
           : <ByDay days={days} today={today} entries={entries} onEdit={(e) => setDialog({ entry: e })} onAdd={(day) => setDialog({ prefill: { entry_date: day } })} />}
 
@@ -109,10 +109,24 @@ export function Timesheets() {
 
 /* Projects down the side, days across: the week at a glance. A cell is that project's
    hours that day; click it to see or add the entries behind it. */
-function Grid({ days, today, entries, onCell }: {
+function Grid({ days, today, entries, me, onCell }: {
   days: string[]; today: string; entries: WeekEntry[];
+  me?: string;   // set only on "Mine": then a day's time can be dragged to another day
   onCell: (project: WeekEntry["project"], day: string, list: WeekEntry[]) => void;
 }) {
+  const m = useTimeEntryMutations();
+  const [over, setOver] = React.useState<{ project: string; day: string } | null>(null);
+  // a cell's time (yours, not yet billed) moves to the day it's dropped on, same project
+  const moveDay = async (list: WeekEntry[], to: string) => {
+    const mine = list.filter((e) => e.created_by === me && !e.invoice_id);
+    if (!mine.length || mine[0].entry_date === to) return;
+    const from = mine[0].entry_date;
+    try {
+      await Promise.all(mine.map((e) => m.save.mutateAsync({ id: e.id, patch: { entry_date: to } as never })));
+      undoable(`Moved to ${dayLabel(to, { weekday: "short", month: "short", day: "numeric" })}`,
+        () => Promise.all(mine.map((e) => m.save.mutateAsync({ id: e.id, patch: { entry_date: from } as never }))));
+    } catch (err) { toast.error((err as Error).message); }
+  };
   const rows = new Map<string, { project: WeekEntry["project"]; byDay: Record<string, WeekEntry[]> }>();
   for (const e of entries) {
     const key = e.project_id;
@@ -155,8 +169,14 @@ function Grid({ days, today, entries, onCell }: {
                 {days.map((d, i) => {
                   const list = byDay[d] ?? [];
                   return (
-                    <td key={d} className={cn("p-1 text-center", weekend(i) && "bg-bg-alt/40")}>
-                      <GridCell list={list} onOpen={() => onCell(project, d, list)} />
+                    <td key={d} data-cell={`${project?.id}|${d}`} className={cn("p-1 text-center", weekend(i) && "bg-bg-alt/40")}>
+                      <GridCell list={list} onOpen={() => onCell(project, d, list)}
+                        target={over?.project === project?.id && over?.day === d}
+                        move={me && list.some((e) => e.created_by === me && !e.invoice_id) ? {
+                          onOver: (day) => setOver(day ? { project: project!.id, day } : null),
+                          onDrop: (day) => { setOver(null); moveDay(list, day); },
+                          project: project!.id,
+                        } : undefined} />
                     </td>
                   );
                 })}
@@ -180,9 +200,36 @@ function Grid({ days, today, entries, onCell }: {
 /* One day of one project. Drag the right edge sideways to change the time, 15 minutes
    a step; with several entries that day, the latest unbilled one takes the change. */
 const STEP_PX = 12;
-function GridCell({ list, onOpen }: { list: WeekEntry[]; onOpen: () => void }) {
+type CellMove = { project: string; onOver: (day: string | null) => void; onDrop: (day: string) => void };
+// the day cell under the pointer, in the same project's row
+const cellAt = (x: number, y: number, project: string) => {
+  const [p, d] = ((document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>("[data-cell]")?.dataset.cell ?? "").split("|");
+  return p === project ? d : null;
+};
+
+function GridCell({ list, onOpen, move, target: isTarget }: { list: WeekEntry[]; onOpen: () => void; move?: CellMove; target?: boolean }) {
   const m = useTimeEntryMutations();
   const [live, setLive] = React.useState<number | null>(null);
+  const [moving, setMoving] = React.useState(false);
+  const dragged = React.useRef(false);
+  const pick = (ev: React.PointerEvent<HTMLButtonElement>) => {
+    if (!move || ev.button !== 0) return;
+    const x0 = ev.clientX, y0 = ev.clientY;
+    dragged.current = false;
+    let day: string | null = null;
+    const onMove = (e: PointerEvent) => {
+      if (!dragged.current && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
+      if (!dragged.current) { dragged.current = true; setMoving(true); }
+      day = cellAt(e.clientX, e.clientY, move.project);
+      move.onOver(day);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp);
+      setMoving(false);
+      if (dragged.current) { if (day) move.onDrop(day); else move.onOver(null); }
+    };
+    window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
+  };
   const total = list.reduce((s, e) => s + e.minutes, 0);
   const target = [...list].filter((e) => !e.invoice_id).sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
   const unbillable = list.length > 0 && list.every((e) => !e.billable);
@@ -213,8 +260,10 @@ function GridCell({ list, onOpen }: { list: WeekEntry[]; onOpen: () => void }) {
 
   return (
     <div className="group relative">
-      <button onClick={onOpen}
-        className={cn("h-9 w-full rounded-md text-[13px] tabular-nums transition-colors",
+      <button onPointerDown={pick} onClick={() => { if (dragged.current) { dragged.current = false; return; } onOpen(); }}
+        title={move ? "Drag to another day" : undefined}
+        className={cn("h-9 w-full rounded-md text-[13px] tabular-nums transition-colors", move && "cursor-grab active:cursor-grabbing",
+          moving && "opacity-40", isTarget && !moving && "ring-2 ring-accent ring-offset-1",
           shown ? (unbillable ? "bg-bg-alt text-ink-soft hover:bg-border/60" : "bg-accent/10 text-ink hover:bg-accent/20")
             : "text-transparent hover:bg-bg-alt hover:text-ink-faint",
           live != null && "ring-2 ring-accent/40")}>

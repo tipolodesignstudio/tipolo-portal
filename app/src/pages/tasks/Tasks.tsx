@@ -45,7 +45,7 @@ export function Tasks() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented value={who} onChange={pick} options={[{ value: "mine", label: "Mine" }, { value: "all", label: "Everyone" }]} />
+        <Segmented value={who} onChange={pick} options={[{ value: "mine", label: "Me" }, { value: "all", label: "Team" }]} />
         <Segmented value={view} onChange={setView} options={[{ value: "open", label: "To do" }, { value: "done", label: "Done" }]} />
         <Input className="ml-auto w-64" placeholder="Search tasks" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
