@@ -17,7 +17,8 @@ import {
   categoryCreate, categoryDelete, categoryDescribe, categoryList, categoryRecode, categoryRename, categoryReorder, createTier, deleteTier, saveSettings, setDefaultTier,
   settingsQuery, updateTier, uploadBranding, type Settings as S,
 } from "@/lib/data/settings";
-import { booksKeys, booksStateQuery, setBooksState, setCostRate, setStaffColor, staffQuery, type StaffProfile } from "@/lib/data/books";
+import { booksKeys, booksStateQuery, categoriesQuery, setBooksState, setCostRate, setStaffColor, staffQuery, type StaffProfile } from "@/lib/data/books";
+import { Combobox } from "@/components/ui/combobox";
 import { STAFF_PALETTE, staffColor } from "@/lib/staff";
 import { drive, linkAccountingFolder, linkFolder } from "@/lib/books";
 
@@ -281,6 +282,11 @@ function AddressLookup({ s }: { s: S }) {
 function Mileage() {
   const qc = useQueryClient();
   const { data: st } = useQuery(booksStateQuery);
+  const { data: cats = [] } = useQuery(categoriesQuery);
+  const setCategory = async (id: string) => {
+    try { await setBooksState({ mileage_category_id: id || null }); await qc.invalidateQueries({ queryKey: booksKeys.state }); toast.success("Mileage category saved"); }
+    catch (e) { toast.error((e as Error).message); }
+  };
   const saved = st?.mileage_rate != null ? String(Number(st.mileage_rate)) : "";
   const [v, setV] = React.useState<string | null>(null);
   const shown = v ?? saved;
@@ -303,6 +309,10 @@ function Mileage() {
         <Input className="w-28 text-right tabular-nums" type="number" step="0.01" min="0" placeholder="0.00" value={shown} onChange={(e) => setV(e.target.value)} onBlur={save} />
         <span className="text-[12.5px] text-ink-faint">/ km</span>
       </form>
+      <Field label="Category" className="mt-4 max-w-sm" hint="Where a new mileage expense starts; it can be changed on the expense.">
+        <Combobox value={st?.mileage_category_id ?? ""} onChange={setCategory} emptyLabel="None"
+          options={cats.map((c) => ({ value: c.id, label: c.name, meta: c.code ?? undefined }))} />
+      </Field>
     </Card>
   );
 }

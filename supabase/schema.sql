@@ -1857,3 +1857,12 @@ alter table public.app_settings add column if not exists mileage_rate numeric(10
 alter table public.expenses
   add column if not exists km numeric(10,1),
   add column if not exists km_rate numeric(10,4);
+
+-- ===== 0041_mileage_category.sql =====
+-- 0041: the category a new mileage expense starts in, picked in Settings > Mileage
+alter table public.app_settings
+  add column if not exists mileage_category_id uuid references public.expense_categories(id) on delete set null;
+-- start it on Transportation (6-4050)
+update public.app_settings set mileage_category_id = (
+  select id from public.expense_categories where code = '6-4050' and name = 'Transportation' limit 1)
+ where id = 1 and mileage_category_id is null;

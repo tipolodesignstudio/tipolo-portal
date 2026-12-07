@@ -17,7 +17,7 @@ export type Income = Tables<"income"> & {
 export type FixedCost = Tables<"fixed_costs"> & { category: { id: string; name: string } | null };
 export type BooksState = Pick<Tables<"app_settings">,
   "books_changed_at" | "tracker_synced_at" | "drive_folder_id" | "drive_receipts_folder_id" | "drive_tracker_file_id" |
-  "drive_proposals_folder_id" | "drive_projects_folder_id" | "expense_payment_methods" | "income_payment_methods" | "mileage_rate">;
+  "drive_proposals_folder_id" | "drive_projects_folder_id" | "expense_payment_methods" | "income_payment_methods" | "mileage_rate" | "mileage_category_id">;
 
 export const EXPENSE_SELECT = "*, category:category_id(id, name, code), project:project_id(id, number, title)";
 export const INCOME_SELECT = "*, client:client_id(id, name), project:project_id(id, number, title), invoice:invoice_id(id, number)";
@@ -70,7 +70,7 @@ export const categoriesQuery = queryOptions({ queryKey: booksKeys.categories, qu
 
 export async function getBooksState(): Promise<BooksState> {
   const { data, error } = await supabase.from("app_settings")
-    .select("books_changed_at, tracker_synced_at, drive_folder_id, drive_receipts_folder_id, drive_tracker_file_id, drive_proposals_folder_id, drive_projects_folder_id, expense_payment_methods, income_payment_methods, mileage_rate")
+    .select("books_changed_at, tracker_synced_at, drive_folder_id, drive_receipts_folder_id, drive_tracker_file_id, drive_proposals_folder_id, drive_projects_folder_id, expense_payment_methods, income_payment_methods, mileage_rate, mileage_category_id")
     .eq("id", 1).maybeSingle();
   if (error) throw new Error(error.message);
   return (data ?? {}) as BooksState;

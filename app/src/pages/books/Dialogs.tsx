@@ -158,11 +158,9 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
         <div className="mb-4">
           <Segmented value={kind} onChange={(v) => {
             setKind(v);
-            // mileage goes to a vehicle / travel category if there is one and none is picked
-            if (v === "mileage" && !f.category_id) {
-              const c = categories.find((x) => /mileage|vehicle|auto|car|travel/i.test(x.name));
-              if (c) setF((x) => ({ ...x, category_id: c.id }));
-            }
+            // mileage starts in the category set for it in Settings
+            if (v === "mileage" && books?.mileage_category_id && categories.some((c) => c.id === books.mileage_category_id))
+              setF((x) => ({ ...x, category_id: books.mileage_category_id! }));
           }} options={[{ value: "purchase", label: "Purchase" }, { value: "mileage", label: "Mileage" }]} />
         </div>
       )}

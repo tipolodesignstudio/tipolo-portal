@@ -151,6 +151,7 @@ export type Database = {
       }
       app_settings: {
         Row: {
+          mileage_category_id: string | null
           mileage_rate: number | null
           geoapify_key: string | null
           address: string | null
@@ -182,6 +183,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          mileage_category_id?: string | null
           mileage_rate?: number | null
           geoapify_key?: string | null
           address?: string | null
@@ -213,6 +215,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          mileage_category_id?: string | null
           mileage_rate?: number | null
           geoapify_key?: string | null
           address?: string | null
