@@ -40,7 +40,7 @@ const clients = createRoute({ getParentRoute: () => root, path: "/clients", comp
 const client = createRoute({ getParentRoute: () => root, path: "/clients/$id", component: ClientRedirect });
 const tasks = createRoute({ getParentRoute: () => root, path: "/tasks", component: Tasks, staticData: { wide: true } });
 const pipeline = createRoute({ getParentRoute: () => root, path: "/pipeline", component: Pipeline, validateSearch: validatePipelineSearch, staticData: { wide: true } });
-const proposals = createRoute({ getParentRoute: () => root, path: "/proposals", component: ProposalsList });
+const proposals = createRoute({ getParentRoute: () => root, path: "/proposals", component: ProposalsList, staticData: { wide: true } });
 // the builder uses the whole window, beside the sidebar
 const projects = createRoute({ getParentRoute: () => root, path: "/projects", component: ProjectsList });
 const project = createRoute({

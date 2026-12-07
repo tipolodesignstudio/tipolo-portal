@@ -23,11 +23,13 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     cell: ({ row: { original: p } }) => (
       <div>
         <div className="font-medium text-ink">{p.title}</div>
-        <div className="mt-0.5 text-[12.5px] text-ink-faint">
-          {p.client?.name ?? "No client"}{p.doc_mode === "pdf" && " · imported PDF"}
-        </div>
+        {p.doc_mode === "pdf" && <div className="mt-0.5 text-[12.5px] text-ink-faint">Imported PDF</div>}
       </div>
     ),
+  },
+  {
+    id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "",
+    cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span>,
   },
   {
     id: "subtotal", header: "Fee", accessorFn: (p) => Number(p.subtotal) || 0, meta: { align: "right", className: "w-32" },
