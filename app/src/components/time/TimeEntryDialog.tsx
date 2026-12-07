@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
 import { localISO, minutesToHM, money, parseDuration } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
-import { activeProjectsQuery, useTimeEntryMutations, type TimeEntry } from "@/lib/data/projects";
+import { activeProjectsQuery, projectLiteQuery, useTimeEntryMutations, type TimeEntry } from "@/lib/data/projects";
 
 export type TimePrefill = { project_id?: string; entry_date?: string; start_time?: string | null; minutes?: number; description?: string };
 
@@ -19,7 +19,12 @@ export function TimeEntryDialog(props: { entry?: TimeEntry; prefill?: TimePrefil
 }
 
 function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; prefill?: TimePrefill; onClose: () => void; onSaved?: () => void }) {
-  const { data: projects = [], isLoading } = useQuery(activeProjectsQuery);
+  const { data: open = [], isLoading } = useQuery(activeProjectsQuery);
+  // the project it's for comes first, even if it's closed
+  const wanted = entry?.project_id ?? prefill.project_id ?? "";
+  const missing = !!wanted && !isLoading && !open.some((p) => p.id === wanted);
+  const { data: extra } = useQuery({ ...projectLiteQuery(wanted), enabled: missing });
+  const projects = missing && extra ? [extra, ...open] : open;
   const { data: settings } = useQuery(settingsQuery);
   const m = useTimeEntryMutations();
   const isNew = !entry;
@@ -39,6 +44,16 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
   const rate = billed ? entry!.rate : project?.hourly_rate ?? client?.default_rate ?? settings?.default_hourly_rate ?? null;
   const projectBillable = project ? project.billable !== false : true;
   const parsed = parseDuration(duration);
+  // the end follows start + duration; typing an end sets the duration
+  const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const fromMin = (n: number) => `${String(Math.floor(n / 60) % 24).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  const endValue = start && parsed ? fromMin(toMin(start) + parsed) : "";
+  const setEnd = (v: string) => {
+    if (!start || !v) return;
+    let len = toMin(v) - toMin(start);
+    if (len <= 0) len += 24 * 60;
+    setDuration(minutesToHM(len));
+  };
 
   const save = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -74,9 +89,10 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
               })}
             </Select>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-4">
             <Field label="Date"><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
             <Field label="Start"><Input type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+            <Field label="End"><Input type="time" step={900} value={endValue} disabled={!start} title={start ? undefined : "Set a start time first"} onChange={(e) => setEnd(e.target.value)} /></Field>
             <Field label="Duration" hint={parsed ? `= ${minutesToHM(parsed)} h` : "1:30, 1.5h or 90m"}>
               <Input autoFocus value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="1:30" />
             </Field>

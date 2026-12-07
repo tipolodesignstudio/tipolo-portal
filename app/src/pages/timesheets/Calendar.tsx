@@ -115,7 +115,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
       const d = dragRef.current; dragRef.current = null; setDrag(null); end(); if (!d) return;
       if (d.kind === "create") {
         const [a, b] = d.a <= d.b ? [d.a, d.b] : [d.b, d.a];
-        const len = b - a >= SNAP ? b - a : 60;
+        const len = b - a >= SNAP ? b - a : 60;   // a click, not a drag: an hour
         onNew({ entry_date: days[d.day], start_time: toTime(a), minutes: len });
       } else if (d.kind === "resize") {
         const minutes = d.end - d.start;
@@ -139,7 +139,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
     if (ev.button !== 0) return;
     const p = at(ev.clientX, ev.clientY);
     const a = clamp(Math.floor(p.min / SNAP) * SNAP);
-    begin({ kind: "create", day, a, b: a + SNAP });
+    begin({ kind: "create", day, a, b: a });
   };
   const startMove = (ev: React.PointerEvent, e: WeekEntry) => {
     if (ev.button !== 0) return;
@@ -232,7 +232,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
                   )}
                   {drag?.kind === "create" && drag.day === i && (() => {
                     const [a, b] = drag.a <= drag.b ? [drag.a, drag.b] : [drag.b, drag.a];
-                    const len = Math.max(SNAP, b - a);
+                    const len = b - a >= SNAP ? b - a : 60;
                     return (
                       <div className="pointer-events-none absolute inset-x-1 z-20 rounded-md border border-dashed border-accent bg-accent/10 px-1.5 py-0.5 text-[11px] font-medium text-ink"
                         style={{ top: (a / 60) * HOUR, height: (len / 60) * HOUR }}>

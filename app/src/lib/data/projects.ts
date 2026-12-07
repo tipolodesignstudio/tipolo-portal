@@ -133,11 +133,17 @@ export function useUpdateProject() {
 
 /* ---------------- time entries ---------------- */
 
+const LITE = "id, number, title, hourly_rate, billable, client:clients(id, name, default_rate)";
 export const activeProjectsQuery = queryOptions({
   queryKey: ["projects", "active-lite"],
   queryFn: async () => unwrap(await supabase.from("projects")
-    .select("id, number, title, hourly_rate, billable, client:clients(id, name, default_rate)")
+    .select(LITE)
     .not("status", "in", "(archived,complete,cancelled)").order("number", { ascending: false })),
+});
+// one project in the same shape, for logging time on one that's closed
+export const projectLiteQuery = (id: string) => queryOptions({
+  queryKey: ["projects", "lite", id],
+  queryFn: async () => unwrap(await supabase.from("projects").select(LITE).eq("id", id).single()),
 });
 
 export function useTimeEntryMutations() {
