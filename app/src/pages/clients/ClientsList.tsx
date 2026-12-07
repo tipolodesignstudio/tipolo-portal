@@ -137,7 +137,7 @@ export function ClientsList() {
             <option value="">All statuses</option>{CLIENT_STATUSES.map((s) => <option key={s}>{s}</option>)}
           </Select>
           <Select className="w-44" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{[c.code, c.name].filter(Boolean).join(" · ")}</option>)}
+            <option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{[c.name, c.code].filter(Boolean).join(" · ")}</option>)}
           </Select>
         </>}
         <Checkbox label="Show archived" checked={archived} onChange={(e) => setArchived(e.target.checked)} />

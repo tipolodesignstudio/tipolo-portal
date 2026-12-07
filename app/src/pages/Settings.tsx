@@ -54,7 +54,7 @@ export function Settings() {
             {tab === "rates" && (
               <div className="grid items-start gap-6 lg:grid-cols-2">
                 <Rates s={s} />
-                <div className="space-y-6"><Taxes s={s} /></div>
+                <div className="space-y-6"><Taxes s={s} /><Mileage /></div>
               </div>
             )}
             {tab === "numbering" && <Numbering s={s} />}
@@ -269,6 +269,39 @@ function AddressLookup({ s }: { s: S }) {
       <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); save({ geoapify_key: key.trim() || null }, key.trim() ? "Address lookup on" : "Address lookup off"); }}>
         <Input className="max-w-sm font-mono text-[13px]" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Geoapify API key" autoComplete="off" spellCheck={false} />
         <Button type="submit" disabled={busy || key.trim() === (s.geoapify_key ?? "")}>Save</Button>
+      </form>
+    </Card>
+  );
+}
+
+/* ---------------- Mileage ---------------- */
+
+/* the rate a mileage expense is logged at; each one keeps its own, so a new year's rate
+   leaves the old ones alone */
+function Mileage() {
+  const qc = useQueryClient();
+  const { data: st } = useQuery(booksStateQuery);
+  const saved = st?.mileage_rate != null ? String(Number(st.mileage_rate)) : "";
+  const [v, setV] = React.useState<string | null>(null);
+  const shown = v ?? saved;
+  const save = async () => {
+    const next = shown.trim() === "" ? null : Math.max(0, Number(shown));
+    if ((next ?? "") === (st?.mileage_rate == null ? "" : Number(st.mileage_rate))) return;
+    try {
+      await setBooksState({ mileage_rate: next });
+      await qc.invalidateQueries({ queryKey: booksKeys.state });
+      setV(null);
+      toast.success("Mileage rate saved");
+    } catch (e) { toast.error((e as Error).message); }
+  };
+  return (
+    <Card>
+      <CardTitle>Mileage</CardTitle>
+      <p className="mt-1 text-[13px] text-ink-soft">The rate per km for mileage expenses. Changing it applies to new ones; logged trips keep the rate they were logged at.</p>
+      <form className="mt-3 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <span className="text-ink-faint">$</span>
+        <Input className="w-28 text-right tabular-nums" type="number" step="0.01" min="0" placeholder="0.00" value={shown} onChange={(e) => setV(e.target.value)} onBlur={save} />
+        <span className="text-[12.5px] text-ink-faint">/ km</span>
       </form>
     </Card>
   );

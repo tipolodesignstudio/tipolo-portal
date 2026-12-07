@@ -151,6 +151,7 @@ export type Database = {
       }
       app_settings: {
         Row: {
+          mileage_rate: number | null
           geoapify_key: string | null
           address: string | null
           books_changed_at: string
@@ -181,6 +182,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          mileage_rate?: number | null
           geoapify_key?: string | null
           address?: string | null
           books_changed_at?: string
@@ -211,6 +213,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          mileage_rate?: number | null
           geoapify_key?: string | null
           address?: string | null
           books_changed_at?: string
@@ -478,6 +481,8 @@ export type Database = {
       }
       expenses: {
         Row: {
+          km: number | null
+          km_rate: number | null
           gst: number
           pst: number
           hst: number
@@ -503,6 +508,8 @@ export type Database = {
           vendor: string | null
         }
         Insert: {
+          km?: number | null
+          km_rate?: number | null
           gst?: number
           pst?: number
           hst?: number
@@ -528,6 +535,8 @@ export type Database = {
           vendor?: string | null
         }
         Update: {
+          km?: number | null
+          km_rate?: number | null
           gst?: number
           pst?: number
           hst?: number

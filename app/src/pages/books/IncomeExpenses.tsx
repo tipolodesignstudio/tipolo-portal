@@ -138,13 +138,15 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
       id: "desc", header: "Description", accessorFn: (e) => e.description ?? e.vendor ?? "",
       cell: ({ row: { original: e } }) => (
         <div className="flex items-center gap-2">
-          <span>{e.description || e.vendor || "—"}</span>
+          <span>{e.description || e.vendor || "—"}
+            {e.km != null && <span className="ml-1.5 whitespace-nowrap text-[12px] text-ink-faint">{Number(e.km)} km × {money(Number(e.km_rate))}</span>}</span>
           {receiptLink(e) && <button title={e.receipt_name ?? "View receipt"} onClick={() => openReceipt(receiptLink(e))} className="text-ink-faint hover:text-accent"><Receipt className="size-3.5" /></button>}
         </div>
       ),
     },
     { id: "project", header: "Client / Project", accessorFn: (e) => e.project?.title ?? "", cell: ({ row: { original: e } }) => <span className="text-[13px] text-ink-soft">{e.project ? [e.project.number, e.project.title].filter(Boolean).join(" · ") : "—"}</span> },
-    { id: "category", header: "Category", accessorFn: (e) => (e.category ? categoryLabel(e.category) : ""), cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "category", header: "Category", accessorFn: (e) => e.category?.name ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "code", header: "Code", accessorFn: (e) => e.category?.code ?? "", meta: { className: "w-16" }, cell: ({ getValue }) => <span className="text-[13px] tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span> },
     { id: "method", header: "Payment", accessorFn: (e) => e.payment_method ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
     ...taxColumns(rows),
     {

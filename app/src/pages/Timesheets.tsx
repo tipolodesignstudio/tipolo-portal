@@ -170,7 +170,7 @@ function Grid({ days, today, entries, me, onCell }: {
                   const list = byDay[d] ?? [];
                   return (
                     <td key={d} data-cell={`${project?.id}|${d}`} className={cn("p-1 text-center", weekend(i) && "bg-bg-alt/40")}>
-                      <GridCell list={list} onOpen={() => onCell(project, d, list)}
+                      <GridCell list={list} me={me} onOpen={() => onCell(project, d, list)}
                         target={over?.project === project?.id && over?.day === d}
                         move={me && list.some((e) => e.created_by === me && !e.invoice_id) ? {
                           onOver: (day) => setOver(day ? { project: project!.id, day } : null),
@@ -207,7 +207,7 @@ const cellAt = (x: number, y: number, project: string) => {
   return p === project ? d : null;
 };
 
-function GridCell({ list, onOpen, move, target: isTarget }: { list: WeekEntry[]; onOpen: () => void; move?: CellMove; target?: boolean }) {
+function GridCell({ list, me, onOpen, move, target: isTarget }: { list: WeekEntry[]; me?: string; onOpen: () => void; move?: CellMove; target?: boolean }) {
   const m = useTimeEntryMutations();
   const [live, setLive] = React.useState<number | null>(null);
   const [moving, setMoving] = React.useState(false);
@@ -231,7 +231,7 @@ function GridCell({ list, onOpen, move, target: isTarget }: { list: WeekEntry[];
     window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
   };
   const total = list.reduce((s, e) => s + e.minutes, 0);
-  const target = [...list].filter((e) => !e.invoice_id).sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
+  const target = !me ? undefined : [...list].filter((e) => !e.invoice_id && e.created_by === me).sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
   const unbillable = list.length > 0 && list.every((e) => !e.billable);
   const shown = live ?? total;
 

@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
+import { Checkbox, Field, Segmented, Select, Textarea } from "@/components/ui/fields";
+import { Combobox } from "@/components/ui/combobox";
 import { localISO, money } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import {
@@ -18,7 +19,7 @@ const DEFAULT_METHODS = ["Wealthsimple VISA *8977", "Scotiabank VISA *3629", "Sc
 const OTHER = "__other";
 const listOr = (v: unknown) => ((v as string[] | null)?.length ? (v as string[]) : DEFAULT_METHODS);
 
-export const categoryLabel = (c: { code?: string | null; name: string }) => [c.code, c.name].filter(Boolean).join(" · ");
+export const categoryLabel = (c: { code?: string | null; name: string }) => [c.name, c.code].filter(Boolean).join(" · ");
 
 const num = (v: string) => Number(v) || 0;
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -100,6 +101,12 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
   const linked = drive.configured() && !!books?.drive_receipts_folder_id;
   const method = useMethod(listOr(books?.expense_payment_methods), e?.payment_method);
   const [tax, setTax] = React.useState(() => taxInit(e));
+  // mileage: km x the rate in Settings, kept on the expense so a later rate leaves it alone
+  const [kind, setKind] = React.useState<"purchase" | "mileage">(e?.km != null ? "mileage" : "purchase");
+  const [km, setKm] = React.useState(e?.km != null ? String(e.km) : "");
+  const kmRate = e?.km_rate != null ? Number(e.km_rate) : books?.mileage_rate != null ? Number(books.mileage_rate) : null;
+  const mileage = kind === "mileage";
+  const kmTotal = kmRate != null ? cents(num(km) * kmRate) : 0;
 
   const [f, setF] = React.useState({
     expense_date: e?.expense_date ?? localISO(), description: e?.description ?? e?.vendor ?? "",
@@ -116,7 +123,8 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
 
   const save = async () => {
     if (!f.description.trim()) return setError("Describe the expense.");
-    if (!(taxSave(tax).amount > 0)) return setError("Enter an amount.");
+    if (mileage && kmRate == null) return setError("Set a mileage rate in Settings first.");
+    if (mileage ? !(num(km) > 0) : !(taxSave(tax).amount > 0)) return setError(mileage ? "Enter the distance." : "Enter an amount.");
     const moved = !!e?.receipt_drive_id && (f.expense_date !== e.expense_date || f.description.trim() !== (e.description || e.vendor || ""));
     // Google's sign-in popup has to open inside this click, before anything is awaited.
     const auth = (file || moved) && !drive.connected() ? drive.connect() : Promise.resolve("");
@@ -130,7 +138,9 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
       }
       await saveExpense(e?.id, {
         expense_date: f.expense_date, description: f.description.trim(), category_id: f.category_id || null,
-        project_id: f.project_id || null, ...taxSave(tax),
+        project_id: f.project_id || null,
+        ...(mileage ? { amount: kmTotal, gst: 0, pst: 0, hst: 0, tax_amount: 0, km: num(km), km_rate: kmRate }
+          : { ...taxSave(tax), km: null, km_rate: null }),
         billable: f.billable, markup_pct: f.markup_pct ? Number(f.markup_pct) : 0,
         payment_method: method.value || null, notes: f.notes.trim() || null, ...receipt,
       });
@@ -144,6 +154,18 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
       footer={<>{error && <div className="mr-auto text-sm text-bad">{error}</div>}
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
         <Button onClick={save} disabled={busy}>{busy ? "Saving…" : e ? "Save" : "Add expense"}</Button></>}>
+      {!e?.invoice_id && (
+        <div className="mb-4">
+          <Segmented value={kind} onChange={(v) => {
+            setKind(v);
+            // mileage goes to a vehicle / travel category if there is one and none is picked
+            if (v === "mileage" && !f.category_id) {
+              const c = categories.find((x) => /mileage|vehicle|auto|car|travel/i.test(x.name));
+              if (c) setF((x) => ({ ...x, category_id: c.id }));
+            }
+          }} options={[{ value: "purchase", label: "Purchase" }, { value: "mileage", label: "Mileage" }]} />
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Date"><Input type="date" value={f.expense_date} onChange={set("expense_date")} /></Field>
         <Field label="Client / Project">
@@ -152,15 +174,23 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
             {projects.map((p) => <option key={p.id} value={p.id}>{[p.number, p.title].filter(Boolean).join(" · ")}</option>)}
           </Select>
         </Field>
-        <Field label="Description *" className="sm:col-span-2"><Textarea autoFocus rows={3} value={f.description} onChange={set("description")} placeholder="Office table" /></Field>
-        <TaxFields t={tax} onChange={setTax} />
+        <Field label="Description *" className="sm:col-span-2"><Textarea autoFocus rows={3} value={f.description} onChange={set("description")} placeholder={mileage ? "Site visit, studio to Coquitlam and back" : "Office table"} /></Field>
+        {mileage ? (
+          <div className="grid grid-cols-3 gap-4 sm:col-span-2">
+            <Field label="Distance (km) *"><Input type="number" step="0.1" min="0" value={km} onChange={(ev) => setKm(ev.target.value)} /></Field>
+            <Field label="Rate" hint={e?.km_rate != null ? "As logged" : "From Settings"}>
+              <div className="flex h-9 items-center rounded-md border border-border bg-bg-alt px-3 text-sm tabular-nums text-ink-soft">
+                {kmRate != null ? `${money(kmRate)} / km` : <span className="text-bad">Not set</span>}
+              </div>
+            </Field>
+            <Field label="Total"><div className="flex h-9 items-center justify-end rounded-md bg-bg-alt px-3 text-sm font-medium tabular-nums">{money(kmTotal)}</div></Field>
+          </div>
+        ) : <TaxFields t={tax} onChange={setTax} />}
         <Field label="Category" hint={categories.find((c) => c.id === f.category_id)?.description ?? undefined}>
-          <Select value={f.category_id} onChange={set("category_id")}>
-            <option value="">Uncategorized</option>
-            {categories.map((c) => <option key={c.id} value={c.id} title={c.description ?? undefined}>{categoryLabel(c)}</option>)}
-          </Select>
+          <Combobox value={f.category_id} onChange={(v) => setF((x) => ({ ...x, category_id: v }))} emptyLabel="Uncategorized"
+            options={categories.map((c) => ({ value: c.id, label: c.name, meta: c.code ?? undefined, hint: c.description ?? undefined }))} />
         </Field>
-        {method.field}
+        {!mileage && method.field}
         <Field label="Receipt" className="sm:col-span-2"
           hint={linked ? "Filed in Google Drive under Receipts / year / month, named by date and description."
             : drive.configured() ? "Link Google Drive in Settings to attach receipts." : "Google Drive isn't set up yet."}>
