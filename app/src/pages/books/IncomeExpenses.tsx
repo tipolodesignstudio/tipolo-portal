@@ -1,5 +1,6 @@
 // Income & Expenses — the Income & Expense Tracker workbook as four tabs. Entries are made
 // here; the workbook in Google Drive is rewritten to match (see sync.ts).
+import { CHART } from "@/lib/chart";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -274,14 +275,14 @@ function SummaryTab() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#EDEDEB" />
+                <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: 12 }} />
                 <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "#8B8B93", fontSize: 12 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
                 <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: 13 }} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Income" fill="#1F2419" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="Expenses" stackId="out" fill="#A1A1AA" isAnimationActive={false} />
-                <Bar dataKey="Labour" stackId="out" fill="#D4D4D8" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Income" fill={CHART.income} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Expenses" stackId="out" fill={CHART.expenses} isAnimationActive={false} />
+                <Bar dataKey="Labour" stackId="out" fill={CHART.labour} radius={[3, 3, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

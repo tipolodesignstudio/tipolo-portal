@@ -23,7 +23,7 @@ export function BudgetBar({ billed, budget, className }: { billed: number; budge
         <span className="text-ink-faint">of {money(budget)}</span>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bg-alt">
-        <div className={cn("h-full rounded-full", over ? "bg-bad" : "bg-accent")} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full", over ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-ok")} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
