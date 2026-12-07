@@ -3,7 +3,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  Building2, User, Target, ListChecks, FolderKanban, FileText, Receipt, Play, Square, Clock, Undo2, Wallet, CircleDollarSign,
+  Building2, User, Target, ListChecks, FolderKanban, FileText, Receipt, Play, Square, Clock, Undo2, Wallet, CircleDollarSign, Car,
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -17,7 +17,7 @@ import {
 
 export type CommandAction =
   | { kind: "task"; task?: Task } | { kind: "lead" } | { kind: "company" } | { kind: "time" }
-  | { kind: "expense" } | { kind: "income" } | { kind: "timer"; op: "start" | "stop" };
+  | { kind: "expense" } | { kind: "income" } | { kind: "trip" } | { kind: "timer"; op: "start" | "stop" };
 
 type Hit = { key: string; icon: LucideIcon; label: string; sub?: string; run: () => void };
 
@@ -82,6 +82,7 @@ export function CommandMenu({ open, onOpenChange, onAction }: {
       : { key: "timer", icon: Play, label: "Start timer", run: act({ kind: "timer", op: "start" }) },
     { key: "new-expense", icon: Wallet, label: "New expense", run: act({ kind: "expense" }) },
     { key: "new-income", icon: CircleDollarSign, label: "New income", run: act({ kind: "income" }) },
+    { key: "log-trip", icon: Car, label: "Log a trip", run: act({ kind: "trip" }) },
   ].filter((a) => match(a.label));
 
   const d = searching ? data : undefined;

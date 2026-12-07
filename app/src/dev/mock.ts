@@ -101,9 +101,16 @@ const db: Record<string, Row[]> = {
     { id: "ex1", project_id: "p1", expense_date: "2026-09-20", description: "Stock photography", amount: 64.5, category_id: "ec-mk", billable: true, markup_pct: 10, invoice_id: null, payment_method: "Tipolo Credit Card", created_at: ago(24) },
     { id: "ex2", project_id: null, expense_date: "2026-08-17", description: "BC Name Registry", amount: 31.5, category_id: "ec-pl", billable: false, markup_pct: 0, invoice_id: null, payment_method: "Personal Credit Card", created_at: ago(58), receipt_drive_url: "https://drive.google.com/file/d/abc/view", receipt_name: "26-08-17 BC Name Registry.pdf" },
     { id: "ex3", project_id: null, expense_date: "2026-09-17", description: "Office Table", amount: 148.95, category_id: "ec-eq", billable: false, markup_pct: 0, invoice_id: null, payment_method: "Personal Credit Card", created_at: ago(27) },
+    { id: "ex5", project_id: null, expense_date: "2026-10-12", description: "Gas", amount: 84, gst: 4, category_id: "ec-tr", billable: false, markup_pct: 0, invoice_id: null, payment_method: "Tipolo Credit Card", created_at: ago(15) },
     { id: "ex4", project_id: null, expense_date: "2026-10-05", description: "Adobe Creative Cloud", amount: 91.69, category_id: "ec-sw", billable: false, markup_pct: 0, invoice_id: null, payment_method: "Tipolo Credit Card", created_at: ago(9) },
   ],
+  trips: [
+    { id: "tr1", trip_date: "2026-10-02", description: "Site visit", project_id: "p1", trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Coquitlam Centre, Coquitlam, BC", round_trip: true, km: 12, created_by: "u-mock", created_at: ago(20) },
+    { id: "tr2", trip_date: "2026-11-14", description: "Supplier pickup", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Home Depot, Burnaby, BC", round_trip: false, km: 18, created_by: "u-mock", created_at: ago(9) },
+  ],
+  odometer_readings: [{ id: "od2026", year: 2026, start_km: 48210, end_km: null }],
   expense_categories: [
+    { id: "ec-tr", name: "Transportation", code: "6-4050", sort_order: 11, vehicle: true },
     { id: "ec-pl", name: "Permits & Licenses", sort_order: 1 }, { id: "ec-eq", name: "Equipment & Tools", sort_order: 4 },
     { id: "ec-sw", name: "Software & Subscription", sort_order: 5 }, { id: "ec-mk", name: "Marketing", sort_order: 6 },
     { id: "ec-in", name: "Insurance", sort_order: 12 }, { id: "ec-ot", name: "Other", sort_order: 99 },
@@ -207,6 +214,7 @@ const FK: Record<string, Record<string, { table: string; on: string; many?: bool
   expenses: { category: { table: "expense_categories", on: "category_id" }, project: { table: "projects", on: "project_id" } },
   income: { client: { table: "clients", on: "client_id" }, project: { table: "projects", on: "project_id" }, invoice: { table: "invoices", on: "invoice_id" } },
   fixed_costs: { category: { table: "expense_categories", on: "category_id" } },
+  trips: { project: { table: "projects", on: "project_id" } },
   time_entries: { project: { table: "projects", on: "project_id" } },
   invoices: { project: { table: "projects", on: "project_id" } },
   proposals: {

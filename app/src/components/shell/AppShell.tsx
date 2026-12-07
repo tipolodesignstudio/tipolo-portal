@@ -13,6 +13,7 @@ import { TaskDialog } from "@/components/tasks/TaskList";
 import { NewLead } from "@/pages/pipeline/Pipeline";
 import { NewCompany } from "@/pages/clients/ClientsList";
 import { ExpenseDialog, IncomeDialog } from "@/pages/books/Dialogs";
+import { TripDialog } from "@/pages/mileage/TripDialog";
 import { isTyping, undoLast } from "@/lib/undo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { groupOf, openTasksQuery } from "@/lib/data/tasks";
@@ -142,6 +143,7 @@ export function AppShell() {
       {action?.kind === "company" && <NewCompany onClose={done} onCreated={(id) => { done(); navigate({ to: "/clients", search: { company: id } }); }} />}
       {action?.kind === "time" && <TimeEntryDialog onClose={done} />}
       {action?.kind === "expense" && <ExpenseDialog onClose={done} onSaved={() => { done(); qc.invalidateQueries({ queryKey: ["books"] }); }} />}
+      {action?.kind === "trip" && <TripDialog onClose={done} />}
       {action?.kind === "income" && <IncomeDialog onClose={done} onSaved={() => { done(); qc.invalidateQueries({ queryKey: ["books"] }); }} />}
     </div>
   );

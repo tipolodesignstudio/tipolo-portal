@@ -454,6 +454,7 @@ export type Database = {
       }
       expense_categories: {
         Row: {
+          vehicle: boolean
           code_locked: boolean
           code: string | null
           description: string | null
@@ -463,6 +464,7 @@ export type Database = {
           sort_order: number
         }
         Insert: {
+          vehicle?: boolean
           code_locked?: boolean
           code?: string | null
           description?: string | null
@@ -472,6 +474,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          vehicle?: boolean
           code_locked?: boolean
           code?: string | null
           description?: string | null
@@ -854,6 +857,27 @@ export type Database = {
         }
         Relationships: []
       }
+      odometer_readings: {
+        Row: {
+          year: number
+          start_km: number | null
+          end_km: number | null
+          updated_at: string
+        }
+        Insert: {
+          year: number
+          start_km?: number | null
+          end_km?: number | null
+          updated_at?: string
+        }
+        Update: {
+          year?: number
+          start_km?: number | null
+          end_km?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       projects: {
         Row: {
           billable: boolean
@@ -1123,6 +1147,56 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      trips: {
+        Row: {
+          id: string
+          trip_date: string
+          description: string | null
+          project_id: string | null
+          trip_from: string | null
+          trip_to: string | null
+          round_trip: boolean
+          km: number
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          trip_date?: string
+          description?: string | null
+          project_id?: string | null
+          trip_from?: string | null
+          trip_to?: string | null
+          round_trip?: boolean
+          km: number
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          trip_date?: string
+          description?: string | null
+          project_id?: string | null
+          trip_from?: string | null
+          trip_to?: string | null
+          round_trip?: boolean
+          km?: number
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trips_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       time_entries: {
         Row: {
