@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { BillableToggle } from "@/components/time/BillableToggle";
 import { StaffAvatar, useStaff } from "@/lib/staff";
 import { cn } from "@/lib/utils";
+import { undoable } from "@/lib/undo";
 import { hours, localISO, minutesToHM, money } from "@/lib/format";
 import { activeProjectsQuery, useTimeEntryMutations, type TimeEntry } from "@/lib/data/projects";
 import { weekStartOf, shiftWeek, weekDays, weekQuery, type TimeFilters, type WeekEntry } from "@/lib/data/time";
@@ -153,16 +154,9 @@ function Grid({ days, today, entries, onCell }: {
                 </td>
                 {days.map((d, i) => {
                   const list = byDay[d] ?? [];
-                  const m = sum(list);
-                  const unbillable = list.length > 0 && list.every((e) => !e.billable);
                   return (
                     <td key={d} className={cn("p-1 text-center", weekend(i) && "bg-bg-alt/40")}>
-                      <button onClick={() => onCell(project, d, list)}
-                        className={cn("h-9 w-full rounded-md text-[13px] tabular-nums transition-colors",
-                          m ? (unbillable ? "bg-bg-alt text-ink-soft hover:bg-border/60" : "bg-accent/10 text-ink hover:bg-accent/20")
-                            : "text-transparent hover:bg-bg-alt hover:text-ink-faint")}>
-                        {m ? minutesToHM(m) : "+"}
-                      </button>
+                      <GridCell list={list} onOpen={() => onCell(project, d, list)} />
                     </td>
                   );
                 })}
@@ -179,6 +173,60 @@ function Grid({ days, today, entries, onCell }: {
           </tr>
         </tfoot>
       </table>
+    </div>
+  );
+}
+
+/* One day of one project. Drag the right edge sideways to change the time, 15 minutes
+   a step; with several entries that day, the latest unbilled one takes the change. */
+const STEP_PX = 12;
+function GridCell({ list, onOpen }: { list: WeekEntry[]; onOpen: () => void }) {
+  const m = useTimeEntryMutations();
+  const [live, setLive] = React.useState<number | null>(null);
+  const total = list.reduce((s, e) => s + e.minutes, 0);
+  const target = [...list].filter((e) => !e.invoice_id).sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
+  const unbillable = list.length > 0 && list.every((e) => !e.billable);
+  const shown = live ?? total;
+
+  const grab = (ev: React.PointerEvent<HTMLSpanElement>) => {
+    if (!target || ev.button !== 0) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const el = ev.currentTarget, x0 = ev.clientX, base = target.minutes;
+    let next = base;
+    el.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => {
+      next = Math.max(15, base + Math.round((e.clientX - x0) / STEP_PX) * 15);
+      setLive(total - base + next);
+    };
+    const up = async () => {
+      el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+      if (next === base) { setLive(null); return; }
+      try {
+        await m.save.mutateAsync({ id: target.id, patch: { minutes: next } as never });
+        undoable(`${minutesToHM(next)} h${list.length > 1 ? ` on “${target.description || "entry"}”` : ""}`,
+          () => m.save.mutateAsync({ id: target.id, patch: { minutes: base } as never }));
+      } catch (err) { toast.error((err as Error).message); }
+      setLive(null);
+    };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  };
+
+  return (
+    <div className="group relative">
+      <button onClick={onOpen}
+        className={cn("h-9 w-full rounded-md text-[13px] tabular-nums transition-colors",
+          shown ? (unbillable ? "bg-bg-alt text-ink-soft hover:bg-border/60" : "bg-accent/10 text-ink hover:bg-accent/20")
+            : "text-transparent hover:bg-bg-alt hover:text-ink-faint",
+          live != null && "ring-2 ring-accent/40")}>
+        {shown ? minutesToHM(shown) : "+"}
+      </button>
+      {target && (
+        <span onPointerDown={grab} onClick={(e) => e.stopPropagation()} title="Drag sideways to change the time"
+          className={cn("absolute inset-y-1 right-0 flex w-2.5 cursor-ew-resize items-center justify-center rounded-r-md",
+            live != null ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+          <span className="h-4 w-0.5 rounded-full bg-ink-faint" />
+        </span>
+      )}
     </div>
   );
 }
