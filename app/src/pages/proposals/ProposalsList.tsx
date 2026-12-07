@@ -2,7 +2,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { FileUp, HardDrive, LayoutTemplate, Plus } from "lucide-react";
+import { FileText, FileUp, HardDrive, LayoutTemplate, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Segmented } from "@/components/ui/fields";
@@ -21,9 +21,9 @@ const columns: ColumnDef<Proposal, unknown>[] = [
   {
     id: "title", header: "Proposal", accessorFn: (p) => p.title,
     cell: ({ row: { original: p } }) => (
-      <div>
-        <div className="font-medium text-ink">{p.title}</div>
-        {p.doc_mode === "pdf" && <div className="mt-0.5 text-[12.5px] text-ink-faint">Imported PDF</div>}
+      <div className="flex items-center gap-1.5 font-medium text-ink">
+        {p.title}
+        {p.doc_mode === "pdf" && <span title="Imported PDF" className="text-ink-faint"><FileText className="size-3.5" /></span>}
       </div>
     ),
   },
