@@ -17,7 +17,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
-import { date, localISO, money } from "@/lib/format";
+import { STATUS, date, localISO, money, type Tone } from "@/lib/format";
 import { companiesQuery, describeChanges, peopleQuery, type FieldDef } from "@/lib/data/crm";
 import { proposalsQuery, type Proposal } from "@/lib/data/proposals";
 import {
@@ -131,6 +131,7 @@ export function Pipeline() {
                     onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData("text/card"), col); }}
                     className={cn("flex min-h-[460px] flex-col rounded-lg border bg-bg-alt/50 transition-colors", over === col ? "border-accent bg-accent/5" : "border-border")}>
                     <div className="flex items-baseline gap-2 px-3 pb-2 pt-3">
+                      <span className={cn("size-2 shrink-0 self-center rounded-full", TONE_DOT[stageTone(col)])} />
                       <span className="text-[13px] font-medium">{col}</span>
                       <span className="text-[12px] text-ink-faint">{list.length}</span>
                       <span className="ml-auto text-[12px] tabular-nums text-ink-soft">{total ? money(total) : ""}</span>
@@ -159,7 +160,12 @@ export function Pipeline() {
   );
 }
 
-const TONE: Record<string, string> = { lead: "text-ink-faint", proposal: "text-warn", project: "text-ok" };
+// each stage takes the colour its status has on the Proposals and Projects lists
+const STAGE_STATUS: Record<Column, string> = { Leads: "lead", Draft: "draft", Sent: "sent", Active: "active", "On hold": "on_hold", Completed: "complete", Cancelled: "cancelled" };
+const TONE_TEXT: Record<Tone, string> = { grey: "text-ink-faint", amber: "text-warn", green: "text-ok", red: "text-bad", blue: "text-info" };
+const TONE_EDGE: Record<Tone, string> = { grey: "border-l-ink-faint/40", amber: "border-l-warn", green: "border-l-ok", red: "border-l-bad", blue: "border-l-info" };
+const TONE_DOT: Record<Tone, string> = { grey: "bg-ink-faint", amber: "bg-warn", green: "bg-ok", red: "bg-bad", blue: "bg-info" };
+const stageTone = (col: Column): Tone => STATUS[STAGE_STATUS[col]]?.tone ?? "grey";
 const KIND: Record<string, string> = { lead: "Lead", proposal: "Proposal", project: "Project" };
 
 function CardView({ c, busy, onOpen }: { c: Card; busy: boolean; onOpen: () => void }) {
@@ -168,9 +174,9 @@ function CardView({ c, busy, onOpen }: { c: Card; busy: boolean; onOpen: () => v
   return (
     <button type="button" draggable onDragStart={(e) => { e.dataTransfer.setData("text/card", `${c.kind}:${c.id}`); e.dataTransfer.effectAllowed = "move"; }}
       onClick={onOpen}
-      className={cn("cursor-grab rounded-md border border-border bg-card px-3 py-2.5 text-left shadow-sm hover:border-ink-faint active:cursor-grabbing", busy && "opacity-50", closed && "opacity-80")}>
+      className={cn("cursor-grab rounded-md border border-l-[3px] border-border bg-card px-3", TONE_EDGE[stageTone(c.col)], " py-2.5 text-left shadow-sm hover:border-ink-faint active:cursor-grabbing", busy && "opacity-50", closed && "opacity-80")}>
       <div className="flex items-center gap-1.5 text-[11.5px]">
-        <span className={cn("font-medium uppercase tracking-wide", TONE[c.kind])}>{KIND[c.kind]}</span>
+        <span className={cn("font-medium uppercase tracking-wide", TONE_TEXT[stageTone(c.col)])}>{KIND[c.kind]}</span>
         {c.number && <span className="tabular-nums text-ink-faint">{c.number}</span>}
       </div>
       <div className="mt-0.5 line-clamp-2 text-sm font-medium">{c.title}</div>

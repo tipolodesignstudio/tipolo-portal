@@ -4,8 +4,9 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { Tables, TablesInsert, TablesUpdate } from "@/lib/database.types";
 
-export const CLIENT_STATUSES = ["Lead", "Active", "Inactive"] as const;
-export const STATUS_TONE: Record<string, "grey" | "amber" | "green" | "accent"> = { Lead: "amber", Active: "green", Inactive: "grey" };
+// set by the database from the client's proposals and projects (0045)
+export const CLIENT_STATUSES = ["Prospect", "Lead", "Active", "Inactive"] as const;
+export const STATUS_TONE: Record<string, "grey" | "amber" | "green" | "blue" | "accent"> = { Prospect: "blue", Lead: "amber", Active: "green", Inactive: "grey" };
 export const PREFER = ["Email", "Phone", "Text message", "LinkedIn", "In person"];
 export const SOURCES = ["Referral", "Website inquiry", "Trade show or conference", "Cold outreach", "Existing customer", "Social media", "Other"];
 export const ACT_KINDS = ["Note", "Call", "Email", "Meeting"] as const;
@@ -88,7 +89,7 @@ export async function saveCompany(id: string, patch: TablesUpdate<"clients">, ch
   await logUpdate({ client_id: id, body: changes.join("\n") });
 }
 export async function createCompany(name: string, individual = false, more: TablesUpdate<"clients"> = {}) {
-  return unwrap(await supabase.from("clients").insert({ ...more, name: name.trim(), is_individual: individual, client_status: "Lead" }).select("id").single());
+  return unwrap(await supabase.from("clients").insert({ ...more, name: name.trim(), is_individual: individual }).select("id").single());
 }
 export async function deleteCompany(id: string) {
   const [{ count: projects }, { count: proposals }] = await Promise.all([

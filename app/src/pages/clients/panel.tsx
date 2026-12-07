@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { date, money, relTime } from "@/lib/format";
 import { categoriesQuery } from "@/lib/data/clients";
 import {
-  ACT_KINDS, CLIENT_STATUSES, PREFER, SOURCES, STATUS_TONE, activityQuery, addActivity, companiesQuery, companyWorkQuery, createPerson,
+  ACT_KINDS, PREFER, SOURCES, STATUS_TONE, activityQuery, addActivity, companiesQuery, companyWorkQuery, createPerson,
   deleteActivity, deleteCompany, deletePerson, describeChanges, peopleQuery, saveCompany, savePerson,
   type Company, type FieldDef, type Person,
 } from "@/lib/data/crm";
@@ -36,7 +36,7 @@ const str = (v: unknown) => (v == null ? "" : String(v));
 const nul = (s: string | boolean) => (typeof s === "string" ? (s.trim() ? s.trim() : null) : s);
 
 export const COMPANY_FIELDS: FieldDef[] = [
-  { key: "name", label: "Name" }, { key: "client_status", label: "Status" }, { key: "category_id", label: "Category" },
+  { key: "name", label: "Name" }, { key: "category_id", label: "Category" },
   { key: "website", label: "Website" }, { key: "phone", label: "Main phone" }, { key: "email", label: "Email" },
   { key: "street", label: "Street" }, { key: "city", label: "City" }, { key: "province", label: "Province" },
   { key: "postal_code", label: "Postal code" }, { key: "founded", label: "Founded" }, { key: "default_rate", label: "Rate" },
@@ -50,14 +50,14 @@ export const PERSON_FIELDS: FieldDef[] = [
 ];
 
 export const companyDraft = (c: Partial<Company>): Draft => ({
-  name: str(c.name), client_status: c.client_status ?? "Active", category_id: str(c.category_id), website: str(c.website),
+  name: str(c.name), client_status: c.client_status ?? "Prospect", category_id: str(c.category_id), website: str(c.website),
   phone: str(c.phone), email: str(c.email), street: str(c.street), city: str(c.city), province: str(c.province),
   postal_code: str(c.postal_code), founded: str(c.founded), default_rate: str(c.default_rate), tags: (c.tags ?? []).join(", "),
   about: str(c.about), is_individual: !!c.is_individual, archived: c.status === "archived",
 });
 export function companyPatch(d: Draft) {
   return {
-    name: String(d.name).trim(), client_status: String(d.client_status), category_id: nul(d.category_id) as string | null,
+    name: String(d.name).trim(), category_id: nul(d.category_id) as string | null,
     website: nul(d.website) as string | null, phone: nul(d.phone) as string | null, email: nul(d.email) as string | null,
     street: nul(d.street) as string | null, city: nul(d.city) as string | null, province: nul(d.province) as string | null,
     postal_code: nul(d.postal_code) as string | null, founded: nul(d.founded) as string | null,
@@ -151,7 +151,9 @@ export function CompanyForm({ d, set }: { d: Draft; set: (k: string, v: string |
     <div className="grid gap-3">
       <Field label="Name"><Input {...t("name")} /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Status"><Select {...t("client_status")}>{CLIENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
+        <Field label="Status" hint="Follows their proposals and projects">
+          <div className="flex h-9 items-center"><Badge tone={STATUS_TONE[String(d.client_status)]}>{String(d.client_status)}</Badge></div>
+        </Field>
         <Field label="Category"><Select {...t("category_id")}><option value="">—</option>{categories.map((c) => <option key={c.id} value={c.id}>{[c.name, c.code].filter(Boolean).join(" · ")}</option>)}</Select></Field>
       </div>
       <Field label="Website"><Input {...t("website")} placeholder="example.com" /></Field>

@@ -7,6 +7,7 @@ const TONES: Record<Tone | "accent", string> = {
   amber: "bg-warn-bg text-warn",
   green: "bg-ok-bg text-ok",
   red: "bg-bad-bg text-bad",
+  blue: "bg-info-bg text-info",
   accent: "bg-accent/10 text-accent",
 };
 

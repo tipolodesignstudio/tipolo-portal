@@ -49,7 +49,7 @@ export function formatPhone(input: string | null | undefined, cc = "1") {
   return parts.join(".");
 }
 
-export type Tone = "grey" | "amber" | "green" | "red";
+export type Tone = "grey" | "amber" | "green" | "red" | "blue";
 
 export const STATUS: Record<string, { label: string; tone: Tone }> = {
   lead: { label: "Lead", tone: "grey" },
