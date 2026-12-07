@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
 import { STATUS } from "@/lib/format";
 import { PROJECT_STATUSES, useUpdateProject, type Project } from "@/lib/data/projects";
+import { ProjectTypeSelect } from "@/components/ui/project-type";
 
 /* Edit a project. New ones come only from converting a proposal. */
 export function ProjectDialog({ project: p, onClose }: { project: Project; onClose: () => void }) {
@@ -39,8 +40,8 @@ export function ProjectDialog({ project: p, onClose }: { project: Project; onClo
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={() => save()} disabled={update.isPending}>{update.isPending ? "Saving…" : "Save"}</Button></>}>
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <Field label="Title" className="sm:col-span-2"><Input value={f.title} onChange={set("title")} /></Field>
-        <Field label="Scope">
-          <Select value={f.scope} onChange={set("scope")}><option value="landscape">Landscape</option><option value="multimedia">Multimedia</option><option value="other">Other</option></Select>
+        <Field label="Project type">
+          <ProjectTypeSelect value={f.scope} onChange={(v) => setF((x) => ({ ...x, scope: v }))} />
         </Field>
         <Field label="Status">
           <Select value={f.status} onChange={set("status")}>{PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}</Select>

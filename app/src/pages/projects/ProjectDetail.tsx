@@ -26,6 +26,7 @@ import { ProjectDialog } from "./ProjectDialog";
 import { NewInvoiceDialog } from "@/pages/invoices/InvoicesList";
 import { ExpenseDialog } from "@/pages/books/Dialogs";
 import { useQueryClient } from "@tanstack/react-query";
+import { ProjectTypeLabel } from "@/components/ui/project-type";
 
 const TABS = ["overview", "time", "expenses", "invoices", "proposals"] as const;
 type Tab = (typeof TABS)[number];
@@ -235,15 +236,15 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
       <Card>
         <CardTitle>Details</CardTitle>
         <dl className="mt-3 space-y-3 text-sm">
-          {[
+          {([
             ["Contact", contact ? `${contact.name}${contact.title ? ` · ${contact.title}` : ""}${p.contact ? "" : " (client's primary)"}` : "—"],
-            ["Scope", p.scope],
+            ["Project type", <ProjectTypeLabel value={p.scope} />],
             ["Start", p.start_date ? date(p.start_date) : "—"],
             ["Due", p.due_date ? date(p.due_date) : "—"],
             ["Billing", p.billable === false ? "Not billable" : "Billable"],
             ["Hourly rate", rate != null ? `${money(rate)} / hr${p.hourly_rate == null ? " (inherited)" : ""}` : "—"],
             ["Budget", p.budget != null ? money(p.budget) : "From the proposal"],
-          ].map(([k, v]) => (
+          ] as [string, React.ReactNode][]).map(([k, v]) => (
             <div key={k}><dt className="text-[12px] text-ink-faint">{k}</dt><dd className="mt-0.5">{v}</dd></div>
           ))}
           {p.description && <div><dt className="text-[12px] text-ink-faint">Description</dt><dd className="mt-0.5 whitespace-pre-wrap">{p.description}</dd></div>}

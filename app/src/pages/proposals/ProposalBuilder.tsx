@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Checkbox, Field, Select } from "@/components/ui/fields";
+import { Checkbox, Field } from "@/components/ui/fields";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
@@ -33,6 +33,7 @@ import { BlockList } from "./builder/BlockList";
 import { RecipientPanel } from "./builder/Panels";
 import { VersionsPanel } from "./builder/Versions";
 import { Preview } from "./builder/Preview";
+import { ProjectTypeSelect } from "@/components/ui/project-type";
 
 type Tab = Part | "versions" | "client" | "feesheet";
 const SPLIT_KEY = "tipolo.builder.split";
@@ -250,10 +251,8 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
                 <Field label="Project title">
                   <Input value={title} onChange={(e) => { setTitle(e.target.value); touched(); }} />
                 </Field>
-                <Field label="Scope">
-                  <Select value={scope} onChange={(e) => { setScope(e.target.value); touched(); }}>
-                    <option value="landscape">Landscape</option><option value="multimedia">Multimedia</option><option value="other">Other</option>
-                  </Select>
+                <Field label="Project type">
+                  <ProjectTypeSelect value={scope} onChange={(v) => { setScope(v); touched(); }} />
                 </Field>
                 <Field label="Valid until" className="hidden sm:block">
                   <div className="flex h-9 items-center text-sm text-ink-soft">{p.valid_until ? date(p.valid_until) : "1 year after sent"}</div>

@@ -8,6 +8,7 @@ import { Field, Select } from "@/components/ui/fields";
 import { supabase } from "@/lib/supabase";
 import { settingsQuery } from "@/lib/data/settings";
 import { createProposal, proposalKeys, templatesQuery } from "@/lib/data/proposals";
+import { ProjectTypeSelect } from "@/components/ui/project-type";
 import {
   buildTokenMap, defaultLineItems, defaultSections, lineAmount, resolveSections, type Block, type LineItem,
 } from "@/lib/doc";
@@ -115,12 +116,8 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Scope">
-              <Select value={scope} onChange={(e) => setScope(e.target.value)}>
-                <option value="landscape">Landscape</option>
-                <option value="multimedia">Multimedia</option>
-                <option value="other">Other</option>
-              </Select>
+            <Field label="Project type">
+              <ProjectTypeSelect value={scope} onChange={setScope} />
             </Field>
             <Field label="Start from">
               <Select value={template} onChange={(e) => setTemplate(e.target.value)}>

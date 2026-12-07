@@ -10,6 +10,7 @@ import { DataTable, EmptyState } from "@/components/ui/data-table";
 import { date, hours, localISO, money, STATUS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PROJECT_STATUSES, projectsQuery, type ProjectRow } from "@/lib/data/projects";
+import { ProjectTypeLabel, ProjectTypeSelect } from "@/components/ui/project-type";
 
 /* Billed against budget, as a bar: how far through its fee a project is. */
 export function BudgetBar({ billed, budget, className }: { billed: number; budget: number | null; className?: string }) {
@@ -29,9 +30,7 @@ export function BudgetBar({ billed, budget, className }: { billed: number; budge
   );
 }
 
-const SCOPE: Record<string, string> = { landscape: "Landscape", multimedia: "Multimedia", other: "Other" };
 const OPEN = new Set(["lead", "proposal", "active", "on_hold"]);
-const soft = (v: React.ReactNode) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{v}</span>;
 const none = <span className="text-ink-faint">—</span>;
 
 /* The phase it's in, and a bar of the phases (or tasks) done. */
@@ -88,7 +87,7 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
   { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span>,
     footer: ({ table }) => { const n = all(table).length; return <span className="text-ink-soft">{n} project{n === 1 ? "" : "s"}</span>; } },
   { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[13px] text-ink-soft">{getValue() as string}</span> : none) },
-  { id: "scope", header: "Project type", accessorFn: (p) => SCOPE[p.scope ?? ""] ?? p.scope ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => (getValue() ? soft(getValue() as string) : none) },
+  { id: "scope", header: "Type", accessorFn: (p) => p.scope ?? "", meta: { className: "w-14" }, cell: ({ getValue }) => <ProjectTypeLabel iconOnly value={getValue() as string} /> },
   { id: "status", header: "Status", accessorFn: (p) => PROJECT_STATUSES.indexOf(p.status as never), meta: { className: "w-24" },
     cell: ({ row: { original: p } }) => <StatusBadge status={p.status} /> },
   {
@@ -220,9 +219,7 @@ export function ProjectsList() {
           <option value="">All statuses</option>
           {PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
         </Select>
-        <Select className="w-40" value={f.scope} onChange={(e) => setF((x) => ({ ...x, scope: e.target.value }))}>
-          <option value="">All project types</option><option value="landscape">Landscape</option><option value="multimedia">Multimedia</option><option value="other">Other</option>
-        </Select>
+        <ProjectTypeSelect className="w-44" all="All project types" value={f.scope} onChange={(v) => setF((x) => ({ ...x, scope: v }))} />
       </div>
 
       {error ? <EmptyState title="Couldn't load projects">{(error as Error).message}</EmptyState>

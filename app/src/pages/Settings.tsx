@@ -20,6 +20,10 @@ import {
 import { booksKeys, booksStateQuery, setBooksState, setCostRate, setStaffColor, staffQuery, type StaffProfile } from "@/lib/data/books";
 import { STAFF_PALETTE, staffColor } from "@/lib/staff";
 import { drive, linkAccountingFolder, linkFolder } from "@/lib/books";
+import { TypeIcon } from "@/components/ui/project-type";
+import {
+  createProjectType, deleteProjectType, projectTypeKeys, projectTypesQuery, reorderProjectTypes, updateProjectType, type ProjectType,
+} from "@/lib/data/projectTypes";
 
 const TABS = [["business", "Business"], ["rates", "Rates & taxes"], ["numbering", "Numbering"], ["lists", "Categories & lists"], ["drive", "Google Drive"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -523,6 +527,7 @@ function Lists() {
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <CategoryList table="expense_categories" title="Expense categories" hint="Used on expenses and fixed costs, and as the Excel tracker's Category dropdown." />
       <div className="space-y-6">
+      <ProjectTypes />
       <CategoryList table="client_categories" title="Client categories" hint="One per client; filterable on the Clients list." />
       <Card>
         <CardTitle>Payment methods</CardTitle>
@@ -534,6 +539,74 @@ function Lists() {
       </Card>
       </div>
     </div>
+  );
+}
+
+/* Project types: the letter-and-colour icon on projects and proposals. */
+function ProjectTypes() {
+  const qc = useQueryClient();
+  const confirm = useConfirm();
+  const { data: types = [] } = useQuery(projectTypesQuery);
+  const [draft, setDraft] = React.useState({ name: "", letter: "" });
+  const refresh = () => qc.invalidateQueries({ queryKey: projectTypeKeys.all });
+  const run = async (f: () => Promise<void>, ok?: string) => {
+    try { await f(); await refresh(); if (ok) toast.success(ok); } catch (e) { toast.error((e as Error).message); }
+  };
+  const drag = useDragOrder(types, (t) => t.key, async (keys) => { await reorderProjectTypes(keys); await refresh(); });
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = draft.name.trim(), letter = (draft.letter.trim() || name[0] || "").toUpperCase();
+    if (!name) return;
+    const used = new Set(types.map((t) => t.color));
+    const color = STAFF_PALETTE.find((c) => !used.has(c)) ?? STAFF_PALETTE[types.length % STAFF_PALETTE.length];
+    run(async () => { await createProjectType({ name, letter, color }, types); setDraft({ name: "", letter: "" }); }, `${name} added`);
+  };
+  const remove = async (t: ProjectType) => {
+    if (!(await confirm({ title: "Delete project type", message: `Delete “${t.name}”? Projects and proposals using it keep it until you archive it instead.`, confirm: "Delete", danger: true }))) return;
+    run(() => deleteProjectType(t.key), "Deleted");
+  };
+  return (
+    <Card>
+      <CardTitle>Project types</CardTitle>
+      <p className="mt-1 text-[13px] text-ink-soft">The icon on each project and proposal. Archived types stay on the work that has them but drop out of the pickers.</p>
+      <ul className="mt-3 divide-y divide-border/60">
+        {drag.rows.map((t) => (
+          <li key={t.key} {...drag.row(t)} className={cn("flex items-center gap-2 py-1.5", drag.dragging === t.key && "opacity-50", t.archived && "opacity-60")}>
+            <Grip {...drag.handle(t)} />
+            <TypeColour type={t} onPick={(color) => run(() => updateProjectType(t.key, { color }))} />
+            <Input className="h-8 w-14 text-center uppercase" maxLength={2} defaultValue={t.letter} title="Letter"
+              onBlur={(e) => { const v = e.target.value.trim().toUpperCase(); if (v && v !== t.letter) run(() => updateProjectType(t.key, { letter: v })); else e.target.value = t.letter; }} />
+            <Input className="h-8 min-w-0 flex-1" defaultValue={t.name}
+              onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.name) run(() => updateProjectType(t.key, { name: v })); else e.target.value = t.name; }} />
+            <Checkbox label="Archived" checked={t.archived} onChange={(e) => run(() => updateProjectType(t.key, { archived: e.target.checked }))} />
+            <button type="button" title="Delete" onClick={() => remove(t)} className="p-1 text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={add} className="mt-3 flex items-center gap-2">
+        <Input className="h-8 w-14 text-center uppercase" maxLength={2} placeholder="A" value={draft.letter} onChange={(e) => setDraft((d) => ({ ...d, letter: e.target.value }))} title="Letter" />
+        <Input className="h-8 min-w-0 flex-1" placeholder="New type, e.g. Architecture" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+        <Button type="submit" size="sm" variant="outline" disabled={!draft.name.trim()}><Plus />Add</Button>
+      </form>
+    </Card>
+  );
+}
+
+function TypeColour({ type, onPick }: { type: ProjectType; onPick: (c: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <span className="relative">
+      <button type="button" title="Colour" onClick={() => setOpen((v) => !v)} className="block rounded-md ring-offset-1 hover:ring-1 hover:ring-ink-faint"><TypeIcon type={type} className="size-7" /></button>
+      {open && <>
+        <span className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+        <span className="absolute left-0 top-9 z-30 grid w-max grid-cols-5 gap-1.5 rounded-lg border border-border bg-card p-2 shadow-lg">
+          {[...STAFF_PALETTE, "#6B7280"].map((c) => (
+            <button key={c} type="button" onClick={() => { setOpen(false); if (c !== type.color) onPick(c); }}
+              className={cn("size-6 rounded-md", c === type.color && "ring-2 ring-ink ring-offset-2")} style={{ backgroundColor: c }} />
+          ))}
+        </span>
+      </>}
+    </span>
   );
 }
 

@@ -109,6 +109,11 @@ const db: Record<string, Row[]> = {
     { id: "tr2", trip_date: "2026-11-14", description: "Supplier pickup", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Home Depot, Burnaby, BC", round_trip: false, km: 18, created_by: "u-mock", created_at: ago(9) },
     { id: "tr3", trip_date: "2026-11-20", description: "Plant nursery", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Maple Ridge, BC", round_trip: true, km: 54, created_by: "u-other", created_at: ago(5) },
   ],
+  project_types: [
+    { id: "landscape", key: "landscape", name: "Landscape", letter: "L", color: "#2F6F4E", position: 1, archived: false, created_at: ago(400) },
+    { id: "multimedia", key: "multimedia", name: "Multimedia", letter: "M", color: "#B4532A", position: 2, archived: false, created_at: ago(400) },
+    { id: "other", key: "other", name: "Others", letter: "O", color: "#6B7280", position: 3, archived: false, created_at: ago(400) },
+  ],
   odometer_readings: [{ id: "od2026", year: 2026, start_km: 48210, end_km: null }],
   expense_categories: [
     { id: "ec-tr", name: "Transportation", code: "6-4050", sort_order: 11, vehicle: true },

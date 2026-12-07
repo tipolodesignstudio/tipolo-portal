@@ -12,6 +12,7 @@ import { lineAmount, type LineItem } from "@/lib/doc";
 import { matchClient, type ParsedProposal } from "@/lib/pdf-import";
 import { createProposal, proposalKeys, reserveJobNumber, saveTemplate, uploadProposalSource } from "@/lib/data/proposals";
 import { FeeEditor } from "./builder/BlockEditors";
+import { ProjectTypeSelect } from "@/components/ui/project-type";
 
 const NEW = "__new__";
 
@@ -122,11 +123,9 @@ export function ImportReview({ file, parsed, pageCount, number, onCreated, foote
         <Field label="Project title *">
           <div className="flex items-center gap-2"><Input value={title} onChange={(e) => setTitle(e.target.value)} /><Confidence v={parsed.conf.title} /></div>
         </Field>
-        <Field label="Scope">
+        <Field label="Project type">
           <div className="flex items-center gap-2">
-            <Select value={scope} onChange={(e) => setScope(e.target.value)}>
-              <option value="landscape">Landscape</option><option value="multimedia">Multimedia</option><option value="other">Other</option>
-            </Select><Confidence v={parsed.conf.project_scope} />
+            <ProjectTypeSelect value={scope} onChange={setScope} /><Confidence v={parsed.conf.project_scope} />
           </div>
         </Field>
         <Field label="Client *" hint={parsed.client_name

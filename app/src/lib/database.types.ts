@@ -878,6 +878,36 @@ export type Database = {
         }
         Relationships: []
       }
+      project_types: {
+        Row: {
+          key: string
+          name: string
+          letter: string
+          color: string
+          position: number
+          archived: boolean
+          created_at: string
+        }
+        Insert: {
+          key: string
+          name: string
+          letter: string
+          color?: string
+          position?: number
+          archived?: boolean
+          created_at?: string
+        }
+        Update: {
+          key?: string
+          name?: string
+          letter?: string
+          color?: string
+          position?: number
+          archived?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       projects: {
         Row: {
           billable: boolean
