@@ -20,5 +20,5 @@ export async function drivingKm(from: { text: string; at?: Point }, to: { text: 
   if (!r.ok) throw new Error(`Couldn't work out the route (${r.status})`);
   const m = ((await r.json()) as { features?: { properties?: { distance?: number } }[] }).features?.[0]?.properties?.distance;
   if (m == null) throw new Error("No driving route between those places");
-  return Math.round(m / 100) / 10;
+  return m / 1000;
 }

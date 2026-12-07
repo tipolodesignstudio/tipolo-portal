@@ -124,7 +124,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
   const route = async (a = from, b = to, r = round) => {
     if (!geoKey || !a.text.trim() || !b.text.trim()) return;
     setRouting(true); setError("");
-    try { const d = await drivingKm(a, b, geoKey); setOneWay(d); setKm(String(Math.round(d * (r ? 2 : 1) * 10) / 10)); }
+    try { const d = await drivingKm(a, b, geoKey); setOneWay(d); setKm(String(Math.ceil(d * (r ? 2 : 1)))); }
     catch (err) { setError((err as Error).message); }
     finally { setRouting(false); }
   };
@@ -211,8 +211,8 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
             <div className="flex items-center gap-3 pb-1.5">
               <Checkbox label="Round trip" checked={round} onChange={(ev) => {
                 const r = ev.target.checked; setRound(r);
-                if (oneWay != null) setKm(String(Math.round(oneWay * (r ? 2 : 1) * 10) / 10));
-                else if (num(km)) setKm(String(Math.round(num(km) * (r ? 2 : 0.5) * 10) / 10));
+                if (oneWay != null) setKm(String(Math.ceil(oneWay * (r ? 2 : 1))));
+                else if (num(km)) setKm(String(Math.ceil(num(km) * (r ? 2 : 0.5))));
               }} />
               <Button type="button" variant="outline" size="sm" disabled={!geoKey || routing || !from.text.trim() || !to.text.trim()}
                 title={geoKey ? undefined : "Add the address lookup key in Settings to work out distances"} onClick={() => route()}>
@@ -223,7 +223,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
         )}
         {mileage ? (
           <div className="grid grid-cols-3 gap-4 sm:col-span-2">
-            <Field label="Distance (km) *"><Input type="number" step="0.1" min="0" value={km} onChange={(ev) => setKm(ev.target.value)} /></Field>
+            <Field label="Distance (km) *"><Input type="number" step="1" min="0" value={km} onChange={(ev) => setKm(ev.target.value)} onBlur={() => num(km) && setKm(String(Math.ceil(num(km))))} /></Field>
             <Field label="Rate" hint={e?.km_rate != null ? "As logged" : "From Settings"}>
               <div className="flex h-9 items-center rounded-md border border-border bg-bg-alt px-3 text-sm tabular-nums text-ink-soft">
                 {kmRate != null ? `${money(kmRate)} / km` : <span className="text-bad">Not set</span>}
