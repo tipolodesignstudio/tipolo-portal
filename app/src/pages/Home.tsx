@@ -184,7 +184,7 @@ export function Home() {
                     </span>
                   </span>
                   <span className="hidden text-right tabular-nums text-ink-soft sm:block">{p.subtotal ? money(p.subtotal) : "—"}</span>
-                  <span className="justify-self-end"><StatusBadge status={p.status} /></span>
+                  <span className="justify-self-end"><StatusBadge proposal status={p.status} /></span>
                 </Link>
               </li>
             ))}
@@ -211,7 +211,7 @@ export function Home() {
                   </span>
                   <span className="hidden text-right tabular-nums text-ink-soft sm:block">{p.subtotal ? money(p.subtotal) : ""}</span>
                   <span className="hidden sm:block" />
-                  <span className="justify-self-end"><StatusBadge status={p.status} /></span>
+                  <span className="justify-self-end"><StatusBadge proposal status={p.status} /></span>
                 </Link>
               </li>
             ))}

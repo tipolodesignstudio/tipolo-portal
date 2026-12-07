@@ -173,7 +173,7 @@ export function ProjectDetail() {
                     <span className="w-14 tabular-nums text-ink-faint">{x.number}</span>
                     <span className="flex-1">{x.title}</span>
                     <span className="tabular-nums">{money(x.subtotal)}</span>
-                    <StatusBadge status={x.status} />
+                    <StatusBadge proposal status={x.status} />
                   </Link>
                 </li>
               ))}

@@ -36,7 +36,7 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     cell: ({ getValue }) => money(getValue() as number),
   },
   {
-    id: "sent", header: "Sent", accessorFn: (p) => p.sent_date ?? "", meta: { className: "w-28" },
+    id: "sent", header: "Date sent", accessorFn: (p) => p.sent_date ?? "", meta: { className: "w-28" },
     cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{getValue() ? date(getValue() as string) : "—"}</span>,
   },
   {
@@ -45,7 +45,7 @@ const columns: ColumnDef<Proposal, unknown>[] = [
   },
   {
     id: "status", header: "Status", accessorFn: (p) => p.status, meta: { className: "w-28" },
-    cell: ({ row: { original: p } }) => <StatusBadge status={p.status} />,
+    cell: ({ row: { original: p } }) => <StatusBadge proposal status={p.status} />,
   },
   {
     id: "project", header: "Project", accessorFn: (p) => p.converted_project?.number ?? "", meta: { className: "w-24" },
@@ -83,7 +83,7 @@ export function ProposalsList() {
       </div>
 
       <Segmented value={status} onChange={setStatus} options={[
-        { value: "", label: "All" }, { value: "draft", label: "Draft" }, { value: "sent", label: "Sent" },
+        { value: "", label: "All" }, { value: "draft", label: "Draft" }, { value: "sent", label: "In with client" },
         { value: "accepted", label: "Accepted" }, { value: "declined", label: "Declined" },
       ]} />
 

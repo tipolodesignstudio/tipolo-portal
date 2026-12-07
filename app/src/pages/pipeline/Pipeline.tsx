@@ -329,7 +329,7 @@ function ProposalSection({ lead, onCreate, onChanged }: { lead: Lead; onCreate: 
             <FileText className="size-4 shrink-0 text-ink-faint" />
             <span className="w-12 shrink-0 tabular-nums text-ink-faint">{p.number}</span><span className="min-w-0 flex-1 truncate">{p.title}</span>
           </Link>
-          <span className="tabular-nums text-ink-soft">{money(p.subtotal)}</span><StatusBadge status={p.status} />
+          <span className="tabular-nums text-ink-soft">{money(p.subtotal)}</span><StatusBadge proposal status={p.status} />
           <button type="button" title="Unlink" onClick={unlink} className="text-ink-faint hover:text-ink"><Unlink className="size-3.5" /></button>
         </div>
       ) : (

@@ -364,7 +364,7 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
           {proposals.length ? <ul className="divide-y divide-border/60">{proposals.map((p) => (
             <li key={p.id}><Link to="/proposals/$id" params={{ id: p.id }} className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-bg/60">
               <span className="w-12 shrink-0 tabular-nums text-ink-faint">{p.number}</span><span className="min-w-0 flex-1 truncate">{p.title}</span>
-              <span className="tabular-nums text-ink-soft">{money(p.subtotal)}</span><StatusBadge status={p.status} />
+              <span className="tabular-nums text-ink-soft">{money(p.subtotal)}</span><StatusBadge proposal status={p.status} />
             </Link></li>))}</ul> : <p className="px-4 pb-3 text-sm text-ink-faint">None.</p>}
         </Section>
         <TaskSection kind="client" id={company.id} link={{ client_id: company.id }} Section={Section} />

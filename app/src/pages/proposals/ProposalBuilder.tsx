@@ -110,7 +110,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       else if (dirty && !(await confirm({ title: "Unsaved edits", message: "Change the status anyway? Your unsaved edits will be lost.", confirm: "Change status", danger: true }))) return;
       await save.mutateAsync({ id: p.id, patch: statusPatch(next) });
       setDirty(false);
-      toast.success({ sent: "Marked as sent", accepted: "Accepted", declined: "Declined", draft: "Back to draft" }[next]);
+      toast.success({ sent: "Marked as in with client", accepted: "Accepted", declined: "Declined", draft: "Back to draft" }[next]);
     } catch (e) { toast.error((e as Error).message); }
   };
 
@@ -193,7 +193,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
           <h1 className="mt-0.5 flex items-center gap-2 truncate text-xl">
             {p.number && <span className="tabular-nums text-ink-faint">{p.number}</span>}
             <span className="truncate">{title || "Untitled proposal"}</span>
-            <StatusBadge status={p.status} />
+            <StatusBadge proposal status={p.status} />
           </h1>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -202,7 +202,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
           {pdfBacked
             ? <Button variant="outline" size="sm" onClick={openSource} disabled={!p.source_pdf_path}><ExternalLink />Open PDF</Button>
             : <Button variant="outline" size="sm" onClick={() => printProposal(live, settings)}><FileDown />Save as PDF</Button>}
-          {s === "draft" && <Button size="sm" onClick={() => setStatus("sent")}>Mark as sent</Button>}
+          {s === "draft" && <Button size="sm" onClick={() => setStatus("sent")}>Mark as in with client</Button>}
           {s === "sent" && <>
             <Button size="sm" onClick={() => setStatus("accepted")}><Check />Accepted</Button>
             <Button variant="outline" size="sm" onClick={() => setStatus("declined")}>Declined</Button>
