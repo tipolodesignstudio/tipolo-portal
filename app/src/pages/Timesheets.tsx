@@ -11,6 +11,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { TimeEntryDialog, type TimePrefill } from "@/components/time/TimeEntryDialog";
 import { Calendar } from "@/pages/timesheets/Calendar";
 import { useAuth } from "@/lib/auth";
+import { BillableToggle } from "@/components/time/BillableToggle";
 import { StaffAvatar, useStaff } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { hours, localISO, minutesToHM, money } from "@/lib/format";
@@ -194,7 +195,7 @@ function EntryRow({ e, onEdit }: { e: WeekEntry; onEdit: (e: WeekEntry) => void 
         <div className="truncate">{e.description || <span className="text-ink-faint">(no description)</span>}</div>
         <div className="truncate text-[12px] text-ink-faint">{who ? `${who.name} · ` : ""}{[e.project?.number, e.project?.title].filter(Boolean).join(" · ")}{e.project?.client ? ` · ${e.project.client.name}` : ""}</div>
       </button>
-      {!e.billable && <Badge>non-billable</Badge>}
+      <BillableToggle entry={e} projectBillable={e.project?.billable !== false} />
       {e.invoice_id && <Badge tone="green">billed</Badge>}
       <span className="w-12 text-right tabular-nums">{minutesToHM(e.minutes)}</span>
       <div className="flex opacity-0 group-hover:opacity-100">

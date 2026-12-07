@@ -835,6 +835,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          billable: boolean
           budget: number | null
           client_id: string
           contact_id: string | null
@@ -856,6 +857,7 @@ export type Database = {
           closed_at: string | null
         }
         Insert: {
+          billable?: boolean
           budget?: number | null
           client_id: string
           contact_id?: string | null
@@ -877,6 +879,7 @@ export type Database = {
           closed_at?: string | null
         }
         Update: {
+          billable?: boolean
           budget?: number | null
           client_id?: string
           contact_id?: string | null

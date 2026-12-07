@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/fields";
 import { EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
 import { TimeEntryDialog } from "@/components/time/TimeEntryDialog";
+import { BillableToggle } from "@/components/time/BillableToggle";
 import { cn } from "@/lib/utils";
 import { date, hours, minutesToHM, money, STATUS } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
@@ -117,7 +118,7 @@ export function ProjectDetail() {
       </div>
 
       {tab === "overview" && <Overview p={p} rate={rate} />}
-      {tab === "time" && <TimeTab projectId={p.id} entries={time} />}
+      {tab === "time" && <TimeTab projectId={p.id} billable={p.billable !== false} entries={time} />}
       {tab === "expenses" && (
         <Card className="p-0">
           <div className="flex items-center justify-between px-5 pt-5">
@@ -239,6 +240,7 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
             ["Scope", p.scope],
             ["Start", p.start_date ? date(p.start_date) : "—"],
             ["Due", p.due_date ? date(p.due_date) : "—"],
+            ["Billing", p.billable === false ? "Not billable" : "Billable"],
             ["Hourly rate", rate != null ? `${money(rate)} / hr${p.hourly_rate == null ? " (inherited)" : ""}` : "—"],
             ["Budget", p.budget != null ? money(p.budget) : "From the proposal"],
           ].map(([k, v]) => (
@@ -251,7 +253,7 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
   );
 }
 
-function TimeTab({ projectId, entries }: { projectId: string; entries: TimeEntry[] }) {
+function TimeTab({ projectId, billable, entries }: { projectId: string; billable: boolean; entries: TimeEntry[] }) {
   const [dialog, setDialog] = React.useState<{ entry?: TimeEntry } | null>(null);
   const m = useTimeEntryMutations();
   const confirm = useConfirm();
@@ -269,7 +271,7 @@ function TimeTab({ projectId, entries }: { projectId: string; entries: TimeEntry
             <li key={e.id} className="group flex items-center gap-3 px-5 py-3 text-sm">
               <span className="w-24 shrink-0 text-ink-faint">{date(e.entry_date)}</span>
               <button className="min-w-0 flex-1 truncate text-left hover:text-accent" onClick={() => setDialog({ entry: e })}>{e.description || "—"}</button>
-              {!e.billable && <Badge>non-billable</Badge>}
+              <BillableToggle entry={e} projectBillable={billable} />
               {e.invoice_id && <Badge tone="green">billed</Badge>}
               <span className="w-14 text-right tabular-nums">{minutesToHM(e.minutes)}</span>
               <span className="w-20 text-right tabular-nums text-ink-faint">{e.rate != null ? money(e.rate) : "—"}</span>

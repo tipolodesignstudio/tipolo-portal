@@ -76,7 +76,7 @@ const db: Record<string, Row[]> = {
     { id: "n4", client_id: "c3", body: "Wants planting plan before spring.", created_at: ago(9) },
   ],
   projects: [
-    { id: "p1", client_id: "c1", number: "26102", title: "ConnectLA Website", scope: "multimedia", status: "active",
+    { id: "p1", client_id: "c1", billable: true, number: "26102", title: "ConnectLA Website", scope: "multimedia", status: "active",
       start_date: "2026-09-08", due_date: "2026-11-30", budget: null, hourly_rate: null, contact_id: null,
       description: "Five-page website on Squarespace, branding refresh.", source_pdf_path: null,
       deliverables: [{ label: "Template exploration & mock-ups", done: true }, { label: "Homepage design", done: false }, { label: "Inner pages", done: false }],

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, Select, Textarea } from "@/components/ui/fields";
+import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
 import { STATUS } from "@/lib/format";
 import { PROJECT_STATUSES, useUpdateProject, type Project } from "@/lib/data/projects";
 
@@ -12,10 +12,10 @@ export function ProjectDialog({ project: p, onClose }: { project: Project; onClo
   const update = useUpdateProject();
   const [f, setF] = React.useState({
     title: p.title ?? "", scope: p.scope ?? "other", status: p.status ?? "lead", contact_id: p.contact_id ?? "",
-    hourly_rate: p.hourly_rate != null ? String(p.hourly_rate) : "", budget: p.budget != null ? String(p.budget) : "",
+    billable: p.billable ?? true, hourly_rate: p.hourly_rate != null ? String(p.hourly_rate) : "", budget: p.budget != null ? String(p.budget) : "",
     start_date: p.start_date ?? "", due_date: p.due_date ?? "", description: p.description ?? "",
   });
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+  const set = (k: Exclude<keyof typeof f, "billable">) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((x) => ({ ...x, [k]: e.target.value }));
   const contacts = p.client?.contacts ?? [];
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
@@ -26,7 +26,7 @@ export function ProjectDialog({ project: p, onClose }: { project: Project; onClo
     try {
       await update.mutateAsync({ id: p.id, patch: {
         title: f.title.trim(), scope: f.scope, status: f.status, contact_id: f.contact_id || null,
-        hourly_rate: num(f.hourly_rate), budget: num(f.budget),
+        billable: f.billable, hourly_rate: num(f.hourly_rate), budget: num(f.budget),
         start_date: f.start_date || null, due_date: f.due_date || null, description: f.description.trim() || null,
       } });
       toast.success("Project saved");
@@ -51,7 +51,8 @@ export function ProjectDialog({ project: p, onClose }: { project: Project; onClo
             {contacts.map((c) => <option key={c.id} value={c.id}>{c.title ? `${c.name} — ${c.title}` : c.name}</option>)}
           </Select>
         </Field>
-        <Field label="Hourly rate" hint="Blank uses the client's or the studio's rate."><Input type="number" step="0.01" min="0" value={f.hourly_rate} onChange={set("hourly_rate")} /></Field>
+        <Checkbox className="sm:col-span-2" label="Billable — time logged here is charged to the client" checked={f.billable} onChange={(e) => setF((x) => ({ ...x, billable: e.target.checked }))} />
+        <Field label="Hourly rate" hint="Blank uses the client's or the studio's rate. Unbilled time follows it."><Input type="number" step="0.01" min="0" value={f.hourly_rate} onChange={set("hourly_rate")} /></Field>
         <Field label="Budget" hint="Blank uses the accepted proposal's fees."><Input type="number" step="0.01" min="0" value={f.budget} onChange={set("budget")} /></Field>
         <Field label="Start date"><Input type="date" value={f.start_date} onChange={set("start_date")} /></Field>
         <Field label="Due date"><Input type="date" value={f.due_date} onChange={set("due_date")} /></Field>

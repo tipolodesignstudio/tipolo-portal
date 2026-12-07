@@ -5,7 +5,7 @@ import type { Tables } from "@/lib/database.types";
 import { localISO } from "@/lib/format";
 
 export type WeekEntry = Tables<"time_entries"> & {
-  project: { id: string; number: string | null; title: string; client: { id: string; name: string } | null } | null;
+  project: { id: string; number: string | null; title: string; billable: boolean; client: { id: string; name: string } | null } | null;
 };
 export type TimeFilters = { projectId: string; billable: "" | "yes" | "no"; billed: "" | "unbilled" | "billed"; mine: boolean };
 
@@ -30,7 +30,7 @@ export const weekQuery = (weekStart: string, f: TimeFilters, userId: string | un
   queryFn: async (): Promise<WeekEntry[]> => {
     const days = weekDays(weekStart);
     let q = supabase.from("time_entries")
-      .select("*, project:projects(id, number, title, client:clients(id, name))")
+      .select("*, project:projects(id, number, title, billable, client:clients(id, name))")
       .gte("entry_date", days[0]).lte("entry_date", days[6])
       .order("entry_date").order("created_at");
     if (f.projectId) q = q.eq("project_id", f.projectId);

@@ -136,7 +136,7 @@ export function useUpdateProject() {
 export const activeProjectsQuery = queryOptions({
   queryKey: ["projects", "active-lite"],
   queryFn: async () => unwrap(await supabase.from("projects")
-    .select("id, number, title, hourly_rate, client:clients(id, name, default_rate)")
+    .select("id, number, title, hourly_rate, billable, client:clients(id, name, default_rate)")
     .not("status", "in", "(archived,complete,cancelled)").order("number", { ascending: false })),
 });
 
