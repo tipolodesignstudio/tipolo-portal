@@ -7,7 +7,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Check, ExternalLink, FileDown, LayoutTemplate, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, FileDown, FileUp, LayoutTemplate, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badge";
@@ -138,6 +138,26 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
     catch (e) { w?.close(); toast.error((e as Error).message); }
   };
 
+  /* an imported proposal's next version is a new PDF: a sent or declined one goes back to
+     draft (which starts the next version) with the new file; a draft just swaps its file.
+     Each upload is its own file, so earlier versions keep theirs. */
+  const [uploading, setUploading] = React.useState(false);
+  const uploadVersion = async (f: File) => {
+    setUploading(true);
+    try {
+      const revising = p.status !== "draft";
+      if (dirty) { await persist(); setDirty(false); }
+      const path = await uploadProposalSource(f);          // first, so a failed upload changes nothing
+      if (revising) await save.mutateAsync({ id: p.id, patch: statusPatch("draft") });
+      const next = await updateProposal(p.id, { source_pdf_path: path });
+      qc.setQueryData(proposalKeys.one(p.id), next);
+      qc.invalidateQueries({ queryKey: proposalKeys.versions(p.id) });
+      qc.invalidateQueries({ queryKey: proposalKeys.all });
+      toast.success(revising ? `Version ${next.version ?? (p.version ?? 1) + 1} uploaded. Mark it as in with client when it goes out.` : p.source_pdf_path ? "PDF replaced" : "PDF attached");
+    } catch (e) { toast.error((e as Error).message); }
+    finally { setUploading(false); }
+  };
+
   const attach = async (f: File) => {
     const path = await uploadProposalSource(f);
     const next = await updateProposal(p.id, { source_pdf_path: path });
@@ -217,10 +237,20 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
           {s === "sent" && <>
             <Button size="sm" onClick={() => setStatus("accepted")}><Check />Accepted</Button>
             <Button variant="outline" size="sm" onClick={() => setStatus("declined")}>Declined</Button>
-            <Button variant="ghost" size="sm" title={`Start version ${(p.version ?? 1) + 1}`} onClick={() => setStatus("draft")}>Revise</Button>
+            {!pdfBacked && <Button variant="ghost" size="sm" title={`Start version ${(p.version ?? 1) + 1}`} onClick={() => setStatus("draft")}>Revise</Button>}
           </>}
           {s === "accepted" && !p.converted_project_id && <Button size="sm" onClick={() => setConverting(true)}>Convert to project</Button>}
-          {s === "declined" && <Button variant="outline" size="sm" title={`Start version ${(p.version ?? 1) + 1}`} onClick={() => setStatus("draft")}>Revise</Button>}
+          {s === "declined" && !pdfBacked && <Button variant="outline" size="sm" title={`Start version ${(p.version ?? 1) + 1}`} onClick={() => setStatus("draft")}>Revise</Button>}
+          {pdfBacked && s !== "accepted" && (
+            <label title={s === "draft" ? "Swap the PDF for this draft" : `Start version ${(p.version ?? 1) + 1} with a new PDF`}>
+              <input type="file" accept="application/pdf,.pdf" hidden disabled={uploading}
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadVersion(f); }} />
+              <Button asChild variant={s === "draft" ? "outline" : "ghost"} size="sm">
+                <span className={uploading ? "pointer-events-none opacity-60" : "cursor-pointer"}><FileUp />
+                  {uploading ? "Uploading…" : s === "draft" ? (p.source_pdf_path ? "Replace PDF" : "Attach PDF") : "Upload new version"}</span>
+              </Button>
+            </label>
+          )}
           {!pdfBacked && <Button variant="ghost" size="icon" title="Save as a template" onClick={() => setTemplating(true)}><LayoutTemplate /></Button>}
           <Button variant="ghost" size="icon" title="Delete proposal" onClick={remove}><Trash2 /></Button>
         </div>
