@@ -293,6 +293,7 @@ function TimeTab({ projectId, billable, entries }: { projectId: string; billable
           {entries.map((e) => (
             <li key={e.id} className="group flex items-center gap-3 px-5 py-3 text-sm">
               <span className="w-24 shrink-0 text-ink-faint">{date(e.entry_date)}</span>
+              <span className={cn("w-56 shrink-0 truncate text-[13px]", e.phase ? "text-ink-soft" : "text-ink-faint")} title={e.phase ? `Phase: ${e.phase}` : "No phase"}>{e.phase || "No phase"}</span>
               <button className="min-w-0 flex-1 truncate text-left hover:text-accent" onClick={() => setDialog({ entry: e })}>{e.description || "—"}</button>
               <BillableToggle entry={e} projectBillable={billable} />
               {e.invoice_id && <Badge tone="green">billed</Badge>}
