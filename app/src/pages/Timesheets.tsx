@@ -292,8 +292,11 @@ function EntryRow({ e, onEdit }: { e: WeekEntry; onEdit: (e: WeekEntry) => void 
         <div className="truncate">{e.description || <span className="text-ink-faint">(no description)</span>}</div>
         <div className="truncate text-[12px] text-ink-faint">{who ? `${who.name} · ` : ""}{[e.project?.number, e.project?.title].filter(Boolean).join(" · ")}{e.project?.client ? ` · ${e.project.client.name}` : ""}</div>
       </button>
-      <BillableToggle entry={e} projectBillable={e.project?.billable !== false} />
-      {e.invoice_id && <Badge tone="green">billed</Badge>}
+      <span className={cn("hidden w-48 shrink-0 truncate text-[13px] sm:block", e.phase ? "text-ink-soft" : "text-ink-faint")} title={e.phase ? `Phase: ${e.phase}` : "No phase"}>{e.phase || "No phase"}</span>
+      <span className="flex w-40 shrink-0 items-center justify-end gap-2">
+        <BillableToggle entry={e} projectBillable={e.project?.billable !== false} />
+        {e.invoice_id && <Badge tone="green">billed</Badge>}
+      </span>
       <span className="w-12 text-right tabular-nums">{minutesToHM(e.minutes)}</span>
       <div className="flex opacity-0 group-hover:opacity-100">
         <button title="Edit" className="grid size-7 place-items-center rounded text-ink-faint hover:text-ink" onClick={() => onEdit(e)}><Pencil className="size-3.5" /></button>
