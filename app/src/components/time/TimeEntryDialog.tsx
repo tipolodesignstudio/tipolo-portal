@@ -35,6 +35,7 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
   const [start, setStart] = React.useState((entry?.start_time ?? prefill.start_time ?? "").slice(0, 5));
   const [description, setDescription] = React.useState(entry?.description ?? prefill.description ?? "");
   const [billable, setBillable] = React.useState(entry?.billable ?? true);
+  const [phasePick, setPhase] = React.useState<string | null>(entry ? entry.phase ?? "" : null);
   const [error, setError] = React.useState("");
 
   const chosen = projectId || projects[0]?.id || "";
@@ -43,6 +44,9 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
   const billed = !!entry?.invoice_id;
   const rate = billed ? entry!.rate : project?.hourly_rate ?? client?.default_rate ?? settings?.default_hourly_rate ?? null;
   const projectBillable = project ? project.billable !== false : true;
+  // the project's phases; a new entry starts on the current one (the first not done)
+  const phases = (Array.isArray(project?.deliverables) ? project.deliverables as { label?: string; done?: boolean }[] : []).filter((d) => d?.label);
+  const phase = phasePick ?? phases.find((d) => !d.done)?.label ?? "";
   const parsed = parseDuration(duration);
   // the end follows start + duration; typing an end sets the duration
   const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
@@ -62,7 +66,7 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
     try {
       await m.save.mutateAsync({ id: entry?.id, patch: {
         project_id: chosen, entry_date: day, start_time: start || null, minutes: parsed, billable: projectBillable && billable,
-        description: description.trim() || null,
+        description: description.trim() || null, phase: phase || null,
       } });
       toast.success(isNew ? "Time logged" : "Entry saved");
       onSaved?.();
@@ -82,13 +86,22 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
       ) : (
         <form onSubmit={save} className="space-y-4">
           <Field label="Project">
-            <Select value={chosen} onChange={(e) => { setProjectId(e.target.value); }}>
+            <Select value={chosen} onChange={(e) => { setProjectId(e.target.value); setPhase(null); }}>
               {projects.map((p) => {
                 const c = Array.isArray(p.client) ? p.client[0] : p.client;
                 return <option key={p.id} value={p.id}>{[p.number, p.title].filter(Boolean).join(" · ")}{c?.name ? ` — ${c.name}` : ""}</option>;
               })}
             </Select>
           </Field>
+          {phases.length > 0 && (
+            <Field label="Phase">
+              <Select value={phase} onChange={(e) => setPhase(e.target.value)}>
+                {phases.map((d) => <option key={d.label} value={d.label}>{d.label}{d.done ? " (done)" : ""}</option>)}
+                {phase && !phases.some((d) => d.label === phase) && <option value={phase}>{phase}</option>}
+                <option value="">No phase</option>
+              </Select>
+            </Field>
+          )}
           <div className="grid gap-4 sm:grid-cols-4">
             <Field label="Date"><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
             <Field label="Start"><Input type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} /></Field>

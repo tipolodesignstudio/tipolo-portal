@@ -20,6 +20,7 @@ import { sourceUrl } from "@/lib/data/proposals";
 import {
   PROJECT_STATUSES, invoiceStatus, projectQuery, projectWorkQuery, useTimeEntryMutations, useUpdateProject,
   type Project, type TimeEntry,
+  phaseBudget,
 } from "@/lib/data/projects";
 import { BudgetBar } from "./ProjectsList";
 import { ProjectDialog } from "./ProjectDialog";
@@ -197,6 +198,16 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
   const items = p.deliverables;
   const contact = p.contact ?? p.client?.contacts.find((c) => c.is_primary) ?? p.client?.contacts[0] ?? null;
   const done = items.filter((d) => d.done).length;
+  // each phase's fee (its own, else its proposal line) and the time logged to it
+  const { data: work } = useQuery(projectWorkQuery(p.id));
+  const lines = (work?.proposals ?? []).flatMap((x) => (Array.isArray(x.line_items) ? x.line_items as { description?: string; qty?: number; unit_price?: number }[] : []));
+  const spentOn = (label: string) => (work?.time ?? []).filter((t) => t.phase === label)
+    .reduce((s, t) => s + (t.minutes / 60) * (Number(t.rate) || Number(rate) || 0), 0);
+  const setBudget = (i: number, raw: string) => {
+    const v = raw.trim() === "" ? null : Math.max(0, Number(raw));
+    if (v === (items[i].budget ?? null)) return;
+    save(items.map((x, k) => (k === i ? { ...x, budget: v } : x)));
+  };
 
   const save = (deliverables: typeof items) =>
     update.mutate({ id: p.id, patch: { deliverables } }, { onError: (e) => toast.error(`Couldn't save: ${e.message}`) });
@@ -219,6 +230,17 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
               <input type="checkbox" className="size-4 accent-accent" checked={d.done}
                      onChange={(e) => save(items.map((x, k) => (k === i ? { ...x, done: e.target.checked } : x)))} />
               <span className={cn("flex-1 text-sm", d.done && "text-ink-faint line-through")}>{d.label}</span>
+              {(() => {
+                const fee = phaseBudget(d, lines), spent = spentOn(d.label);
+                return <>
+                  {spent > 0 && <span className={cn("whitespace-nowrap text-[12px] tabular-nums", fee != null && spent > fee + 0.5 ? "text-bad" : "text-ink-faint")} title="Time logged to this phase">{money(spent)} logged</span>}
+                  <span className="flex items-center gap-1 text-[12px] text-ink-faint" title="This phase's fee">$
+                    <input key={`${i}-${d.budget ?? ""}`} type="number" min="0" step="1" defaultValue={d.budget ?? ""} placeholder={fee != null ? String(Math.round(fee)) : "Fee"}
+                      onBlur={(e) => setBudget(i, e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                      className="h-7 w-24 rounded border border-transparent px-1.5 text-right tabular-nums text-ink hover:border-border focus:border-accent/50 focus:outline-none" />
+                  </span>
+                </>;
+              })()}
               <button title="Remove" onClick={() => save(items.filter((_, k) => k !== i))}
                       className="opacity-0 text-ink-faint hover:text-bad group-hover:opacity-100"><Trash2 className="size-3.5" /></button>
             </li>

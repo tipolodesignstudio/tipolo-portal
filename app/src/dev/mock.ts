@@ -79,7 +79,7 @@ const db: Record<string, Row[]> = {
     { id: "p1", client_id: "c1", billable: true, number: "26102", title: "ConnectLA Website", scope: "multimedia", status: "active",
       start_date: "2026-09-08", due_date: "2026-11-30", budget: null, hourly_rate: null, contact_id: null,
       description: "Five-page website on Squarespace, branding refresh.", source_pdf_path: null,
-      deliverables: [{ label: "Template exploration & mock-ups", done: true }, { label: "Homepage design", done: false }, { label: "Inner pages", done: false }],
+      deliverables: [{ label: "Template exploration & mock-ups", done: true, budget: 1020 }, { label: "Homepage design", done: false, budget: 900 }, { label: "Inner pages", done: false, budget: 1500 }],
       updated_at: ago(2) },
     { id: "p2", client_id: "c3", number: "26105", title: "Santos Backyard", scope: "landscape", status: "lead",
       start_date: null, due_date: null, budget: 3200, hourly_rate: 95, contact_id: null, description: null, deliverables: [], updated_at: ago(4) },
@@ -87,9 +87,9 @@ const db: Record<string, Row[]> = {
       start_date: "2020-02-01", due_date: "2020-04-01", budget: 1800, hourly_rate: null, contact_id: null, description: null, deliverables: [], updated_at: ago(1900) },
   ],
   time_entries: [
-    { id: "te1", created_by: "u-mock", project_id: "p1", entry_date: "2026-10-09", start_time: "09:00:00", minutes: 210, billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Homepage hero options", created_at: ago(4) },
-    { id: "te2", created_by: "u-other", project_id: "p1", entry_date: "2026-10-07", minutes: 150, billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Client call + revisions", created_at: ago(6) },
-    { id: "te3", project_id: "p1", entry_date: "2026-09-12", minutes: 480, billable: true, rate: 85, cost_rate: 45, invoice_id: "i1", description: "Template exploration", created_at: ago(31) },
+    { id: "te1", phase: "Homepage design", created_by: "u-mock", project_id: "p1", entry_date: "2026-10-09", start_time: "09:00:00", minutes: 210, billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Homepage hero options", created_at: ago(4) },
+    { id: "te2", phase: "Homepage design", created_by: "u-other", project_id: "p1", entry_date: "2026-10-07", minutes: 150, billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Client call + revisions", created_at: ago(6) },
+    { id: "te3", phase: "Template exploration & mock-ups", project_id: "p1", entry_date: "2026-09-12", minutes: 480, billable: true, rate: 85, cost_rate: 45, invoice_id: "i1", description: "Template exploration", created_at: ago(31) },
     { id: "te4", project_id: "p1", entry_date: "2026-10-10", minutes: 45, billable: false, rate: 85, cost_rate: 45, invoice_id: null, description: "Internal file setup", created_at: ago(3) },
     // this week, so the timesheet has something on it
     { id: "te5", project_id: "p1", entry_date: thisWeek(1), minutes: 240, start_time: "09:00:00", billable: true, rate: 85, cost_rate: 45, invoice_id: null, description: "Inner page layouts", created_by: "u-mock", created_at: ago(2) },

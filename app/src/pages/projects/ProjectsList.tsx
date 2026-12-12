@@ -56,22 +56,38 @@ function PhaseBar({ p }: { p: ProjectRow }) {
   );
 }
 
-/* What the work done so far is worth (time at its rate + expenses) against the budget it was sold on. */
-function HealthBar({ p }: { p: ProjectRow }) {
-  const { accrued, budget, timeValue, expenseCost, minutes } = p.rollup;
-  const detail = `${money(timeValue)} of time (${hours(minutes)} h)${expenseCost ? ` + ${money(expenseCost)} expenses` : ""}`;
-  if (!budget) return <span className="text-[12.5px] text-ink-faint" title={detail}>{accrued ? `${money(accrued)} accrued` : "No budget"}</span>;
-  const pct = Math.min(100, (accrued / budget) * 100);
-  const over = accrued > budget + 0.5;
+/* One budget line: spent against budget, as an amount, a % and a bar. */
+function BudgetLine({ label, spent, budget, title }: { label: string; spent: number; budget: number; title: string }) {
+  const pct = Math.min(100, (spent / budget) * 100);
+  const over = spent > budget + 0.5;
   return (
-    <div className="min-w-28" title={`${detail}, against a ${money(budget)} budget`}>
-      <div className="flex justify-between gap-2 text-[12px] tabular-nums">
-        <span className={over ? "font-medium text-bad" : "text-ink-soft"}>{money(accrued)}</span>
-        <span className={over ? "text-bad" : "text-ink-faint"}>{Math.round((accrued / budget) * 100)}%</span>
+    <div title={title}>
+      <div className="flex items-baseline justify-between gap-2 text-[11.5px] tabular-nums">
+        <span className="truncate text-ink-faint">{label}</span>
+        <span className={cn("shrink-0", over ? "font-medium text-bad" : "text-ink-soft")}>{Math.round((spent / budget) * 100)}%</span>
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bg-alt">
+      <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-bg-alt">
         <div className={cn("h-full rounded-full", over ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-ok")} style={{ width: `${pct}%` }} />
       </div>
+    </div>
+  );
+}
+
+/* What the work done so far is worth against the budget: the current phase (time logged
+   to it, against its fee) and the whole project (all time + expenses, against the budget). */
+function HealthBar({ p }: { p: ProjectRow }) {
+  const { accrued, budget, timeValue, expenseCost, minutes, phase } = p.rollup;
+  const detail = `${money(timeValue)} of time (${hours(minutes)} h)${expenseCost ? ` + ${money(expenseCost)} expenses` : ""}`;
+  const phaseLine = phase?.budget
+    ? <BudgetLine label="Phase" spent={phase.accrued} budget={phase.budget} title={`${phase.label}: ${money(phase.accrued)} logged of its ${money(phase.budget)} fee`} />
+    : null;
+  if (!budget && !phaseLine) return <span className="text-[12.5px] text-ink-faint" title={detail}>{accrued ? `${money(accrued)} accrued` : "No budget"}</span>;
+  return (
+    <div className="min-w-28 space-y-1.5">
+      {phaseLine}
+      {budget
+        ? <BudgetLine label={phaseLine ? "Overall" : money(accrued)} spent={accrued} budget={budget} title={`${detail}, against a ${money(budget)} budget`} />
+        : <div className="text-[11.5px] text-ink-faint">No overall budget</div>}
     </div>
   );
 }

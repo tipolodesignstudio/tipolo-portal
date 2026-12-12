@@ -1,4 +1,5 @@
 import * as React from "react";
+import { lineAmount } from "@/lib/doc";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ export function ConvertDialog({ proposal: p, items, onClose, onDone, status = "l
     try {
       const project = await convertProposal(p, {
         start_date: start || null, due_date: due || null,
-        status, deliverables: seed ? items.filter((li) => li.description).map((li) => ({ label: li.description, done: false })) : [],
+        status, deliverables: seed ? items.filter((li) => li.description).map((li) => ({ label: li.description, done: false, budget: lineAmount(li) })) : [],
       });
       qc.invalidateQueries({ queryKey: proposalKeys.all });
       qc.invalidateQueries({ queryKey: ["clients"] });

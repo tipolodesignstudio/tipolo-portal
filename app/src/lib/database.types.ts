@@ -1278,6 +1278,7 @@ export type Database = {
       time_entries: {
         Row: {
           start_time: string | null
+          phase: string | null
           cost_rate: number | null
           billable: boolean
           created_at: string
@@ -1293,6 +1294,7 @@ export type Database = {
         }
         Insert: {
           start_time?: string | null
+          phase?: string | null
           cost_rate?: number | null
           billable?: boolean
           created_at?: string
@@ -1308,6 +1310,7 @@ export type Database = {
         }
         Update: {
           start_time?: string | null
+          phase?: string | null
           cost_rate?: number | null
           billable?: boolean
           created_at?: string

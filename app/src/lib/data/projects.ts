@@ -9,7 +9,8 @@ export type ProjectStatus = "lead" | "proposal" | "active" | "on_hold" | "comple
 export const PROJECT_STATUSES: ProjectStatus[] = ["lead", "proposal", "active", "on_hold", "complete", "cancelled", "archived"];
 
 export type Contact = Pick<Tables<"client_contacts">, "id" | "name" | "title" | "email" | "phone" | "is_primary">;
-export type Deliverable = { label: string; done: boolean };
+/* a phase: from the proposal's fee schedule; budget is its fee (null = take it from the proposal's line) */
+export type Deliverable = { label: string; done: boolean; budget?: number | null };
 export type Project = Omit<Tables<"projects">, "deliverables"> & {
   deliverables: Deliverable[];
   client: (Pick<Tables<"clients">, "id" | "name" | "is_individual" | "default_rate"> & { contacts: Contact[] }) | null;
@@ -23,6 +24,8 @@ export type Rollup = {
   progress: { done: number; total: number; current: string | null; from: "phases" | "tasks" | null };
   /* sent and not yet paid; due is the earliest due date among them (their payment terms, Net 30 if none set) */
   owing: { amount: number; count: number; due: string | null; next: number };
+  /* the current phase against its fee: time logged to it (at its rate) */
+  phase: { label: string; budget: number | null; accrued: number } | null;
 };
 export type ProjectRow = Project & { rollup: Rollup };
 export type TimeEntry = Tables<"time_entries">;
@@ -64,6 +67,24 @@ function owingFor(invoices: { total: number | null; status: string; due_date: st
   };
 }
 
+/* a phase's fee: set on the deliverable, else its line in the proposal's fee schedule */
+export function phaseBudget(d: Deliverable, lines: { description?: string; qty?: number | string; unit_price?: number | string }[]) {
+  if (d.budget != null) return Number(d.budget);
+  const li = lines.find((x) => (x.description ?? "").trim() === d.label.trim());
+  return li ? (Number(li.qty) || 1) * (Number(li.unit_price) || 0) : null;
+}
+const linesOf = (p: Project, proposals: { converted_project_id: string | null; line_items?: unknown }[]) =>
+  proposals.filter((x) => x.converted_project_id === p.id).flatMap((x) => (Array.isArray(x.line_items) ? x.line_items : []));
+
+function phaseFor(p: Project, time: { minutes: number; rate: number | null; phase: string | null }[], proposals: { converted_project_id: string | null; line_items?: unknown }[]): Rollup["phase"] {
+  const phases = Array.isArray(p.deliverables) ? p.deliverables.filter((d) => d?.label) : [];
+  const current = phases.find((d) => !d.done);
+  if (!current) return null;
+  const accrued = time.filter((x) => x.phase === current.label)
+    .reduce((s, x) => s + (x.minutes / 60) * (Number(x.rate) || Number(p.hourly_rate) || 0), 0);
+  return { label: current.label, budget: phaseBudget(current, linesOf(p, proposals)), accrued };
+}
+
 function progressFor(p: Project, tasks: { title: string; done: boolean; due_date: string | null }[]): Rollup["progress"] {
   const phases = Array.isArray(p.deliverables) ? p.deliverables.filter((d) => d?.label) : [];
   if (phases.length) {
@@ -87,9 +108,9 @@ export const projectsQuery = (f: { search: string; status: string; scope: string
     if (term) q = q.or(`title.ilike.%${term}%,number.ilike.%${term}%,description.ilike.%${term}%`);
     const [projects, time, invoices, proposals, expenses, tasks] = await Promise.all([
       q,
-      supabase.from("time_entries").select("project_id, minutes, rate, billable, invoice_id"),
+      supabase.from("time_entries").select("project_id, minutes, rate, billable, invoice_id, phase"),
       supabase.from("invoices").select("project_id, total, status, due_date, sent_date, issue_date"),
-      supabase.from("proposals").select("converted_project_id, subtotal, status").not("converted_project_id", "is", null),
+      supabase.from("proposals").select("converted_project_id, subtotal, status, line_items").not("converted_project_id", "is", null),
       supabase.from("expenses").select("project_id, amount, gst, pst, hst").not("project_id", "is", null),
       supabase.from("tasks").select("project_id, title, done, due_date").not("project_id", "is", null),
     ]);
@@ -113,6 +134,7 @@ export const projectsQuery = (f: { search: string; status: string; scope: string
           accrued: timeValue + expenseCost, timeValue, expenseCost,
           progress: progressFor(p, tk.filter((x) => x.project_id === p.id)),
           owing: owingFor(iv),
+          phase: phaseFor(p, te, pr),
         },
       };
     });
@@ -136,7 +158,7 @@ export const projectWorkQuery = (id: string) => queryOptions({
       supabase.from("time_entries").select("*").eq("project_id", id).order("entry_date", { ascending: false }).order("created_at", { ascending: false }),
       supabase.from("expenses").select("*, category:category_id(id, name)").eq("project_id", id).order("expense_date", { ascending: false }),
       supabase.from("invoices").select("id, number, issue_date, due_date, total, status").eq("project_id", id).order("issue_date", { ascending: false }),
-      supabase.from("proposals").select("id, number, title, subtotal, status").eq("converted_project_id", id).order("created_at"),
+      supabase.from("proposals").select("id, number, title, subtotal, status, line_items").eq("converted_project_id", id).order("created_at"),
     ]);
     return {
       time: unwrap(time),
@@ -172,7 +194,7 @@ export function useUpdateProject() {
 
 /* ---------------- time entries ---------------- */
 
-const LITE = "id, number, title, hourly_rate, billable, client:clients(id, name, default_rate)";
+const LITE = "id, number, title, hourly_rate, billable, deliverables, client:clients(id, name, default_rate)";
 export const activeProjectsQuery = queryOptions({
   queryKey: ["projects", "active-lite"],
   queryFn: async () => unwrap(await supabase.from("projects")
