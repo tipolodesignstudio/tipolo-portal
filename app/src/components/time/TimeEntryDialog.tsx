@@ -71,7 +71,7 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
   };
 
   return (
-    <Dialog open onOpenChange={(v) => !v && onClose()} title={isNew ? "Log time" : "Edit time entry"}
+    <Dialog open size="xl" onOpenChange={(v) => !v && onClose()} title={isNew ? "Log time" : "Edit time entry"}
       footer={<>
         {error && <div className="mr-auto text-sm text-bad">{error}</div>}
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -98,7 +98,7 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
             </Field>
           </div>
           <Field label="What did you work on?">
-            <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Textarea rows={5} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           <div className="grid items-end gap-4 sm:grid-cols-2">
             <Field label="Rate" hint={billed ? "As billed" : "Follows the project"}>
