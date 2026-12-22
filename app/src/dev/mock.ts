@@ -104,6 +104,10 @@ const db: Record<string, Row[]> = {
     { id: "ex5", project_id: null, expense_date: "2026-10-12", description: "Gas", amount: 84, gst: 4, category_id: "ec-tr", billable: false, markup_pct: 0, invoice_id: null, payment_method: "Tipolo Credit Card", created_at: ago(15) },
     { id: "ex4", project_id: null, expense_date: "2026-10-05", description: "Adobe Creative Cloud", amount: 91.69, category_id: "ec-sw", billable: false, markup_pct: 0, invoice_id: null, payment_method: "Tipolo Credit Card", created_at: ago(9) },
   ],
+  cca_items: [
+    { id: "cca1", expense_id: null, name: "Laptop", acquired_date: "2026-09-01", cost: 2000, cca_class: "50", business_pct: 80, in_use_date: null, owned_before: true, sold_date: null, proceeds: null, notes: null },
+  ],
+  cca_claims: [],
   trips: [
     { id: "tr1", trip_date: "2026-10-02", description: "Site visit", project_id: "p1", trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Coquitlam Centre, Coquitlam, BC", round_trip: true, km: 12, created_by: "u-mock", created_at: ago(20) },
     { id: "tr2", trip_date: "2026-11-14", description: "Supplier pickup", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Home Depot, Burnaby, BC", round_trip: false, km: 18, created_by: "u-mock", created_at: ago(9) },
@@ -117,7 +121,7 @@ const db: Record<string, Row[]> = {
   odometer_readings: [{ id: "od2026", year: 2026, start_km: 48210, end_km: null }],
   expense_categories: [
     { id: "ec-tr", name: "Transportation", code: "6-4050", sort_order: 11, vehicle: true },
-    { id: "ec-pl", name: "Permits & Licenses", sort_order: 1 }, { id: "ec-eq", name: "Equipment & Tools", sort_order: 4 },
+    { id: "ec-pl", name: "Permits & Licenses", sort_order: 1 }, { id: "ec-eq", name: "Equipment & Tools", sort_order: 4, capital: true },
     { id: "ec-sw", name: "Software & Subscription", sort_order: 5 }, { id: "ec-mk", name: "Marketing", sort_order: 6 },
     { id: "ec-in", name: "Insurance", sort_order: 12 }, { id: "ec-ot", name: "Other", sort_order: 99 },
   ],
@@ -163,7 +167,7 @@ const db: Record<string, Row[]> = {
   staff_tiers: [{ id: "st1", name: "Principal Designer", hourly_rate: 85, is_default: true, sort_order: 0 }],
   app_settings: [{ id: "1", geoapify_key: "mock-key", business_name: "Tipolo Design Studio", email: "hello@tipolo.ca", phone: "604.729.0597",
     address: "Port Moody, BC", hours_per_day: 8, currency: "CAD", gst_number: "", pst_number: "",
-    job_seq_year: 2026, job_seq_next: 104, job_seq_start: 101, logo_url: null, signature_url: null,
+    business_start: "2026-09-01", job_seq_year: 2026, job_seq_next: 104, job_seq_start: 101, logo_url: null, signature_url: null,
     tax_lines: [{ label: "GST", rate: 5, enabled: true }, { label: "PST", rate: 7, enabled: true }],
     income_payment_methods: ["Business card", "E-transfer", "Cheque"],
     expense_payment_methods: ["Tipolo Credit Card", "Personal Credit Card", "Cash"],

@@ -153,6 +153,7 @@ export type Database = {
         Row: {
           mileage_category_id: string | null
           mileage_rate: number | null
+          business_start: string | null
           geoapify_key: string | null
           address: string | null
           books_changed_at: string
@@ -185,6 +186,7 @@ export type Database = {
         Insert: {
           mileage_category_id?: string | null
           mileage_rate?: number | null
+          business_start?: string | null
           geoapify_key?: string | null
           address?: string | null
           books_changed_at?: string
@@ -217,6 +219,7 @@ export type Database = {
         Update: {
           mileage_category_id?: string | null
           mileage_rate?: number | null
+          business_start?: string | null
           geoapify_key?: string | null
           address?: string | null
           books_changed_at?: string
@@ -452,9 +455,79 @@ export type Database = {
           },
         ]
       }
+      cca_claims: {
+        Row: {
+          year: number
+          cca_class: string
+          claimed: number
+        }
+        Insert: {
+          year: number
+          cca_class: string
+          claimed: number
+        }
+        Update: {
+          year?: number
+          cca_class?: string
+          claimed?: number
+        }
+        Relationships: []
+      }
+      cca_items: {
+        Row: {
+          id: string
+          expense_id: string | null
+          name: string | null
+          acquired_date: string | null
+          cost: number | null
+          cca_class: string
+          business_pct: number
+          in_use_date: string | null
+          owned_before: boolean
+          sold_date: string | null
+          proceeds: number | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          expense_id?: string | null
+          name?: string | null
+          acquired_date?: string | null
+          cost?: number | null
+          cca_class?: string
+          business_pct?: number
+          in_use_date?: string | null
+          owned_before?: boolean
+          sold_date?: string | null
+          proceeds?: number | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          expense_id?: string | null
+          name?: string | null
+          acquired_date?: string | null
+          cost?: number | null
+          cca_class?: string
+          business_pct?: number
+          in_use_date?: string | null
+          owned_before?: boolean
+          sold_date?: string | null
+          proceeds?: number | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       expense_categories: {
         Row: {
           vehicle: boolean
+          capital: boolean
           code_locked: boolean
           code: string | null
           description: string | null
@@ -465,6 +538,7 @@ export type Database = {
         }
         Insert: {
           vehicle?: boolean
+          capital?: boolean
           code_locked?: boolean
           code?: string | null
           description?: string | null
@@ -475,6 +549,7 @@ export type Database = {
         }
         Update: {
           vehicle?: boolean
+          capital?: boolean
           code_locked?: boolean
           code?: string | null
           description?: string | null

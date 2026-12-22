@@ -92,7 +92,7 @@ export async function openReceipt(link: string) {
 }
 
 export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
-  expense?: Expense; prefill?: { project_id?: string }; onClose: () => void; onSaved: () => void;
+  expense?: Expense; prefill?: { project_id?: string; category_id?: string }; onClose: () => void; onSaved: () => void;
 }) {
   const e = expense;
   const { data: categories = [] } = useQuery(categoriesQuery);
@@ -104,7 +104,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
   const [f, setF] = React.useState({
     expense_date: e?.expense_date ?? localISO(), description: e?.description ?? e?.vendor ?? "",
     project_id: e?.project_id ?? prefill?.project_id ?? "",
-    category_id: e?.category_id ?? "", markup_pct: e?.markup_pct ? String(e.markup_pct) : "",
+    category_id: e?.category_id ?? prefill?.category_id ?? "", markup_pct: e?.markup_pct ? String(e.markup_pct) : "",
     billable: e?.billable ?? false, notes: e?.notes ?? "",
   });
   const [file, setFile] = React.useState<File | null>(null);

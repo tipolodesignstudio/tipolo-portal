@@ -1,5 +1,6 @@
-// Income & Expenses — the Income & Expense Tracker workbook as four tabs. Entries are made
-// here; the workbook in Google Drive is rewritten to match (see sync.ts).
+// Income & Expenses — the Income & Expense Tracker workbook as four tabs, plus FF&E (the
+// write-off on equipment, portal only). Entries are made here; the workbook in Google
+// Drive is rewritten to match (see sync.ts).
 import { CHART } from "@/lib/chart";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/data/books";
 import { drive, planImport, runImport, summarise, type ImportPlan } from "@/lib/books";
 import { useBooksSync } from "./sync";
+import { FfeTab } from "./FfeTab";
 import { ExpenseDialog, IncomeDialog, categoryLabel, openReceipt, receiptLink } from "./Dialogs";
 
 type Taxed = { amount: number; gst: number; pst: number; hst: number };
@@ -46,7 +48,7 @@ function TaxTotals({ rows }: { rows: Taxed[] }) {
   return <>{parts.filter(([k, v]) => v || k === "Amount").map(([k, v]) => <span key={k}> · {k} {money(v)}</span>)}</>;
 }
 
-type Tab = "expenses" | "income" | "summary" | "fixed";
+type Tab = "expenses" | "ffe" | "income" | "summary" | "fixed";
 const TAB_KEY = "tipolo.books.tab";
 
 export function IncomeExpenses() {
@@ -56,6 +58,7 @@ export function IncomeExpenses() {
   const [importing, setImporting] = React.useState<File | null>(null);
   const fileInput = React.useRef<HTMLInputElement>(null);
   const qcFixed = useQuery(fixedQuery);
+  const { data: categories = [] } = useQuery(categoriesQuery);
   React.useEffect(() => { drive.loadGoogle().catch(() => {}); }, []);
 
   const choose = (t: Tab) => { setTab(t); try { localStorage.setItem(TAB_KEY, t); } catch { /* */ } };
@@ -79,17 +82,19 @@ export function IncomeExpenses() {
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-border">
-        {([["expenses", "Expenses"], ["income", "Income"], ["summary", "Summary"], ["fixed", "Fixed costs"]] as [Tab, string][]).map(([id, label]) => (
+        {([["expenses", "Expenses"], ["ffe", "FF&E (CCA)"], ["income", "Income"], ["summary", "Summary"], ["fixed", "Fixed costs"]] as [Tab, string][]).map(([id, label]) => (
           <button key={id} onClick={() => choose(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
         ))}
       </div>
 
       {tab === "expenses" && <ExpensesTab onChanged={sync.changed} />}
+      {tab === "ffe" && <FfeTab />}
       {tab === "income" && <IncomeTab onChanged={sync.changed} />}
       {tab === "summary" && <SummaryTab />}
       {tab === "fixed" && <FixedTab onChanged={sync.changed} />}
 
       {adding && tab === "expenses" && <ExpenseDialog onClose={() => setAdding(false)} onSaved={sync.changed} />}
+      {adding && tab === "ffe" && <ExpenseDialog prefill={{ category_id: categories.find((c) => c.capital)?.id }} onClose={() => setAdding(false)} onSaved={sync.changed} />}
       {adding && tab === "income" && <IncomeDialog onClose={() => setAdding(false)} onSaved={sync.changed} />}
       {importing && <ImportDialog file={importing} onClose={() => setImporting(null)} onDone={sync.changed} />}
     </div>
