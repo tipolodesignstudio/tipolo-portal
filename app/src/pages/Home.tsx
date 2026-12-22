@@ -19,6 +19,7 @@ import { pipelineProjectsQuery } from "@/lib/data/pipeline";
 import { groupOf, openTasksQuery, type Task } from "@/lib/data/tasks";
 import { QuickAdd, TaskDialog, TaskRow } from "@/components/tasks/TaskList";
 import { expensesQuery, incomeQuery, labourCost, labourQuery } from "@/lib/data/books";
+import { capitalIds, ffeQuery } from "@/lib/data/ffe";
 import { weekStartOf, weekQuery } from "@/lib/data/time";
 import { BudgetBar } from "@/pages/projects/ProjectsList";
 
@@ -51,6 +52,7 @@ export function Home() {
   const [task, setTask] = React.useState<Task | null>(null);
   const income = useQuery(incomeQuery);
   const expenses = useQuery(expensesQuery({ ...NO_FILTER }));
+  const ffe = useQuery(ffeQuery);
   const labour = useQuery(labourQuery);
   const week = useQuery(weekQuery(weekStart, { projectId: "", billable: "", billed: "", mine: false }, session?.user.id));
 
@@ -67,7 +69,9 @@ export function Home() {
   const decided = (proposals.data ?? []).filter((p) => p.status === "accepted" || p.status === "declined");
   const won = decided.filter((p) => p.status === "accepted").length;
   const inc = (income.data ?? []).filter((i) => i.income_date.startsWith(year));
-  const exp = (expenses.data ?? []).filter((e) => e.expense_date.startsWith(year));
+  // FF&E is written off through CCA (Income & Expenses → FF&E), so it isn't counted here
+  const capital = capitalIds(ffe.data ?? []);
+  const exp = (ffe.data ? expenses.data ?? [] : []).filter((e) => e.expense_date.startsWith(year) && !capital.has(e.id));
   const weekMin = sum(week.data ?? [], (e) => e.minutes);
   const weekBillable = sum((week.data ?? []).filter((e) => e.billable), (e) => e.minutes);
   const incomeYear = sum(inc, (i) => i.amount);
@@ -95,7 +99,7 @@ export function Home() {
   const myTasks = (tasks.data ?? []).filter((t) => (!t.assigned_to || t.assigned_to === session?.user.id) && ["Overdue", "Today", "This week"].includes(groupOf(t.due_date, today)));
   const handle = session?.user.email?.split("@")[0] ?? "";
   const first = handle ? handle[0].toUpperCase() + handle.slice(1) : "";
-  const err = [projects, invoices, proposals, allProjects, income, expenses, labour].find((q) => q.error)?.error as Error | undefined;
+  const err = [projects, invoices, proposals, allProjects, income, expenses, ffe, labour].find((q) => q.error)?.error as Error | undefined;
   const shortDate = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 
   return (

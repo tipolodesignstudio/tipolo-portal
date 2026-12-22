@@ -24,7 +24,7 @@ import {
 } from "@/lib/data/books";
 import { drive, planImport, runImport, summarise, type ImportPlan } from "@/lib/books";
 import { useBooksSync } from "./sync";
-import { ffeQuery } from "@/lib/data/ffe";
+import { capitalIds, ffeQuery } from "@/lib/data/ffe";
 import { FfeTab } from "./FfeTab";
 import { ExpenseDialog, IncomeDialog, categoryLabel, openReceipt, receiptLink } from "./Dialogs";
 
@@ -231,7 +231,7 @@ function SummaryTab() {
   const { data: everything = [] } = useQuery(expensesQuery({ projectId: "", categoryId: "", billable: "", billed: "" }));
   const { data: ffe, error: ffeError } = useQuery(ffeQuery);
   // FF&E is written off through CCA (its own tab), so buying it isn't an expense here
-  const capital = new Set((ffe ?? []).filter((i) => i.expenseId && i.cls !== "none").map((i) => i.expenseId));
+  const capital = capitalIds(ffe ?? []);
   const expenses = everything.filter((e) => !capital.has(e.id));
   const { data: income = [] } = useQuery(incomeQuery);
   const { data: categories = [] } = useQuery(categoriesQuery);

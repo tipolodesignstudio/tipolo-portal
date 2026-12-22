@@ -51,6 +51,9 @@ export const ffeQuery = queryOptions({
   },
 });
 
+// The expenses that are written off through CCA, so buying them doesn't count as spending.
+export const capitalIds = (items: FfeItem[]) => new Set(items.filter((i) => i.expenseId && i.cls !== "none").map((i) => i.expenseId!));
+
 export const saveFfe = async (item: Pick<FfeItem, "itemId" | "expenseId"> | null, patch: TablesInsert<"cca_items">) => item?.itemId
   ? unwrap(await supabase.from("cca_items").update(patch).eq("id", item.itemId).select("id").single())
   : unwrap(await supabase.from("cca_items").insert({ ...patch, expense_id: item?.expenseId ?? null }).select("id").single());
