@@ -24,6 +24,7 @@ import {
 } from "@/lib/data/books";
 import { drive, planImport, runImport, summarise, type ImportPlan } from "@/lib/books";
 import { useBooksSync } from "./sync";
+import { ffeQuery } from "@/lib/data/ffe";
 import { FfeTab } from "./FfeTab";
 import { ExpenseDialog, IncomeDialog, categoryLabel, openReceipt, receiptLink } from "./Dialogs";
 
@@ -227,7 +228,11 @@ function IncomeTab({ onChanged }: { onChanged: () => void }) {
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function SummaryTab() {
-  const { data: expenses = [] } = useQuery(expensesQuery({ projectId: "", categoryId: "", billable: "", billed: "" }));
+  const { data: everything = [] } = useQuery(expensesQuery({ projectId: "", categoryId: "", billable: "", billed: "" }));
+  const { data: ffe, error: ffeError } = useQuery(ffeQuery);
+  // FF&E is written off through CCA (its own tab), so buying it isn't an expense here
+  const capital = new Set((ffe ?? []).filter((i) => i.expenseId && i.cls !== "none").map((i) => i.expenseId));
+  const expenses = everything.filter((e) => !capital.has(e.id));
   const { data: income = [] } = useQuery(incomeQuery);
   const { data: categories = [] } = useQuery(categoriesQuery);
   const { data: time = [] } = useQuery(labourQuery);
@@ -251,7 +256,11 @@ function SummaryTab() {
     };
   });
   const max = Math.max(1, labour, ...s.categories.map((c) => c.total));
+  const bought = everything.filter((e) => capital.has(e.id) && inYear(e.expense_date)).reduce((a, e) => a + Number(e.amount || 0), 0);
+  const ffeOnly = new Set(categories.filter((c) => c.capital).map((c) => c.id));
 
+  if (ffeError) return <EmptyState title="Couldn't load the summary">{(ffeError as Error).message}</EmptyState>;
+  if (!ffe) return <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />;
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -299,7 +308,7 @@ function SummaryTab() {
             <th className="px-4 py-2.5 text-left font-medium">Category</th><th className="w-32 px-4 py-2.5 text-right font-medium">Total</th><th className="w-[40%]" />
           </tr></thead>
           <tbody>
-            {s.categories.map((c) => (
+            {s.categories.filter((c) => c.total || !ffeOnly.has(c.id)).map((c) => (
               <tr key={c.id} className="border-b border-border/60 last:border-0">
                 <td className="px-4 py-2">{categoryLabel(categories.find((x) => x.id === c.id) ?? c)}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{money(c.total)}</td>
@@ -315,7 +324,9 @@ function SummaryTab() {
             )}
             {s.uncategorised > 0 && <tr><td className="px-4 py-2 text-ink-faint">Uncategorized</td><td className="px-4 py-2 text-right tabular-nums">{money(s.uncategorised)}</td><td /></tr>}
           </tbody>
-          <tfoot><tr className="border-t border-border font-medium"><td className="px-4 py-2.5">Total</td><td className="px-4 py-2.5 text-right tabular-nums">{money(spent)}</td><td /></tr></tfoot>
+          <tfoot><tr className="border-t border-border font-medium"><td className="px-4 py-2.5">Total</td><td className="px-4 py-2.5 text-right tabular-nums">{money(spent)}</td><td /></tr>
+            {bought > 0 && <tr className="border-t border-border/60 text-ink-faint"><td className="px-4 py-2">FF&amp;E purchases, not in the total (see FF&amp;E tab)</td><td className="px-4 py-2 text-right tabular-nums">{money(bought)}</td><td /></tr>}
+          </tfoot>
         </table>
       </div>
     </div>
