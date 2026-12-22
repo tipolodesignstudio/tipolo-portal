@@ -92,7 +92,7 @@ export async function openReceipt(link: string) {
 }
 
 export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
-  expense?: Expense; prefill?: { project_id?: string; category_id?: string }; onClose: () => void; onSaved: () => void;
+  expense?: Expense; prefill?: { project_id?: string; category_id?: string; amount?: number; description?: string; expense_date?: string; notes?: string; shared_cost_id?: string }; onClose: () => void; onSaved: () => void;
 }) {
   const e = expense;
   const { data: categories = [] } = useQuery(categoriesQuery);
@@ -100,15 +100,15 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
   const { data: books } = useQuery(booksStateQuery);
   const linked = drive.configured() && !!books?.drive_receipts_folder_id;
   const method = useMethod(listOr(books?.expense_payment_methods), e?.payment_method);
-  const [tax, setTax] = React.useState(() => taxInit(e));
+  const [tax, setTax] = React.useState(() => taxInit(e ?? (prefill?.amount != null ? { amount: prefill.amount } : null)));
   const [f, setF] = React.useState({
-    expense_date: e?.expense_date ?? localISO(), description: e?.description ?? e?.vendor ?? "",
+    expense_date: e?.expense_date ?? prefill?.expense_date ?? localISO(), description: e?.description ?? e?.vendor ?? prefill?.description ?? "",
     project_id: e?.project_id ?? prefill?.project_id ?? "",
     category_id: e?.category_id ?? prefill?.category_id ?? "", markup_pct: e?.markup_pct ? String(e.markup_pct) : "",
-    billable: e?.billable ?? false, notes: e?.notes ?? "",
+    billable: e?.billable ?? false, notes: e?.notes ?? prefill?.notes ?? "",
   });
   const [file, setFile] = React.useState<File | null>(null);
-  const [more, setMore] = React.useState(!!(e?.billable || e?.notes));
+  const [more, setMore] = React.useState(!!(e?.billable || e?.notes || prefill?.notes));
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const set = (k: keyof typeof f) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -134,6 +134,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
         ...taxSave(tax),
         billable: f.billable, markup_pct: f.markup_pct ? Number(f.markup_pct) : 0,
         payment_method: method.value || null, notes: f.notes.trim() || null, ...receipt,
+        ...(prefill?.shared_cost_id ? { shared_cost_id: prefill.shared_cost_id } : {}),
       });
       toast.success(e ? "Expense saved" : "Expense added");
       onSaved(); onClose();
