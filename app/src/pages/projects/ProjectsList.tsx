@@ -2,7 +2,8 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ColumnDef, Table } from "@tanstack/react-table";
-import { Search } from "lucide-react";
+import { FileUp, HardDrive, LayoutTemplate, Plus, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/fields";
@@ -10,6 +11,8 @@ import { DataTable, EmptyState } from "@/components/ui/data-table";
 import { date, hours, localISO, money, STATUS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PROJECT_STATUSES, projectsQuery, type ProjectRow } from "@/lib/data/projects";
+import { proposalsQuery, type Proposal } from "@/lib/data/proposals";
+import { NewProposalDialog } from "@/pages/proposals/NewProposalDialog";
 import { ProjectTypeLabel, ProjectTypeSelect } from "@/components/ui/project-type";
 
 /* Billed against budget, as a bar: how far through its fee a project is. */
@@ -28,6 +31,29 @@ export function BudgetBar({ billed, budget, className }: { billed: number; budge
       </div>
     </div>
   );
+}
+
+/* A proposal is listed with the projects until it's converted into one. From then on it's
+   on the project's Proposals tab. */
+type Row = ProjectRow & { proposal?: Proposal };
+const PROPOSAL_STATUSES = ["draft", "sent", "accepted", "declined"];
+const PROPOSAL_LABELS: Record<string, string> = { draft: "Draft", sent: "In with client", accepted: "Accepted, not a project yet", declined: "Declined" };
+// from first draft to filed away
+const STATUS_ORDER = ["draft", "sent", "accepted", "lead", "proposal", "active", "on_hold", "complete", "cancelled", "declined", "archived"];
+const NO_ROLLUP: ProjectRow["rollup"] = {
+  minutes: 0, billableMinutes: 0, unbilledValue: 0, billed: 0, paid: 0, budget: null, accrued: 0, timeValue: 0, expenseCost: 0,
+  progress: { done: 0, total: 0, current: null, from: null }, owing: { amount: 0, count: 0, due: null, next: 0 }, phase: null,
+};
+const asRow = (p: Proposal) => ({
+  id: p.id, number: p.number, title: p.title, client: p.client, scope: p.project_scope, status: p.status, due_date: null, rollup: NO_ROLLUP, proposal: p,
+}) as unknown as Row;
+
+function proposalRows(list: Proposal[], f: { search: string; status: string; scope: string }) {
+  const term = f.search.trim().toLowerCase();
+  return list.filter((p) => !p.converted_project_id
+    && (!f.status || (f.status === "open" ? p.status !== "declined" : p.status === f.status))
+    && (!f.scope || p.project_scope === f.scope)
+    && (!term || `${p.number ?? ""} ${p.title}`.toLowerCase().includes(term))).map(asRow);
 }
 
 const OPEN = new Set(["lead", "proposal", "active", "on_hold"]);
@@ -94,18 +120,18 @@ function HealthBar({ p }: { p: ProjectRow }) {
 
 const amount = (v: number | null, cls = "") => v == null ? none : <span className={cn("whitespace-nowrap tabular-nums", cls)}>{money(v)}</span>;
 
-const columns: ColumnDef<ProjectRow, unknown>[] = [
+const columns: ColumnDef<Row, unknown>[] = [
   {
     id: "number", header: "No.", accessorFn: (p) => p.number ?? "", meta: { className: "w-16" },
     cell: ({ getValue }) => <span className="tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span>,
     footer: "Total",
   },
   { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span>,
-    footer: ({ table }) => { const n = all(table).length; return <span className="text-ink-soft">{n} project{n === 1 ? "" : "s"}</span>; } },
+    footer: ({ table }) => { return <span className="text-ink-soft">{counted(table.getCoreRowModel().rows.map((r) => r.original))}</span>; } },
   { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[0.8125rem] text-ink-soft">{getValue() as string}</span> : none) },
   { id: "scope", header: "Type", accessorFn: (p) => p.scope ?? "", meta: { className: "w-14" }, cell: ({ getValue }) => <ProjectTypeLabel iconOnly value={getValue() as string} /> },
-  { id: "status", header: "Status", accessorFn: (p) => PROJECT_STATUSES.indexOf(p.status as never), meta: { className: "w-24" },
-    cell: ({ row: { original: p } }) => <StatusBadge status={p.status} /> },
+  { id: "status", header: "Status", accessorFn: (p) => STATUS_ORDER.indexOf(p.status), meta: { className: "w-28" },
+    cell: ({ row: { original: p } }) => <StatusBadge proposal={!!p.proposal} status={p.status} /> },
   {
     id: "phase", header: "Current phase", accessorFn: (p) => p.rollup.progress.total ? p.rollup.progress.done / p.rollup.progress.total : -1, meta: { className: "w-36" },
     cell: ({ row: { original: p } }) => <PhaseBar p={p} />,
@@ -126,7 +152,7 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
   },
   {
     id: "health", header: "Budget health", accessorFn: (p) => p.rollup.budget ? p.rollup.accrued / p.rollup.budget : -1, meta: { className: "w-36" },
-    cell: ({ row: { original: p } }) => <HealthBar p={p} />,
+    cell: ({ row: { original: p } }) => p.proposal ? none : <HealthBar p={p} />,
     footer: ({ table }) => {
       const rows = all(table).filter((p) => p.rollup.budget);
       const accrued = rows.reduce((s, p) => s + p.rollup.accrued, 0), budget = rows.reduce((s, p) => s + (p.rollup.budget ?? 0), 0);
@@ -136,8 +162,8 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
     },
   },
   {
-    id: "budget", header: "Budget", accessorFn: (p) => p.rollup.budget ?? -1, meta: { align: "right", className: "w-24" },
-    cell: ({ row: { original: p } }) => amount(p.rollup.budget),
+    id: "budget", header: "Budget", accessorFn: (p) => p.proposal ? Number(p.proposal.subtotal) || 0 : p.rollup.budget ?? -1, meta: { align: "right", className: "w-24" },
+    cell: ({ row: { original: p } }) => p.proposal ? <span title="The fee proposed, not in the total">{amount(Number(p.proposal.subtotal) || null, "text-ink-faint")}</span> : amount(p.rollup.budget),
     footer: ({ table }) => sumOf(table, (p) => p.rollup.budget),
   },
   {
@@ -175,8 +201,14 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
 ];
 
 /* ---------- totals ---------- */
-type T = Table<ProjectRow>;
-const all = (t: T) => t.getCoreRowModel().rows.map((r) => r.original);
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const counted = (rows: Row[]) => {
+  const proposals = rows.filter((p) => p.proposal).length;
+  return [plural(rows.length - proposals, "project"), ...(proposals ? [plural(proposals, "proposal")] : [])].join(", ");
+};
+type T = Table<Row>;
+// projects only: a proposed fee isn't work under way
+const all = (t: T) => t.getCoreRowModel().rows.map((r) => r.original).filter((p) => !p.proposal);
 const sumOf = (t: T, f: (p: ProjectRow) => number | null) => {
   const v = all(t).reduce((s, p) => s + (f(p) ?? 0), 0);
   return <span className="whitespace-nowrap tabular-nums">{money(v)}</span>;
@@ -210,19 +242,32 @@ export function ProjectsList() {
   const [f, setF] = React.useState({ search: "", status: "", scope: "" });
   const [search, setSearch] = React.useState("");
   React.useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, search })), 220); return () => clearTimeout(t); }, [search]);
-  const { data: rows = [], isLoading, error } = useQuery({ ...projectsQuery(f), placeholderData: (p) => p });
+  const [creating, setCreating] = React.useState(false);
+  const projects = useQuery({ ...projectsQuery(f), placeholderData: (p) => p });
+  const proposals = useQuery(proposalsQuery(""));
+  const isLoading = projects.isLoading || proposals.isLoading, error = projects.error ?? proposals.error;
+  // newest number first, proposals among the projects
+  const rows = React.useMemo(() => [...proposalRows(proposals.data ?? [], f), ...(projects.data ?? []) as Row[]]
+    .sort((a, b) => (b.number ?? "").localeCompare(a.number ?? "")), [proposals.data, projects.data, f]);
 
   const unbilled = rows.reduce((s, p) => s + p.rollup.unbilledValue, 0);
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl">Projects</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          {isLoading ? "Loading…" : `${rows.length} project${rows.length === 1 ? "" : "s"}`}
-          {unbilled > 0 && <> · <span className="text-warn">{money(unbilled)} of time not yet invoiced</span></>}
-          {" · "}A project is created by converting an accepted <Link to="/proposals" className="text-accent hover:underline">proposal</Link>.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl">Projects</h1>
+          <p className="mt-1 text-sm text-ink-soft">
+            {isLoading ? "Loading…" : counted(rows)}
+            {unbilled > 0 && <> · <span className="text-warn">{money(unbilled)} of time not yet invoiced</span></>}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild><Link to="/proposals/templates"><LayoutTemplate />Templates</Link></Button>
+          <Button variant="outline" asChild><Link to="/proposals/import"><FileUp />Import PDF</Link></Button>
+          <Button variant="outline" asChild><Link to="/proposals/from-drive"><HardDrive />From Drive</Link></Button>
+          <Button onClick={() => setCreating(true)}><Plus />New proposal</Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -233,7 +278,8 @@ export function ProjectsList() {
         <Select className="w-44" value={f.status} onChange={(e) => setF((x) => ({ ...x, status: e.target.value }))}>
           <option value="open">Open (not complete)</option>
           <option value="">All statuses</option>
-          {PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
+          <optgroup label="Proposals">{PROPOSAL_STATUSES.map((s) => <option key={s} value={s}>{PROPOSAL_LABELS[s]}</option>)}</optgroup>
+          <optgroup label="Projects">{PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}</optgroup>
         </Select>
         <ProjectTypeSelect className="w-44" all="All project types" value={f.scope} onChange={(v) => setF((x) => ({ ...x, scope: v }))} />
       </div>
@@ -241,8 +287,10 @@ export function ProjectsList() {
       {error ? <EmptyState title="Couldn't load projects">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
         : <DataTable name="projects" dense data={rows} columns={columns}
-            onRowClick={(p) => navigate({ to: "/projects/$id", params: { id: p.id } })}
-            empty={<EmptyState title="No projects here">Projects appear once you convert an accepted <Link to="/proposals" className="text-accent underline">proposal</Link>.</EmptyState>} />}
+            onRowClick={(p) => navigate({ to: p.proposal ? "/proposals/$id" : "/projects/$id", params: { id: p.id } })}
+            empty={<EmptyState title="No projects here">Every project starts as a proposal. <button className="text-accent underline" onClick={() => setCreating(true)}>Write one</button> or <Link to="/proposals/import" className="text-accent underline">import a PDF</Link>.</EmptyState>} />}
+
+      <NewProposalDialog open={creating} onOpenChange={setCreating} />
     </div>
   );
 }

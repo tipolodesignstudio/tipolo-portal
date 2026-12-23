@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ListChecks, FileText, Users, Columns3, FolderKanban, Clock, Receipt, Wallet, Split, Car, Settings, IdCard, Banknote,
+  LayoutDashboard, ListChecks, Users, Columns3, FolderKanban, Clock, Receipt, Wallet, Split, Car, Settings, IdCard, Banknote,
   type LucideIcon,
 } from "lucide-react";
 
@@ -17,7 +17,6 @@ export const NAV: NavGroup[] = [
   { label: "Work", items: [
     { label: "Clients", icon: Users, to: "/clients" },
     { label: "Pipeline", icon: Columns3, to: "/pipeline" },
-    { label: "Proposals", icon: FileText, to: "/proposals" },
     { label: "Projects", icon: FolderKanban, to: "/projects" },
     { label: "Timesheets", icon: Clock, to: "/timesheets" },
     { label: "Invoices", icon: Receipt, to: "/invoices" },

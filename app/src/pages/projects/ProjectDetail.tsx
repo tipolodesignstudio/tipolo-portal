@@ -16,7 +16,8 @@ import { BillableToggle } from "@/components/time/BillableToggle";
 import { cn } from "@/lib/utils";
 import { date, hours, minutesToHM, money, STATUS } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
-import { sourceUrl } from "@/lib/data/proposals";
+import { proposalQuery, sourceUrl } from "@/lib/data/proposals";
+import { VersionsPanel } from "@/pages/proposals/builder/Versions";
 import {
   PROJECT_STATUSES, invoiceStatus, projectQuery, projectWorkQuery, useTimeEntryMutations, useUpdateProject,
   type Project, type TimeEntry,
@@ -165,23 +166,9 @@ export function ProjectDetail() {
         </Card>
       )}
       {tab === "proposals" && (
-        <Card className="p-0">
-          <div className="px-5 pt-5"><CardTitle>Proposals</CardTitle></div>
-          {work?.proposals.length ? (
-            <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
-              {work.proposals.map((x) => (
-                <li key={x.id}>
-                  <Link to="/proposals/$id" params={{ id: x.id }} className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-bg/60">
-                    <span className="w-14 tabular-nums text-ink-faint">{x.number}</span>
-                    <span className="flex-1">{x.title}</span>
-                    <span className="tabular-nums">{money(x.subtotal)}</span>
-                    <StatusBadge proposal status={x.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="px-5 pb-5 pt-2 text-sm text-ink-faint">No linked proposal.</p>}
-        </Card>
+        work?.proposals.length
+          ? <div className="space-y-5">{work.proposals.map((x) => <ProjectProposal key={x.id} id={x.id} settings={settings ?? {}} />)}</div>
+          : <Card><p className="text-sm text-ink-faint">No linked proposal.</p></Card>
       )}
 
       {editing && <ProjectDialog project={p} onClose={() => setEditing(false)} />}
@@ -189,6 +176,25 @@ export function ProjectDetail() {
       {expense && <ExpenseDialog prefill={{ project_id: p.id }} onClose={() => setExpense(null)}
         onSaved={() => { qc.invalidateQueries({ queryKey: ["projects"] }); qc.invalidateQueries({ queryKey: ["books"] }); }} />}
     </div>
+  );
+}
+
+/* The proposal the project came from, with every version of it. */
+function ProjectProposal({ id, settings }: { id: string; settings: object }) {
+  const { data: p, error } = useQuery(proposalQuery(id));
+  if (error) return <Card><p className="text-sm text-bad">{error.message}</p></Card>;
+  if (!p) return <div className="h-40 animate-pulse rounded-lg bg-card" />;
+  return (
+    <Card>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <CardTitle>{p.number} {p.title}</CardTitle>
+        <StatusBadge proposal status={p.status} />
+        {p.decided_date && <span className="text-[0.8125rem] text-ink-soft">{date(p.decided_date)}</span>}
+        <span className="ml-auto tabular-nums">{money(p.subtotal)}</span>
+        <Button variant="outline" size="sm" asChild><Link to="/proposals/$id" params={{ id: p.id }}>Open proposal</Link></Button>
+      </div>
+      <VersionsPanel proposal={p} settings={settings} />
+    </Card>
   );
 }
 
