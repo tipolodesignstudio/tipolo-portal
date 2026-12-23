@@ -17,17 +17,19 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
 import { cn, uiScale } from "@/lib/utils";
-import { date, localISO } from "@/lib/format";
+import { date, localISO, money } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
 import {
-  deleteProposal, keepDraft, proposalKeys, proposalQuery, saveTemplate, versionsQuery, sourceName, sourceUrl,
+  deleteProposal, keepDraft, proposalKeys, proposalQuery, saveTemplate, saveVersionFees, versionsQuery, sourceName, sourceUrl,
   statusPatch, updateProposal, uploadProposalSource, useUpdateProposal,
   type Proposal, type ProposalStatus,
 } from "@/lib/data/proposals";
 import {
-  PARTS, lineAmount, normaliseSections, printProposal, type Block, type LineItem, type Part,
+  PARTS, normaliseSections, printProposal, type Block, type LineItem, type Part,
 } from "@/lib/doc";
+import { feeTotal, readFees, sameFees, type FeeReading } from "@/lib/pdf-import";
 import { ConvertDialog } from "./ConvertDialog";
+import { FeeChoiceDialog, type FeeAsk } from "./FeeChoiceDialog";
 import { FeeEditor } from "./builder/BlockEditors";
 import { BlockList } from "./builder/BlockList";
 import { RecipientPanel } from "./builder/Panels";
@@ -60,6 +62,9 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
 
   const editable = p.status === "draft";
   const pdfBacked = p.doc_mode === "pdf";
+  // a PDF's fees are only the portal's reading of it, so they can be corrected until they
+  // become a project's budget
+  const feesEditable = pdfBacked ? !p.converted_project_id : editable;
 
   const [blocks, setBlocks] = React.useState<Block[]>(() => normaliseSections(p.sections ?? []));
   const [items, setItems] = React.useState<LineItem[]>(() => (p.line_items ?? []).map((li) => ({ ...li })));
@@ -76,11 +81,18 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   const touched = () => setDirty(true);
 
   /* ---- saving ---- */
-  // The title can change at any stage; the content only while it's a draft.
-  const persist = React.useCallback(() => save.mutateAsync({ id: p.id, patch: editable && !pdfBacked ? {
-    title: title.trim() || p.title, sections: blocks, line_items: items,
-    subtotal: Math.round(items.reduce((s, li) => s + lineAmount(li), 0) * 100) / 100,
-  } : { title: title.trim() || p.title } }), [save, p.id, p.title, title, blocks, items, editable, pdfBacked]);
+  // The title can change at any stage; the content only while it's a draft. An imported
+  // proposal has no content of its own, only its fees.
+  const persist = React.useCallback(async () => {
+    const fees = feesEditable && { line_items: items, subtotal: feeTotal(items) };
+    await save.mutateAsync({ id: p.id, patch: {
+      title: title.trim() || p.title, ...(editable && !pdfBacked && { sections: blocks }), ...fees,
+    } });
+    if (fees && !editable && !sameFees(items, p.line_items ?? [])) {
+      await saveVersionFees(p.id, p.version ?? 1, items, fees.subtotal);
+      qc.invalidateQueries({ queryKey: proposalKeys.versions(p.id) });
+    }
+  }, [save, qc, p.id, p.title, p.version, p.line_items, title, blocks, items, editable, feesEditable, pdfBacked]);
 
   const doSave = React.useCallback(async () => {
     if (!dirty) return;
@@ -149,21 +161,45 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   /* an imported proposal's next version is a new PDF: a sent or declined one goes back to
      draft (which starts the next version) with the new file. Replacing a draft's file keeps
      the draft it had as its own version.
-     Each upload is its own file, so earlier versions keep theirs. */
+     Each upload is its own file, so earlier versions keep theirs.
+     The fee schedule follows the new PDF. It stops to ask first when that would replace
+     lines changed by hand, or when the PDF's fees can't be read for certain. */
+  const [ask, setAsk] = React.useState<(FeeAsk & { answer: (pick: "keep" | "pdf" | null) => void }) | null>(null);
+  const feesFor = async (f: File): Promise<LineItem[] | null> => {
+    const next = await readFees(f);
+    if (!next.problem && (!items.length || sameFees(items, next.items))) return next.items;
+    let byHand = true;                       // unless the lines are just what the last PDF says
+    if (!next.problem && p.source_pdf_path) {
+      try {
+        const res = await fetch(await sourceUrl(p.source_pdf_path));
+        const last: FeeReading | null = res.ok ? await readFees(await res.arrayBuffer()) : null;
+        byHand = !last || !sameFees(items, last.items);
+      } catch { /* can't tell, so ask */ }
+    }
+    if (!next.problem && !byHand) return next.items;
+    const pick = await new Promise<"keep" | "pdf" | null>((answer) => setAsk({ now: items, pdf: next.items, problem: next.problem, answer }));
+    setAsk(null);
+    return pick === "pdf" ? next.items : pick === "keep" ? items : null;
+  };
   const [uploading, setUploading] = React.useState(false);
   const uploadVersion = async (f: File) => {
     setUploading(true);
     try {
       const revising = p.status !== "draft";
+      const fees = await feesFor(f);
+      if (!fees) return;                                   // cancelled: nothing has changed
       if (dirty) { await persist(); setDirty(false); }
       const path = await uploadProposalSource(f);          // first, so a failed upload changes nothing
       if (revising) await save.mutateAsync({ id: p.id, patch: statusPatch("draft") });
       else if (p.source_pdf_path) await keepDraft(p.id);
-      const next = await updateProposal(p.id, { source_pdf_path: path });
+      const next = await updateProposal(p.id, { source_pdf_path: path, line_items: fees, subtotal: feeTotal(fees) });
+      setItems(fees.map((li) => ({ ...li })));
+      setTab("feesheet");
       qc.setQueryData(proposalKeys.one(p.id), next);
       qc.invalidateQueries({ queryKey: proposalKeys.versions(p.id) });
       qc.invalidateQueries({ queryKey: proposalKeys.all });
-      toast.success(revising ? `Version ${next.version ?? (p.version ?? 1) + 1} uploaded. Mark it as pending when it goes out.` : p.source_pdf_path ? `PDF replaced, version ${p.version ?? 1} kept` : "PDF attached");
+      toast.success(revising ? `Version ${next.version ?? (p.version ?? 1) + 1} uploaded. Mark it as pending when it goes out.` : p.source_pdf_path ? `PDF replaced, version ${p.version ?? 1} kept` : "PDF attached",
+        { description: `Fee schedule: ${money(feeTotal(fees))}` });
     } catch (e) { toast.error((e as Error).message); }
     finally { setUploading(false); }
   };
@@ -203,8 +239,8 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
     : tab === "feesheet" ? (
       <div className="rounded-md border border-border bg-card p-4">
         <div className="mb-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">Fee schedule</div>
-        <FeeEditor items={items} editable={editable} onChange={(x) => { setItems(x); touched(); }} />
-        <p className="mt-3 text-[0.75rem] text-ink-faint">Read from the PDF. These lines set the project's budget when the proposal is converted, and become the Budget column of its invoices — worth checking against the PDF beside them.</p>
+        <FeeEditor items={items} editable={feesEditable} onChange={(x) => { setItems(x); touched(); }} />
+        <p className="mt-3 text-[0.75rem] text-ink-faint">Read from the PDF, and updated when you upload a new one. You can add, change or delete lines here{feesEditable ? "" : " until the proposal becomes a project"}. These lines set the project's budget when the proposal is converted, and become the Budget column of its invoices — worth checking against the PDF beside them.</p>
       </div>
     ) : (
       <BlockList key={tab} part={tab as Part} blocks={blocks} setBlocks={setBlocks} items={items} setItems={setItems}
@@ -317,10 +353,11 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
              className="hidden w-1.5 shrink-0 cursor-col-resize bg-border/60 transition-colors hover:bg-accent/40 md:block" />
 
         <div className={cn("min-h-0 min-w-0 flex-1", mobileView === "preview" ? "block" : "hidden md:block")}>
-          <Preview doc={live} settings={settings} sourcePath={p.source_pdf_path ?? null} pdfOnly={pdfBacked} onAttach={attach} />
+          <Preview doc={live} settings={settings} sourcePath={p.source_pdf_path ?? null} pdfOnly={pdfBacked} onAttach={pdfBacked ? uploadVersion : attach} />
         </div>
       </div>
 
+      {ask && <FeeChoiceDialog ask={ask} onPick={ask.answer} />}
       {converting && <ConvertDialog proposal={p} items={items} onClose={() => setConverting(false)} />}
       {templating && <SaveTemplateDialog proposal={p} blocks={blocks} items={items} onClose={() => setTemplating(false)} />}
     </div>

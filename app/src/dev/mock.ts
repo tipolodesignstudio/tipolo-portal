@@ -383,6 +383,7 @@ async function driveApi(url: URL) {
   return json({ files });
 }
 
+const uploads = new Map<string, Blob>();
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href);
   if (url.hostname === "www.googleapis.com" && url.pathname.startsWith("/drive/v3/")) return driveApi(url);
@@ -391,7 +392,13 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
     { housenumber: "100", street: "Newport Drive", city: "Port Moody", state_code: "BC", postcode: "V3H 5C3", address_line1: "100 Newport Drive", address_line2: "Port Moody, BC V3H 5C3, Canada" },
     { housenumber: "100", street: "Ioco Road", city: "Port Moody", state_code: "BC", postcode: "V3H", address_line1: "100 Ioco Road", address_line2: "Port Moody, BC V3H, Canada" },
   ] });
-  if (url.pathname.startsWith("/storage/v1/object/")) {           // uploads: accept and forget
+  if (url.pathname.startsWith("/storage/v1/object/")) {           // uploads: kept until the page reloads
+    const path = url.pathname.split("/object/")[1].replace(/^sign\//, "");
+    const method = (init.method ?? "GET").toUpperCase();
+    if (method === "GET") return uploads.has(path) ? new Response(uploads.get(path)) : json({ message: "Object not found" }, 404);
+    if (url.pathname.includes("/object/sign/")) return json({ signedURL: `/object/sign/${path}?token=mock` });
+    const file = init.body instanceof FormData ? [...init.body.values()].find((v) => v instanceof Blob) : init.body;
+    if (file instanceof Blob) uploads.set(path, file);
     return json({ Key: url.pathname.split("/object/")[1], Id: uid() });
   }
   if (!url.pathname.startsWith("/rest/v1/")) {
