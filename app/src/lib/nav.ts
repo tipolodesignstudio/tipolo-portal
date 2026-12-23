@@ -1,9 +1,11 @@
 import {
-  LayoutDashboard, ListChecks, Users, Columns3, FileText, FolderKanban, Clock, Receipt, Wallet, Car, Settings,
+  LayoutDashboard, ListChecks, Users, Columns3, FileText, FolderKanban, Clock, Receipt, Wallet, Car, Settings, IdCard, Banknote,
   type LucideIcon,
 } from "lucide-react";
 
-export type NavItem = { label: string; icon: LucideIcon; to: string };
+// `for` limits an item to payroll admins, or to them and employees with a profile. It only
+// tidies the menu: the database decides what anyone can read.
+export type NavItem = { label: string; icon: LucideIcon; to: string; for?: "admin" | "employee" };
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/" },
@@ -16,5 +18,7 @@ export const NAV: NavItem[] = [
   { label: "Invoices", icon: Receipt, to: "/invoices" },
   { label: "Income & Expenses", icon: Wallet, to: "/expenses" },
   { label: "Mileage", icon: Car, to: "/mileage" },
+  { label: "Employees", icon: IdCard, to: "/employees", for: "employee" },
+  { label: "Payroll", icon: Banknote, to: "/payroll", for: "admin" },
   { label: "Settings", icon: Settings, to: "/settings" },
 ];

@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import { NAV } from "@/lib/nav";
+import { useNav } from "@/lib/data/payroll";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CommandMenu, type CommandAction } from "./CommandMenu";
@@ -21,6 +21,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 
 export function AppShell() {
   const { session } = useAuth();
+  const nav = useNav();
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [action, setAction] = React.useState<CommandAction | null>(null);
@@ -84,7 +85,7 @@ export function AppShell() {
         <Timer compact={collapsed} listen />
 
         <nav className="flex flex-col gap-0.5">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <Link key={n.label} to={n.to} title={collapsed ? n.label : undefined} className={cn(item, collapsed && "justify-center px-0", "text-ink-soft hover:bg-card hover:text-ink")}
                   activeProps={{ className: "bg-card text-ink font-medium shadow-[0_0_0_1px_var(--color-border)] [&_svg]:!text-ink" }}
                   activeOptions={{ exact: n.to === "/" }}>
@@ -118,7 +119,7 @@ export function AppShell() {
           {menuOpen && (
             // any choice in the menu closes it
             <nav className="grid grid-cols-2 gap-1 px-3 pb-3" onClick={() => setMenuOpen(false)}>
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <Link key={n.label} to={n.to} className={cn(item, "text-ink-soft hover:bg-card")}
                       activeProps={{ className: "bg-card text-ink font-medium" }} activeOptions={{ exact: n.to === "/" }}>
                   <n.icon className="size-4" />{n.label}
