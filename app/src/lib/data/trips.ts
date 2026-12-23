@@ -1,13 +1,11 @@
-// The trip log. Vehicle costs go in as expenses at what they cost; the trips give the
-// business share of them: business km ÷ km driven in the year (from the odometer).
+// The vehicle log: business trips, odometer readings, and weeks with no business driving.
+// Together they give the business share of the car's costs (lib/vehicle.ts).
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { Tables, TablesInsert } from "@/lib/database.types";
 import { unwrap } from "@/lib/data/books";
 
 export type Trip = Tables<"trips"> & { project: { id: string; number: string | null; title: string } | null };
-export type Odometer = Tables<"odometer_readings">;
-export type VehicleCost = { amount: number; gst: number | null; pst: number | null; hst: number | null };
 
 const TRIP_SELECT = "*, project:project_id(id, number, title)";
 const span = (year: number) => [`${year}-01-01`, `${year}-12-31`] as const;
@@ -16,8 +14,7 @@ export const tripKeys = {
   all: ["trips"] as const,
   year: (y: number) => ["trips", y] as const,
   first: ["trips", "first"] as const,
-  kilometres: ["trips", "kilometres"] as const,
-  odometer: (y: number) => ["trips", "odometer", y] as const,
+  log: ["trips", "log"] as const,
 };
 
 export const tripsQuery = (year: number) => queryOptions({
@@ -43,50 +40,30 @@ export const saveTrip = async (id: string | undefined, patch: TablesInsert<"trip
   : unwrap(await supabase.from("trips").insert(patch).select("id").single());
 export const deleteTrip = async (id: string) => { unwrap(await supabase.from("trips").delete().eq("id", id).select("id")); };
 
-export const odometerQuery = (year: number) => queryOptions({
-  queryKey: tripKeys.odometer(year),
+/* ---- the whole log, every year: small, and the share, the weeks and the report all need it ---- */
+export const vehicleLogQuery = queryOptions({
+  queryKey: tripKeys.log,
   queryFn: async () => {
-    const { data, error } = await supabase.from("odometer_readings").select("*").eq("year", year).maybeSingle();
-    if (error) throw new Error(error.message);
-    return data as Odometer | null;
-  },
-});
-export async function saveOdometer(year: number, patch: { start_km?: number | null; end_km?: number | null }) {
-  const hit = unwrap(await supabase.from("odometer_readings").update(patch).eq("year", year).select("year"));
-  if (!hit.length) unwrap(await supabase.from("odometer_readings").insert({ year, ...patch }).select("year"));
-}
-
-/* Business km ÷ km driven, for a year. Mileage and Shared costs both use this, so they always agree. */
-export type Kilometres = { business: number; driven: number | null; share: number | null };
-export function kilometres(business: number, odo: Pick<Odometer, "start_km" | "end_km"> | null | undefined): Kilometres {
-  const start = odo?.start_km != null ? Number(odo.start_km) : null, end = odo?.end_km != null ? Number(odo.end_km) : null;
-  const driven = start != null && end != null && end > start ? end - start : null;
-  return { business, driven, share: driven ? Math.min(1, business / driven) : null };
-}
-// every year at once
-export const kilometresQuery = queryOptions({
-  queryKey: tripKeys.kilometres,
-  queryFn: async (): Promise<Record<number, Kilometres>> => {
-    const [trips, readings] = await Promise.all([
-      supabase.from("trips").select("trip_date, km").then(unwrap),
-      supabase.from("odometer_readings").select("*").then(unwrap),
+    const [trips, readings, none] = await Promise.all([
+      supabase.from("trips").select(TRIP_SELECT).order("trip_date").then(unwrap),
+      supabase.from("vehicle_readings").select("*").order("read_on").then(unwrap),
+      supabase.from("driving_weeks").select("week_start").then(unwrap),
     ]);
-    const business: Record<number, number> = {};
-    for (const t of trips) { const y = Number(t.trip_date.slice(0, 4)); business[y] = (business[y] ?? 0) + Number(t.km || 0); }
-    const years = new Set([...Object.keys(business).map(Number), ...readings.map((r) => r.year)]);
-    return Object.fromEntries([...years].map((y) => [y, kilometres(business[y] ?? 0, readings.find((r) => r.year === y))]));
+    return { trips: trips as unknown as Trip[], readings, none: none.map((w) => w.week_start) };
   },
 });
 
-// what was spent in the year in the categories marked as vehicle costs
-export const vehicleCostsQuery = (year: number, categoryIds: string[]) => queryOptions({
-  queryKey: ["books", "vehicle", year, categoryIds],
+export const addReading = async (r: TablesInsert<"vehicle_readings">) => { unwrap(await supabase.from("vehicle_readings").insert(r).select("read_on").single()); };
+export const deleteReading = async (readOn: string) => { unwrap(await supabase.from("vehicle_readings").delete().eq("read_on", readOn).select("read_on")); };
+export const markNoDriving = async (weekStart: string) => { unwrap(await supabase.from("driving_weeks").insert({ week_start: weekStart }).select("week_start").single()); };
+export const unmarkNoDriving = async (weekStart: string) => { unwrap(await supabase.from("driving_weeks").delete().eq("week_start", weekStart).select("week_start")); };
+
+/* expenses in the vehicle categories that aren't a share of a bigger payment, such as parking:
+   they were all for the business, so they count in full */
+export const directCostsQuery = (categoryIds: string[]) => queryOptions({
+  queryKey: ["books", "vehicle", categoryIds],
   enabled: categoryIds.length > 0,
-  queryFn: async () => {
-    const [a, b] = span(year);
-    return unwrap(await supabase.from("expenses").select("amount, gst, pst, hst").in("category_id", categoryIds)
-      .gte("expense_date", a).lte("expense_date", b)) as VehicleCost[];
-  },
+  queryFn: async () => unwrap(await supabase.from("expenses").select("id, expense_date, description, amount").in("category_id", categoryIds).is("shared_cost_id", null).order("expense_date")),
 });
 
 export const setVehicleCategory = async (id: string, vehicle: boolean) =>

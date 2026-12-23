@@ -1305,6 +1305,45 @@ export type Database = {
         }
         Relationships: []
       }
+      driving_weeks: {
+        Row: {
+          week_start: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          week_start: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          week_start?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      vehicle_readings: {
+        Row: {
+          read_on: string
+          km: number
+          note: string | null
+          created_at: string
+        }
+        Insert: {
+          read_on: string
+          km: number
+          note?: string | null
+          created_at?: string
+        }
+        Update: {
+          read_on?: string
+          km?: number
+          note?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       odometer_readings: {
         Row: {
           year: number

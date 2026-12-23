@@ -2,9 +2,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { PrintDialog } from "@/components/ui/print-dialog";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
 import { supabase } from "@/lib/supabase";
 import { unwrap } from "@/lib/data/books";
@@ -15,20 +13,12 @@ import { hoursLabel, runPeriod } from "./ui";
 import { statementHtml } from "./statement";
 
 export function StatementDialog({ item, items, employee, onClose }: { item: PayItem; items: PayItem[]; employee: Employee; onClose: () => void }) {
-  const frame = React.useRef<HTMLIFrameElement>(null);
   const { data: employer, error } = useQuery({
     queryKey: ["settings", "employer"],
     queryFn: async () => unwrap(await supabase.from("app_settings").select("business_name, address").eq("id", 1).single()),
   });
-  return (
-    <Dialog open size="xl" onOpenChange={(v) => !v && onClose()} title={`Wage statement, ${date(item.run.pay_date)}`}
-      footer={<Button disabled={!employer} onClick={() => frame.current?.contentWindow?.print()}><Printer />Print or save as PDF</Button>}>
-      {error ? <p className="text-sm text-bad">{(error as Error).message}</p>
-        : employer ? <iframe ref={frame} title="Wage statement" className="h-[62vh] w-full rounded-md border border-border bg-white"
-            srcDoc={statementHtml({ item, year: yearToDate(items, item.employee_id, item.run.pay_date).items, employee, employer })} />
-        : <div className="h-[62vh] animate-pulse rounded-md bg-bg-alt" />}
-    </Dialog>
-  );
+  return <PrintDialog title={`Wage statement, ${date(item.run.pay_date)}`} error={error as Error | null} onClose={onClose}
+    html={employer ? statementHtml({ item, year: yearToDate(items, item.employee_id, item.run.pay_date).items, employee, employer }) : null} />;
 }
 
 /* one employee's own paydays */
