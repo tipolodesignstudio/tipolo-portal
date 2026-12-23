@@ -17,6 +17,7 @@ import {
 import {
   budgetLinesFromProposal, computeProgressTotals, defaultInvoiceSections, newLineId, type TaxDef,
 } from "@/lib/invoice-doc";
+import { EmailsToAnswer } from "./EmailsToAnswer";
 import { PaymentStatus } from "./PaymentStatus";
 
 type Filter = "" | "draft" | "sent" | "overdue" | "paid";
@@ -84,6 +85,8 @@ export function InvoicesList() {
           </div>
         ))}
       </div>
+
+      <EmailsToAnswer invoices={all} />
 
       <Segmented value={status} onChange={setStatus} options={[
         { value: "", label: "All" }, { value: "draft", label: "Draft" }, { value: "sent", label: "Sent" },

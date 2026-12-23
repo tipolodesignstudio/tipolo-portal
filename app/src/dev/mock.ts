@@ -135,6 +135,13 @@ const db: Record<string, Row[]> = {
     { id: "vr2", read_on: "2026-12-01", km: 49210, note: null, created_at: ago(20) },
   ],
   driving_weeks: [],
+  gmail_check: [{ id: "gc", only_row: true, key_hash: "mock", checked_at: ago(0), created_at: ago(3) }],
+  invoice_emails: [
+    { id: "em1", message_id: "mock-mail-1", sent_at: "2026-10-14T18:00:00Z", recipients: ["someone@example.com"], subject: "Website invoice", files: ["Website invoice.pdf"],
+      state: "review", reason: "recipient", numbers: ["26102-004"], created_at: ago(0) },
+    { id: "em2", message_id: "mock-mail-2", sent_at: "2026-09-25T18:00:00Z", recipients: ["client@example.com"], subject: "Invoice 26102-002", files: ["Invoice_26102-002.pdf"],
+      state: "done", reason: null, numbers: ["26102-002"], created_at: ago(19) },
+  ],
   expense_categories: [
     { id: "ec-tr", name: "Transportation", code: "6-4050", sort_order: 11, vehicle: true },
     { id: "ec-pl", name: "Permits & Licenses", sort_order: 1 }, { id: "ec-eq", name: "Equipment & Tools", sort_order: 4, capital: true },
@@ -193,10 +200,12 @@ const db: Record<string, Row[]> = {
     { id: "i1", project_id: "p1", number: "26102-001", status: "paid", total: 970, subtotal: 970, issue_date: "2026-09-09", due_date: "2026-10-09",
       paid_date: "2026-09-20", created_at: ago(35), sections: defaultInvoiceSections(), apply_taxes: false,
       progress_lines: [{ id: "L1", description: "Task 1: Template exploration & mock-ups", budget: 1020, amount: 970 }] },
-    { id: "i2", project_id: "p1", number: "26102-002", status: "sent", total: 1250, subtotal: 1250, issue_date: "2026-09-25", due_date: "2026-10-10",
+    { id: "i2", project_id: "p1", number: "26102-002", status: "sent", total: 1250, subtotal: 1250, issue_date: "2026-09-25", due_date: "2026-10-10", sent_email_id: "mock-mail-2",
       created_at: ago(19), sections: defaultInvoiceSections(), apply_taxes: false,
       progress_lines: [{ id: "L1", description: "Task 1: Template exploration & mock-ups", budget: 1020, amount: 50 },
                        { id: "L2", description: "Task 2: Homepage design", budget: 2000, amount: 1200 }] },
+    { id: "i4", project_id: "p1", number: "26102-004", status: "draft", total: 600, subtotal: 600, issue_date: "2026-10-14", due_date: null, doc_mode: "pdf",
+      source_name: "Website invoice.pdf", created_at: ago(1), sections: [], apply_taxes: false, progress_lines: [{ id: "L1", description: "Invoice 26102-004", budget: 0, amount: 600 }] },
     { id: "i3", project_id: "p1", number: null, status: "draft", total: 0, subtotal: 0, issue_date: "2026-10-14", due_date: null,
       created_at: ago(0), sections: defaultInvoiceSections(), apply_taxes: false, prepared_by: "Jim Dema-ala",
       progress_lines: [{ id: "L1", description: "Task 1: Template exploration & mock-ups", budget: 1020, amount: 0 },
@@ -412,6 +421,15 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
       }
       return json(run_id);
     }
+    if (table === "answer_invoice_email") {
+      const mail = db.invoice_emails.find((m) => m.message_id === args.p_message)!;
+      mail.state = args.p_invoice ? "done" : "dismissed";
+      const inv = db.invoices.find((i) => i.id === args.p_invoice);
+      if (inv) Object.assign(inv, { status: "sent", sent_date: String(mail.sent_at).slice(0, 10), sent_email_id: mail.message_id });
+      return new Response(null, { status: 204 });
+    }
+    if (table === "start_gmail_check") { db.gmail_check = [{ id: "gc", only_row: true, key_hash: "mock", checked_at: null, created_at: now() }]; return json("mock-key"); }
+    if (table === "stop_gmail_check") { db.gmail_check = []; return new Response(null, { status: 204 }); }
     if (table === "undo_pay_run") {
       const gone = db.pay_items.filter((i) => i.run_id === args.p_run).map((i) => i.id);
       db.employee_timesheets.filter((t) => gone.includes(String(t.pay_item_id))).forEach((t) => { t.pay_item_id = null; });
