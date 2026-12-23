@@ -7,7 +7,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
   return (
     <div className="flex flex-wrap gap-1 border-b border-border">
       {options.map(([id, label]) => (
-        <button key={id} onClick={() => onChange(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px]", value === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
+        <button key={id} onClick={() => onChange(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[0.84375rem]", value === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
       ))}
     </div>
   );
@@ -16,16 +16,16 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
 export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-lg border border-border bg-card px-4 py-3">
-      <div className="text-[12px] font-medium text-ink-faint">{label}</div>
+      <div className="text-[0.75rem] font-medium text-ink-faint">{label}</div>
       <div className="mt-1 font-heading text-xl tabular-nums">{value}</div>
-      {note && <div className="text-[12px] text-ink-soft">{note}</div>}
+      {note && <div className="text-[0.75rem] text-ink-soft">{note}</div>}
     </div>
   );
 }
 
 export const Loading = () => <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />;
 export const Notice = ({ children }: { children: React.ReactNode }) => (
-  <p className="rounded-md bg-warn-bg px-3 py-2 text-[13px] text-warn">{children}</p>
+  <p className="rounded-md bg-warn-bg px-3 py-2 text-[0.8125rem] text-warn">{children}</p>
 );
 
 export const monthLabel = (month: string, style: "short" | "long" = "long") =>

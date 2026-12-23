@@ -47,7 +47,9 @@ export function usePayrollRole() {
 }
 export function useNav() {
   const { admin, employeeId } = usePayrollRole();
-  return React.useMemo(() => NAV.filter((n) => !n.for || admin || (n.for === "employee" && employeeId)), [admin, employeeId]);
+  return React.useMemo(() => NAV
+    .map((g) => ({ ...g, items: g.items.filter((n) => !n.for || admin || (n.for === "employee" && employeeId)) }))
+    .filter((g) => g.items.length), [admin, employeeId]);
 }
 
 /* ---- reading ---- */

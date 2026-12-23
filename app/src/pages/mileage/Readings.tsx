@@ -45,10 +45,10 @@ export function ReadingsDialog({ readings, onClose }: { readings: Reading[]; onC
         <Field label="Read on *"><Input type="date" max={localISO()} value={f.day} onChange={(e) => setF({ ...f, day: e.target.value })} /></Field>
         <Field label="Source"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Dashboard photo" /></Field>
       </div>
-      <p className="mt-3 text-[13px] text-ink-soft">Once a month is enough. The one on December 31 closes the year.</p>
+      <p className="mt-3 text-[0.8125rem] text-ink-soft">Once a month is enough. The one on December 31 closes the year.</p>
       <ul className="mt-4 max-h-56 divide-y divide-border overflow-y-auto border-t border-border">
         {[...readings].reverse().map((r) => (
-          <li key={r.read_on} className="flex items-center gap-4 py-2 text-[13.5px]"><span className="w-28">{date(r.read_on)}</span><span className="flex-1 text-ink-soft">{r.note}</span><span className="tabular-nums">{km(Number(r.km))}</span>
+          <li key={r.read_on} className="flex items-center gap-4 py-2 text-[0.84375rem]"><span className="w-28">{date(r.read_on)}</span><span className="flex-1 text-ink-soft">{r.note}</span><span className="tabular-nums">{km(Number(r.km))}</span>
             <button title="Delete" className="text-ink-faint hover:text-bad" onClick={() => remove(r)}><Trash2 className="size-4" /></button></li>
         ))}
       </ul>

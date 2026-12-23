@@ -71,7 +71,7 @@ export function ProjectDetail() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-faint">
+        <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-faint">
           <Link to="/projects" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="size-3.5" />Projects</Link>
           {p.client && <>·<Link to="/clients/$id" params={{ id: p.client.id }} className="hover:text-ink">{p.client.name}</Link></>}
           {p.source_pdf_path && <>·<button onClick={openSource} className="inline-flex items-center gap-1 hover:text-ink">original PDF<ExternalLink className="size-3" /></button></>}
@@ -94,27 +94,27 @@ export function ProjectDetail() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="py-4 sm:col-span-2">
-          <div className="text-[12px] font-medium text-ink-faint">Billed against budget</div>
+          <div className="text-[0.75rem] font-medium text-ink-faint">Billed against budget</div>
           <BudgetBar className="mt-3" billed={billed} budget={budget} />
-          <div className="mt-2 text-[12.5px] text-ink-soft">{money(paid)} paid{billed - paid > 0 && ` · ${money(billed - paid)} outstanding`}</div>
+          <div className="mt-2 text-[0.78125rem] text-ink-soft">{money(paid)} paid{billed - paid > 0 && ` · ${money(billed - paid)} outstanding`}</div>
         </Card>
         <Card className="py-4">
-          <div className="text-[12px] font-medium text-ink-faint">Hours logged</div>
+          <div className="text-[0.75rem] font-medium text-ink-faint">Hours logged</div>
           <div className="mt-1 font-heading text-2xl">{hours(minutes)}</div>
-          <div className="text-[12.5px] text-ink-soft">{rate != null ? `${money(rate)}/hr` : "no rate"}{labour > 0 && ` · ${money(labour)} cost to the studio`}</div>
+          <div className="text-[0.78125rem] text-ink-soft">{rate != null ? `${money(rate)}/hr` : "no rate"}{labour > 0 && ` · ${money(labour)} cost to the studio`}</div>
         </Card>
         <Card className="py-4">
-          <div className="text-[12px] font-medium text-ink-faint">Not yet invoiced</div>
+          <div className="text-[0.75rem] font-medium text-ink-faint">Not yet invoiced</div>
           <div className={cn("mt-1 font-heading text-2xl", unbilled > 0 && "text-warn")}>{money(unbilled)}</div>
-          <div className="text-[12.5px] text-ink-soft">billable time</div>
+          <div className="text-[0.78125rem] text-ink-soft">billable time</div>
         </Card>
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-border">
         {TABS.map((t) => (
           <button key={t} onClick={() => navigate({ to: "/projects/$id", params: { id }, search: t === "overview" ? {} : { tab: t }, replace: true })}
-            className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px] capitalize", tab === t ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>
-            {t}{counts[t] ? <span className="ml-1.5 text-[11px] text-ink-faint">{counts[t]}</span> : null}
+            className={cn("-mb-px border-b-2 px-3 py-2 text-[0.84375rem] capitalize", tab === t ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>
+            {t}{counts[t] ? <span className="ml-1.5 text-[0.6875rem] text-ink-faint">{counts[t]}</span> : null}
           </button>
         ))}
       </div>
@@ -213,7 +213,7 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
     update.mutate({ id: p.id, patch: { deliverables } }, { onError: (e) => toast.error(`Couldn't save: ${e.message}`) });
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_21.25rem]">
       <Card>
         <div className="flex items-center justify-between">
           <CardTitle>Deliverables</CardTitle>
@@ -233,8 +233,8 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
               {(() => {
                 const fee = phaseBudget(d, lines), spent = spentOn(d.label);
                 return <>
-                  {spent > 0 && <span className={cn("whitespace-nowrap text-[12px] tabular-nums", fee != null && spent > fee + 0.5 ? "text-bad" : "text-ink-faint")} title="Time logged to this phase">{money(spent)} logged</span>}
-                  <span className="flex items-center gap-1 text-[12px] text-ink-faint" title="This phase's fee">$
+                  {spent > 0 && <span className={cn("whitespace-nowrap text-[0.75rem] tabular-nums", fee != null && spent > fee + 0.5 ? "text-bad" : "text-ink-faint")} title="Time logged to this phase">{money(spent)} logged</span>}
+                  <span className="flex items-center gap-1 text-[0.75rem] text-ink-faint" title="This phase's fee">$
                     <input key={`${i}-${d.budget ?? ""}`} type="number" min="0" step="1" defaultValue={d.budget ?? ""} placeholder={fee != null ? String(Math.round(fee)) : "Fee"}
                       onBlur={(e) => setBudget(i, e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                       className="h-7 w-24 rounded border border-transparent px-1.5 text-right tabular-nums text-ink hover:border-border focus:border-accent/50 focus:outline-none" />
@@ -267,9 +267,9 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
             ["Hourly rate", rate != null ? `${money(rate)} / hr${p.hourly_rate == null ? " (inherited)" : ""}` : "—"],
             ["Budget", p.budget != null ? money(p.budget) : "From the proposal"],
           ] as [string, React.ReactNode][]).map(([k, v]) => (
-            <div key={k}><dt className="text-[12px] text-ink-faint">{k}</dt><dd className="mt-0.5">{v}</dd></div>
+            <div key={k}><dt className="text-[0.75rem] text-ink-faint">{k}</dt><dd className="mt-0.5">{v}</dd></div>
           ))}
-          {p.description && <div><dt className="text-[12px] text-ink-faint">Description</dt><dd className="mt-0.5 whitespace-pre-wrap">{p.description}</dd></div>}
+          {p.description && <div><dt className="text-[0.75rem] text-ink-faint">Description</dt><dd className="mt-0.5 whitespace-pre-wrap">{p.description}</dd></div>}
         </dl>
       </Card>
     </div>
@@ -293,7 +293,7 @@ function TimeTab({ projectId, billable, entries }: { projectId: string; billable
           {entries.map((e) => (
             <li key={e.id} className="group flex items-center gap-3 px-5 py-3 text-sm">
               <span className="w-24 shrink-0 text-ink-faint">{date(e.entry_date)}</span>
-              <span className={cn("w-56 shrink-0 truncate text-[13px]", e.phase ? "text-ink-soft" : "text-ink-faint")} title={e.phase ? `Phase: ${e.phase}` : "No phase"}>{e.phase || "No phase"}</span>
+              <span className={cn("w-56 shrink-0 truncate text-[0.8125rem]", e.phase ? "text-ink-soft" : "text-ink-faint")} title={e.phase ? `Phase: ${e.phase}` : "No phase"}>{e.phase || "No phase"}</span>
               <button className="min-w-0 flex-1 truncate text-left hover:text-accent" onClick={() => setDialog({ entry: e })}>{e.description || "—"}</button>
               <BillableToggle entry={e} projectBillable={billable} />
               {e.invoice_id && <Badge tone="green">billed</Badge>}
@@ -316,7 +316,7 @@ function TimeTab({ projectId, billable, entries }: { projectId: string; billable
 function TaskCard({ title, count, children }: { title: string; count?: number; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card className="p-0">
-      <div className="flex items-baseline gap-2 px-5 pb-3 pt-5"><CardTitle>{title}</CardTitle>{count != null && <span className="text-[12px] text-ink-faint">{count}</span>}</div>
+      <div className="flex items-baseline gap-2 px-5 pb-3 pt-5"><CardTitle>{title}</CardTitle>{count != null && <span className="text-[0.75rem] text-ink-faint">{count}</span>}</div>
       {children}
     </Card>
   );

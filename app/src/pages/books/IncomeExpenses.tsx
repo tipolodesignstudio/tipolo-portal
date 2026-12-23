@@ -15,7 +15,7 @@ import { Select } from "@/components/ui/fields";
 import { Dialog } from "@/components/ui/dialog";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
-import { cn } from "@/lib/utils";
+import { cn, rem } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { date, hours, money, relTime } from "@/lib/format";
 import {
@@ -26,7 +26,6 @@ import { drive, planImport, runImport, summarise, type ImportPlan } from "@/lib/
 import { useBooksSync } from "./sync";
 import { capitalIds, ffeQuery } from "@/lib/data/ffe";
 import { FfeTab } from "./FfeTab";
-import { SharedTab } from "./SharedTab";
 import { ExpenseDialog, IncomeDialog, categoryLabel, openReceipt, receiptLink } from "./Dialogs";
 
 type Taxed = { amount: number; gst: number; pst: number; hst: number };
@@ -50,12 +49,12 @@ function TaxTotals({ rows }: { rows: Taxed[] }) {
   return <>{parts.filter(([k, v]) => v || k === "Amount").map(([k, v]) => <span key={k}> · {k} {money(v)}</span>)}</>;
 }
 
-type Tab = "expenses" | "ffe" | "shared" | "income" | "summary" | "fixed";
+type Tab = "expenses" | "ffe" | "income" | "summary" | "fixed";
 const TAB_KEY = "tipolo.books.tab";
 
 export function IncomeExpenses() {
   const sync = useBooksSync();
-  const [tab, setTab] = React.useState<Tab>(() => { try { return (localStorage.getItem(TAB_KEY) as Tab) || "expenses"; } catch { return "expenses"; } });
+  const [tab, setTab] = React.useState<Tab>(() => { try { const t = localStorage.getItem(TAB_KEY); return t && t !== "shared" ? (t as Tab) : "expenses"; } catch { return "expenses"; } });
   const [adding, setAdding] = React.useState(false);
   const [importing, setImporting] = React.useState<File | null>(null);
   const fileInput = React.useRef<HTMLInputElement>(null);
@@ -79,19 +78,18 @@ export function IncomeExpenses() {
             <input ref={fileInput} type="file" accept=".xlsx" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setImporting(f); }} />
             <Button asChild variant="outline" size="sm"><span><FileSpreadsheet />Import from Excel</span></Button>
           </label>
-          {tab !== "summary" && <Button onClick={() => (tab === "fixed" ? addFixed() : setAdding(true))}><Plus />{tab === "income" ? "New income" : tab === "fixed" ? "Add fixed cost" : tab === "shared" ? "New shared cost" : "New expense"}</Button>}
+          {tab !== "summary" && <Button onClick={() => (tab === "fixed" ? addFixed() : setAdding(true))}><Plus />{tab === "income" ? "New income" : tab === "fixed" ? "Add fixed cost" : "New expense"}</Button>}
         </div>
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-border">
-        {([["expenses", "Expenses"], ["ffe", "FF&E (CCA)"], ["shared", "Shared costs"], ["income", "Income"], ["summary", "Summary"], ["fixed", "Fixed costs"]] as [Tab, string][]).map(([id, label]) => (
-          <button key={id} onClick={() => choose(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
+        {([["expenses", "Expenses"], ["ffe", "FF&E (CCA)"], ["income", "Income"], ["summary", "Summary"], ["fixed", "Fixed costs"]] as [Tab, string][]).map(([id, label]) => (
+          <button key={id} onClick={() => choose(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[0.84375rem]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
         ))}
       </div>
 
       {tab === "expenses" && <ExpensesTab onChanged={sync.changed} />}
       {tab === "ffe" && <FfeTab />}
-      {tab === "shared" && <SharedTab adding={adding} onAdded={() => setAdding(false)} onChanged={sync.changed} />}
       {tab === "income" && <IncomeTab onChanged={sync.changed} />}
       {tab === "summary" && <SummaryTab />}
       {tab === "fixed" && <FixedTab onChanged={sync.changed} />}
@@ -104,10 +102,10 @@ export function IncomeExpenses() {
   );
 }
 
-function SyncChip({ sync }: { sync: ReturnType<typeof useBooksSync> }) {
-  if (!sync.configured) return <span className="text-[12.5px] text-ink-faint">Excel sync is off</span>;
+export function SyncChip({ sync }: { sync: ReturnType<typeof useBooksSync> }) {
+  if (!sync.configured) return <span className="text-[0.78125rem] text-ink-faint">Excel sync is off</span>;
   if (!sync.state?.drive_tracker_file_id) {
-    return <Link to="/settings" onClick={() => { try { localStorage.setItem("tipolo.settings.tab", "drive"); } catch { /* */ } }} className="text-[13px] text-accent hover:underline">Link Google Drive</Link>;
+    return <Link to="/settings" onClick={() => { try { localStorage.setItem("tipolo.settings.tab", "drive"); } catch { /* */ } }} className="text-[0.8125rem] text-accent hover:underline">Link Google Drive</Link>;
   }
   if (sync.syncing) return <Badge><RefreshCw className="mr-1 size-3 animate-spin" />Updating Excel…</Badge>;
   const when = sync.state.tracker_synced_at ? `synced ${relTime(sync.state.tracker_synced_at)}` : "never synced";
@@ -142,7 +140,7 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
   const unbilled = rows.filter((e) => e.billable && !e.invoice_id).reduce((s, e) => s + Number(e.amount || 0) * (1 + (Number(e.markup_pct) || 0) / 100), 0);
 
   const columns: ColumnDef<Expense, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (e) => e.expense_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px]">{date(getValue() as string)}</span> },
+    { id: "date", header: "Date", accessorFn: (e) => e.expense_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
     {
       id: "desc", header: "Description", accessorFn: (e) => e.description ?? e.vendor ?? "",
       cell: ({ row: { original: e } }) => (
@@ -152,10 +150,10 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
         </div>
       ),
     },
-    { id: "project", header: "Client / Project", accessorFn: (e) => e.project?.title ?? "", cell: ({ row: { original: e } }) => <span className="text-[13px] text-ink-soft">{e.project ? [e.project.number, e.project.title].filter(Boolean).join(" · ") : "—"}</span> },
-    { id: "category", header: "Category", accessorFn: (e) => e.category?.name ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    { id: "code", header: "Code", accessorFn: (e) => e.category?.code ?? "", meta: { className: "w-16" }, cell: ({ getValue }) => <span className="text-[13px] tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span> },
-    { id: "method", header: "Payment", accessorFn: (e) => e.payment_method ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "project", header: "Client / Project", accessorFn: (e) => e.project?.title ?? "", cell: ({ row: { original: e } }) => <span className="text-[0.8125rem] text-ink-soft">{e.project ? [e.project.number, e.project.title].filter(Boolean).join(" · ") : "—"}</span> },
+    { id: "category", header: "Category", accessorFn: (e) => e.category?.name ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "code", header: "Code", accessorFn: (e) => e.category?.code ?? "", meta: { className: "w-16" }, cell: ({ getValue }) => <span className="text-[0.8125rem] tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span> },
+    { id: "method", header: "Payment", accessorFn: (e) => e.payment_method ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
     ...taxColumns(rows),
     {
       id: "billing", header: "Billing", accessorFn: (e) => (e.billable ? (e.invoice_id ? 2 : 1) : 0), 
@@ -203,13 +201,13 @@ function IncomeTab({ onChanged }: { onChanged: () => void }) {
     try { await deleteIncome(i.id); toast.success("Deleted"); onChanged(); } catch (e) { toast.error((e as Error).message); }
   };
   const columns: ColumnDef<Income, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (i) => i.income_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px]">{date(getValue() as string)}</span> },
+    { id: "date", header: "Date", accessorFn: (i) => i.income_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
     { id: "client", header: "Client / Project", accessorFn: (i) => i.client?.name ?? "", cell: ({ row: { original: i } }) => (
-      <div><div>{i.client?.name ?? i.project?.title ?? "—"}</div>{i.project && <div className="text-[12px] text-ink-faint">{[i.project.number, i.project.title].filter(Boolean).join(" · ")}</div>}</div>) },
-    { id: "desc", header: "Description", accessorFn: (i) => i.description ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
+      <div><div>{i.client?.name ?? i.project?.title ?? "—"}</div>{i.project && <div className="text-[0.75rem] text-ink-faint">{[i.project.number, i.project.title].filter(Boolean).join(" · ")}</div>}</div>) },
+    { id: "desc", header: "Description", accessorFn: (i) => i.description ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
     ...taxColumns(rows),
-    { id: "method", header: "Payment", accessorFn: (i) => i.payment_method ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    { id: "invoice", header: "Invoice", accessorFn: (i) => i.invoice?.number ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => <span className="tabular-nums text-[13px]">{(getValue() as string) || "—"}</span> },
+    { id: "method", header: "Payment", accessorFn: (i) => i.payment_method ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "invoice", header: "Invoice", accessorFn: (i) => i.invoice?.number ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => <span className="tabular-nums text-[0.8125rem]">{(getValue() as string) || "—"}</span> },
     { id: "del", header: "", enableSorting: false, meta: { className: "w-10" }, cell: ({ row: { original: i } }) => <button title="Delete" onClick={() => remove(i)} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
   ];
   const total = rows.reduce((s, i) => s + Number(i.amount || 0), 0);
@@ -279,23 +277,23 @@ function SummaryTab() {
           ["Net", money(net), "income − expenses"],
         ].map(([k, v, d], idx) => (
           <div key={k} className="rounded-lg border border-border bg-card px-4 py-3">
-            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
+            <div className="text-[0.75rem] font-medium text-ink-faint">{k}</div>
             <div className={cn("mt-1 font-heading text-xl tabular-nums", idx === 4 && net < 0 && "text-bad")}>{v}</div>
-            {d && <div className="text-[12px] text-ink-soft">{d}</div>}
+            {d && <div className="text-[0.75rem] text-ink-soft">{d}</div>}
           </div>
         ))}
       </div>
       {year && (
         <div className="rounded-lg border border-border bg-card p-4">
-          <div className="mb-2 text-[12px] font-medium text-ink-faint">Income and expenses by month, {year}</div>
+          <div className="mb-2 text-[0.75rem] font-medium text-ink-faint">Income and expenses by month, {year}</div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: 12 }} />
-                <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "#8B8B93", fontSize: 12 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
-                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: 13 }} />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: rem(12) }} />
+                <YAxis tickLine={false} axisLine={false} width={68} tick={{ fill: "#8B8B93", fontSize: rem(12) }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
+                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: rem(13) }} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: rem(12) }} />
                 <Bar dataKey="Income" fill={CHART.income} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 <Bar dataKey="Expenses" stackId="out" fill={CHART.expenses} isAnimationActive={false} />
                 <Bar dataKey="Labour" stackId="out" fill={CHART.labour} radius={[3, 3, 0, 0]} isAnimationActive={false} />
@@ -306,7 +304,7 @@ function SummaryTab() {
       )}
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <table className="w-full text-sm">
-          <thead><tr className="border-b border-border bg-bg/60 text-[12px] font-medium text-ink-faint">
+          <thead><tr className="border-b border-border bg-bg/60 text-[0.75rem] font-medium text-ink-faint">
             <th className="px-4 py-2.5 text-left font-medium">Category</th><th className="w-32 px-4 py-2.5 text-right font-medium">Total</th><th className="w-[40%]" />
           </tr></thead>
           <tbody>
@@ -319,7 +317,7 @@ function SummaryTab() {
             ))}
             {(labour > 0 || unrated > 0) && (
               <tr className="border-b border-border/60">
-                <td className="px-4 py-2">Staff time <span className="text-[12px] text-ink-faint">{hours(lab.reduce((a, t) => a + t.minutes, 0))} h at base rates{unrated ? ` · ${hours(unrated)} h with no base rate` : ""}</span></td>
+                <td className="px-4 py-2">Staff time <span className="text-[0.75rem] text-ink-faint">{hours(lab.reduce((a, t) => a + t.minutes, 0))} h at base rates{unrated ? ` · ${hours(unrated)} h with no base rate` : ""}</span></td>
                 <td className="px-4 py-2 text-right tabular-nums">{money(labour)}</td>
                 <td className="px-4 py-2"><div className="h-2 rounded-full bg-accent/40" style={{ width: `${(labour / max) * 100}%` }} /></td>
               </tr>
@@ -347,15 +345,15 @@ function FixedTab({ onChanged }: { onChanged: () => void }) {
     if (String(r[field] ?? "") === String(value ?? "")) return;
     try { await updateFixedCost(r.id, { [field]: value }); onChanged(); await refetch(); } catch (e) { toast.error((e as Error).message); }
   };
-  const cell = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-[13px] hover:border-border focus:border-accent/50 focus:bg-card focus:outline-none";
+  const cell = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-[0.8125rem] hover:border-border focus:border-accent/50 focus:bg-card focus:outline-none";
   if (isLoading) return <div className="h-48 animate-pulse rounded-lg border border-border bg-card" />;
   if (!rows.length) return <EmptyState title="No fixed costs">Add memberships, insurance, software, rent — anything the studio pays every year.</EmptyState>;
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-soft">What the studio spends in a year before any project. Changes save as you leave a field.</p>
       <div className="overflow-x-auto rounded-lg border border-border bg-card">
-        <table className="w-full min-w-[680px] text-sm">
-          <thead><tr className="border-b border-border bg-bg/60 text-[12px] font-medium text-ink-faint">
+        <table className="w-full min-w-[42.5rem] text-sm">
+          <thead><tr className="border-b border-border bg-bg/60 text-[0.75rem] font-medium text-ink-faint">
             <th className="px-3 py-2.5 text-left font-medium">Cost item</th><th className="w-52 px-3 py-2.5 text-left font-medium">Category</th>
             <th className="w-32 px-3 py-2.5 text-right font-medium">Annual cost</th><th className="px-3 py-2.5 text-left font-medium">Notes</th><th className="w-10" />
           </tr></thead>
@@ -381,7 +379,7 @@ function FixedTab({ onChanged }: { onChanged: () => void }) {
           <tfoot><tr className="border-t border-border font-medium">
             <td className="px-3 py-2.5" colSpan={2}>Total annual fixed costs</td>
             <td className="px-3 py-2.5 text-right tabular-nums">{money(total)}</td>
-            <td className="px-3 py-2.5 text-[13px] font-normal text-ink-soft">{money(total / 12)} a month</td><td />
+            <td className="px-3 py-2.5 text-[0.8125rem] font-normal text-ink-soft">{money(total / 12)} a month</td><td />
           </tr></tfoot>
         </table>
       </div>
@@ -427,7 +425,7 @@ function ImportDialog({ file, onClose, onDone }: { file: File; onClose: () => vo
             {plan.newCategories.size > 0 && <li>new categories: {[...plan.newCategories].join(", ")}</li>}
           </ul>
           {plan.skipped > 0 && <p className="text-ink-faint">{plan.skipped} already in the portal — left alone.</p>}
-          <p className="text-[12.5px] text-ink-faint">Receipts aren't in the workbook. Attach them to each expense afterwards.</p>
+          <p className="text-[0.78125rem] text-ink-faint">Receipts aren't in the workbook. Attach them to each expense afterwards.</p>
         </div>
       ))}
     </Dialog>

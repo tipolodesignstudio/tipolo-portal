@@ -100,15 +100,15 @@ export function Sheet({ open, onClose, title, sub, badge, left, right, footer }:
       <D.Portal>
         <D.Overlay className="fixed inset-0 z-40 bg-ink/20" />
         <D.Content aria-describedby={undefined}
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[1040px] flex-col border-l border-border bg-bg shadow-2xl focus:outline-none">
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[65rem] flex-col border-l border-border bg-bg shadow-2xl focus:outline-none">
           <div className="flex items-start gap-3 border-b border-border bg-card px-5 py-4">
             <div className="min-w-0 flex-1">
               <D.Title className="flex items-center gap-2 font-heading text-xl"><span className="truncate">{title}</span>{badge}</D.Title>
-              {sub && <div className="mt-0.5 truncate text-[13px] text-ink-soft">{sub}</div>}
+              {sub && <div className="mt-0.5 truncate text-[0.8125rem] text-ink-soft">{sub}</div>}
             </div>
             <D.Close className="rounded-md p-1 text-ink-faint hover:bg-bg-alt hover:text-ink" aria-label="Close"><X className="size-5" /></D.Close>
           </div>
-          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_380px] md:overflow-hidden">
+          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_23.75rem] md:overflow-hidden">
             <div className="space-y-5 p-5 md:overflow-y-auto">{left}</div>
             <div className="border-t border-border bg-card p-5 md:overflow-y-auto md:border-l md:border-t-0">{right}</div>
           </div>
@@ -133,8 +133,8 @@ export function Section({ title, count, action, children }: { title: string; cou
   return (
     <section className="rounded-lg border border-border bg-card">
       <div className="flex items-center gap-2 px-4 pb-2 pt-3">
-        <h3 className="text-[13px] font-medium text-ink">{title}</h3>
-        {count != null && <span className="text-[12px] text-ink-faint">{count}</span>}
+        <h3 className="text-[0.8125rem] font-medium text-ink">{title}</h3>
+        {count != null && <span className="text-[0.75rem] text-ink-faint">{count}</span>}
         <div className="ml-auto">{action}</div>
       </div>
       {children}
@@ -163,7 +163,7 @@ export function CompanyForm({ d, set }: { d: Draft; set: (k: string, v: string |
       </div>
       <Field label="Street"><AddressInput value={String(d.street)} onChange={(v) => set("street", v)}
         onPick={(x) => { set("street", x.street); set("city", x.city); set("province", x.province); set("postal_code", x.postal_code); }} /></Field>
-      <div className="grid grid-cols-[1fr_80px_100px] gap-3">
+      <div className="grid grid-cols-[1fr_5rem_6.25rem] gap-3">
         <Field label="City"><Input {...t("city")} /></Field>
         <Field label="Prov."><Input {...t("province")} /></Field>
         <Field label="Postal code"><Input {...t("postal_code")} /></Field>
@@ -263,14 +263,14 @@ export function ActivityLog({ kind, id, clientId, people, contactId }: {
             <li key={a.id} className="group flex gap-3 px-4 py-2.5">
               <Icon className={cn("mt-0.5 size-4 shrink-0", upd ? "text-ink-faint" : "text-accent")} />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2 text-[12px] text-ink-faint">
+                <div className="flex flex-wrap items-baseline gap-x-2 text-[0.75rem] text-ink-faint">
                   <span className={cn("font-medium", upd ? "text-ink-faint" : "text-ink-soft")}>{a.kind}</span>
                   {kind !== "contact" && a.contact && <span>· {a.contact.name}</span>}
                   {kind !== "deal" && a.deal && <span>· {a.deal.title}</span>}
                   {kind === "contact" && a.client && <span>· {a.client.name}</span>}
                   <span title={new Date(a.occurred_at).toLocaleString()}>· {date(a.occurred_at)}{relTime(a.occurred_at) !== date(a.occurred_at) && ` (${relTime(a.occurred_at)})`}</span>
                 </div>
-                {a.body && <div className={cn("mt-0.5 whitespace-pre-wrap", upd ? "text-[12.5px] text-ink-faint" : "text-sm text-ink")}>{a.body}</div>}
+                {a.body && <div className={cn("mt-0.5 whitespace-pre-wrap", upd ? "text-[0.78125rem] text-ink-faint" : "text-sm text-ink")}>{a.body}</div>}
               </div>
               {!upd && <button type="button" title="Delete" onClick={() => remove(a.id)} className="self-start text-ink-faint opacity-0 hover:text-bad group-hover:opacity-100"><Trash2 className="size-3.5" /></button>}
             </li>
@@ -336,9 +336,9 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
               {people.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => onOpen({ kind: "person", id: p.id })} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-bg/60">
-                    <span className="min-w-0 flex-1 truncate"><span className="font-medium">{p.name}</span>{p.is_primary && <span className="ml-1.5 text-[11.5px] text-accent">main</span>}
+                    <span className="min-w-0 flex-1 truncate"><span className="font-medium">{p.name}</span>{p.is_primary && <span className="ml-1.5 text-[0.71875rem] text-accent">main</span>}
                       {p.title && <span className="ml-2 text-ink-faint">{p.title}</span>}</span>
-                    <span className="hidden min-w-0 max-w-[45%] truncate text-[12.5px] text-ink-soft sm:block">{p.email ?? p.phone ?? ""}</span>
+                    <span className="hidden min-w-0 max-w-[45%] truncate text-[0.78125rem] text-ink-soft sm:block">{p.email ?? p.phone ?? ""}</span>
                   </button>
                 </li>
               ))}
@@ -350,7 +350,7 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
             <li key={x.id}><button type="button" onClick={() => onOpen({ kind: "lead", id: x.id })} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-bg/60">
               <span className="min-w-0 flex-1 truncate">{x.title}</span>
               {x.value != null && <span className="tabular-nums text-ink-soft">{money(x.value)}</span>}
-              {x.expected_close && <span className="text-[12.5px] text-ink-faint">{date(x.expected_close)}</span>}
+              {x.expected_close && <span className="text-[0.78125rem] text-ink-faint">{date(x.expected_close)}</span>}
             </button></li>))}</ul> : <p className="px-4 pb-3 text-sm text-ink-faint">None open.</p>}
           {adding && <NewLead clientId={company.id} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); onOpen({ kind: "lead", id }); }} />}
         </Section>
@@ -372,18 +372,18 @@ export function CompanyPanel({ company, guard, onClose, onOpen }: {
       </>}
       right={<>
         <CompanyForm d={d} set={set} />
-        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-[12.5px]">
+        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-[0.78125rem]">
           <div><dt className="text-ink-faint">Last contacted</dt><dd className="mt-0.5">{company.last_contacted ? date(company.last_contacted) : "—"}</dd></div>
           <div><dt className="text-ink-faint">Client since</dt><dd className="mt-0.5">{date(company.created_at)}</dd></div>
         </dl>
         {company.website && <a href={/^https?:/.test(company.website) ? company.website : `https://${company.website}`} target="_blank" rel="noreferrer"
-          className="mt-3 inline-flex items-center gap-1 text-[13px] text-accent hover:underline"><ExternalLink className="size-3.5" />Open website</a>}
+          className="mt-3 inline-flex items-center gap-1 text-[0.8125rem] text-accent hover:underline"><ExternalLink className="size-3.5" />Open website</a>}
         <div className="mt-6 border-t border-border pt-4">
           <Button variant="ghost" size="sm" className="text-bad hover:bg-bad-bg" onClick={remove}><Trash2 />Delete company</Button>
         </div>
       </>}
       footer={<>
-        {dirty && <span className="mr-auto text-[12.5px] text-warn">Unsaved changes</span>}
+        {dirty && <span className="mr-auto text-[0.78125rem] text-warn">Unsaved changes</span>}
         {dirty && <Button variant="ghost" onClick={() => setD(base)}>Revert</Button>}
         <Button onClick={save} disabled={!dirty || busy}>{busy ? "Saving…" : "Save"}</Button>
       </>} />
@@ -465,7 +465,7 @@ export function PersonPanel({ person, guard, onClose, onOpen }: {
       </>}
       right={<>
         <PersonForm d={d} set={set} />
-        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-[12.5px]">
+        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-[0.78125rem]">
           <div><dt className="text-ink-faint">Last contacted</dt><dd className="mt-0.5">{person.last_contacted ? date(person.last_contacted) : "—"}</dd></div>
           <div><dt className="text-ink-faint">Added</dt><dd className="mt-0.5">{date(person.created_at)}</dd></div>
         </dl>
@@ -474,7 +474,7 @@ export function PersonPanel({ person, guard, onClose, onOpen }: {
         </div>
       </>}
       footer={<>
-        {dirty && <span className="mr-auto text-[12.5px] text-warn">Unsaved changes</span>}
+        {dirty && <span className="mr-auto text-[0.78125rem] text-warn">Unsaved changes</span>}
         {dirty && <Button variant="ghost" onClick={() => setD(base)}>Revert</Button>}
         <Button onClick={save} disabled={!dirty || busy}>{busy ? "Saving…" : "Save"}</Button>
       </>} />

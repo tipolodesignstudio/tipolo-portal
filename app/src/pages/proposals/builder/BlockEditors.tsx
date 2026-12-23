@@ -8,8 +8,8 @@ import {
 } from "@/lib/doc";
 import { formatLines, handleKey, wrapSelection, type LineAction } from "./text-format";
 
-const cell = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-[13px] hover:border-border focus:border-accent/50 focus:bg-card focus:outline-none read-only:hover:border-transparent";
-const th = "px-1 pb-1 text-left text-[11px] font-medium uppercase tracking-wide text-ink-faint";
+const cell = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-[0.8125rem] hover:border-border focus:border-accent/50 focus:bg-card focus:outline-none read-only:hover:border-transparent";
+const th = "px-1 pb-1 text-left text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint";
 
 /* ---------------- the frame every block sits in ---------------- */
 
@@ -35,11 +35,11 @@ export function BlockFrame({ block, editable, active, onFocus, onChange, onMove,
           {!block.kind && (
             <select value={level} title="Level"
               onChange={(e) => { const l = Number(e.target.value); onChange(l === 0 ? { level: 0, heading: "" } : { level: l }); }}
-              className="h-6 rounded bg-transparent px-1 text-[12px] text-ink-soft focus:outline-none">
+              className="h-6 rounded bg-transparent px-1 text-[0.75rem] text-ink-soft focus:outline-none">
               {levels.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           )}
-          <label className="flex items-center gap-1 px-1 text-[12px] text-ink-soft" title="Start this block on a new page">
+          <label className="flex items-center gap-1 px-1 text-[0.75rem] text-ink-soft" title="Start this block on a new page">
             <input type="checkbox" className="size-3 accent-accent" checked={!!block.breakBefore}
                    onChange={(e) => onChange({ breakBefore: e.target.checked })} />page
           </label>
@@ -48,7 +48,7 @@ export function BlockFrame({ block, editable, active, onFocus, onChange, onMove,
           {canDelete && <IconBtn title="Delete" onClick={onDelete} danger><Trash2 /></IconBtn>}
         </div>
       )}
-      {block.kind && <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-faint">{label ?? KIND_LABEL[block.kind]}</div>}
+      {block.kind && <div className="mb-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">{label ?? KIND_LABEL[block.kind]}</div>}
       {children}
     </div>
   );
@@ -66,7 +66,7 @@ function IconBtn({ children, danger, ...props }: React.ButtonHTMLAttributes<HTML
 
 /* ---------------- text ---------------- */
 
-const HEADING = ["", "font-brand text-[19px] font-medium", "font-brand text-[15.5px] font-medium", "text-[13.5px] font-bold"];
+const HEADING = ["", "font-brand text-[1.1875rem] font-medium", "font-brand text-[0.96875rem] font-medium", "text-[0.84375rem] font-bold"];
 
 export function TextBlock({ block, editable, active, onChange }: {
   block: Block; editable: boolean; active: boolean; onChange: (patch: Partial<Block>) => void;
@@ -91,7 +91,7 @@ export function TextBlock({ block, editable, active, onChange }: {
       <textarea ref={ref} value={block.body ?? ""} readOnly={!editable} placeholder="Write here…"
         onChange={(e) => onChange({ body: e.target.value })}
         onKeyDown={(e) => { if (editable) handleKey(e); }}
-        className="field-sizing-content min-h-6 w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-ink outline-none placeholder:text-ink-faint/60" />
+        className="field-sizing-content min-h-6 w-full resize-none bg-transparent text-[0.84375rem] leading-relaxed text-ink outline-none placeholder:text-ink-faint/60" />
       {editable && active && (
         <div className="mt-2 flex items-center gap-0.5 border-t border-border/60 pt-2">
           <IconBtn title="Bold (⌘B)" onMouseDown={fmt((ta) => wrapSelection(ta, "**"))}><Bold /></IconBtn>
@@ -112,7 +112,7 @@ export function TextBlock({ block, editable, active, onChange }: {
 function RowButtons({ editable, onAdd, label }: { editable: boolean; onAdd: () => void; label: string }) {
   if (!editable) return null;
   return (
-    <button type="button" onClick={onAdd} className="mt-1 inline-flex items-center gap-1 rounded px-2 py-1 text-[12.5px] text-accent hover:bg-bg-alt">
+    <button type="button" onClick={onAdd} className="mt-1 inline-flex items-center gap-1 rounded px-2 py-1 text-[0.78125rem] text-accent hover:bg-bg-alt">
       <Plus className="size-3.5" />{label}
     </button>
   );
@@ -149,13 +149,13 @@ export function PaymentEditor({ block, editable, subtotal, onChange }: {
             <td><input className={cn(cell, "text-right tabular-nums")} type="number" step="0.5" min="0" max="100" readOnly={!editable}
                        value={r.pct ?? ""} placeholder="—" onChange={(e) => set(j, { pct: e.target.value === "" ? "" : Number(e.target.value) })} /></td>
             <td><input className={cell} readOnly={!editable} value={r.label ?? ""} onChange={(e) => set(j, { label: e.target.value })} /></td>
-            <td className="px-2 text-right text-[13px] tabular-nums text-ink-soft">{r.pct === "" || r.pct == null ? "—" : money(subtotal * Number(r.pct) / 100)}</td>
+            <td className="px-2 text-right text-[0.8125rem] tabular-nums text-ink-soft">{r.pct === "" || r.pct == null ? "—" : money(subtotal * Number(r.pct) / 100)}</td>
             <td><DelRow editable={editable} onClick={() => del(j)} /></td>
           </tr>
         ))}
       </tbody></table>
       <RowButtons editable={editable} label="Add milestone" onAdd={() => add({ pct: "", label: "" })} />
-      <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[13px]">
+      <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[0.8125rem]">
         <span className={cn("text-ink-soft", Math.abs(pct - 100) > 0.001 && "text-warn")}>
           {pct}% of {money(subtotal)} (A. Base Scope){Math.abs(pct - 100) > 0.001 && " — doesn't add up to 100%"}
         </span>
@@ -175,7 +175,7 @@ export function ScheduleEditor({ block, editable, onChange }: {
   const dated = rows.some((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.start || r.due || ""));
   return (
     <div>
-      <div className="mb-2 flex items-center gap-3 text-[13px] text-ink-soft">
+      <div className="mb-2 flex items-center gap-3 text-[0.8125rem] text-ink-soft">
         Chart by
         {(["week", "day"] as const).map((s) => (
           <label key={s} className="flex items-center gap-1">
@@ -197,7 +197,7 @@ export function ScheduleEditor({ block, editable, onChange }: {
         ))}
       </tbody></table>
       <RowButtons editable={editable} label="Add row" onAdd={() => add({ task: "", start: "", due: "" })} />
-      <p className="mt-2 text-[12px] text-ink-faint">
+      <p className="mt-2 text-[0.75rem] text-ink-faint">
         {dated ? "Leave Due empty for a milestone — it plots as a diamond." : "Set dates to draw the chart; until then it prints as a plain table."} Weeks run Monday–Friday.
       </p>
     </div>
@@ -247,13 +247,13 @@ export function FeeEditor({ items, editable, onChange }: {
                        value={li.qty ?? 1} onChange={(e) => set(j, { qty: Number(e.target.value) })} /></td>
             <td><input className={cn(cell, "text-right tabular-nums")} type="number" step="0.01" min="0" readOnly={!editable}
                        value={li.unit_price ?? 0} onChange={(e) => set(j, { unit_price: Number(e.target.value) })} /></td>
-            <td className="px-2 text-right text-[13px] tabular-nums">{money(lineAmount(li))}</td>
+            <td className="px-2 text-right text-[0.8125rem] tabular-nums">{money(lineAmount(li))}</td>
             <td><DelRow editable={editable} onClick={() => onChange(items.filter((_, k) => k !== j))} /></td>
           </tr>
         ))}
       </tbody></table>
       <RowButtons editable={editable} label="Add task" onAdd={() => onChange([...items, { description: "", qty: 1, unit_price: 0 }])} />
-      <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[13px]">
+      <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[0.8125rem]">
         <span className="text-ink-soft">Total</span><strong className="tabular-nums">{money(total)}</strong>
       </div>
     </div>

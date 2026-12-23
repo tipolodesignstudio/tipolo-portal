@@ -115,10 +115,10 @@ export function Pipeline() {
         : loading ? <div className="h-96 animate-pulse rounded-lg border border-border bg-card" />
         : (
           <div className="-mx-1 overflow-x-auto pb-2">
-            <div className="grid min-w-[960px] grid-cols-6 gap-3 px-1">
+            <div className="grid min-w-[54rem] grid-cols-6 gap-3 px-1">
               {/* stages grouped: a lead becomes a proposal, a proposal becomes a project */}
               {([["Proposal", "col-span-2"], ["Project", "col-span-3"]] as const).map(([label, span]) => (
-                <div key={label} className={cn("border-b-2 border-ink/15 pb-1 text-[11.5px] font-medium uppercase tracking-wide text-ink-faint", span)}>{label}</div>
+                <div key={label} className={cn("border-b-2 border-ink/15 pb-1 text-[0.71875rem] font-medium uppercase tracking-wide text-ink-faint", span)}>{label}</div>
               ))}
               <div />
               {BOARD.map((col) => {
@@ -129,11 +129,12 @@ export function Pipeline() {
                     onDragOver={(e) => { e.preventDefault(); setOver(col); }} onDragLeave={() => setOver((o) => (o === col ? null : o))}
                     onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData("text/card"), col); }}
                     className={cn("flex min-h-[calc(100vh-14.5rem)] flex-col rounded-lg border transition-colors", over === col ? "border-accent bg-accent/5" : cn("border-border", TONE_BG[stageTone(col)]))}>
-                    <div className="flex items-baseline gap-2 px-3 pb-2 pt-3">
-                      <span className={cn("size-2 shrink-0 self-center rounded-full", TONE_DOT[stageTone(col)])} />
-                      <span className="whitespace-nowrap text-[13px] font-medium">{LABEL[col] ?? col}</span>
-                      <span className="text-[12px] text-ink-faint">{list.length}</span>
-                      <span className="ml-auto text-[12px] tabular-nums text-ink-soft">{total ? money(total) : ""}</span>
+                    <div className="flex flex-wrap items-baseline gap-x-2 px-3 pb-2 pt-3">
+                      <span className="flex min-w-0 items-baseline gap-2 text-[0.8125rem] font-medium">
+                        <span className={cn("size-2 shrink-0 -translate-y-px rounded-full", TONE_DOT[stageTone(col)])} />{LABEL[col] ?? col}
+                      </span>
+                      <span className="text-[0.75rem] text-ink-faint">{list.length}</span>
+                      <span className="ml-auto text-[0.75rem] tabular-nums text-ink-soft">{total ? money(total) : ""}</span>
                     </div>
                     <div className="flex flex-1 flex-col gap-2 px-2 pb-2">
                       {list.map((c) => <CardView key={`${c.kind}:${c.id}`} c={c} busy={moving === `${c.kind}:${c.id}`} onOpen={() => open(c)} />)}
@@ -177,16 +178,16 @@ function CardView({ c, busy, onOpen }: { c: Card; busy: boolean; onOpen: () => v
   return (
     <button type="button" draggable onDragStart={(e) => { e.dataTransfer.setData("text/card", `${c.kind}:${c.id}`); e.dataTransfer.effectAllowed = "move"; }}
       onClick={onOpen}
-      className={cn("cursor-grab rounded-md border border-l-[3px] border-border bg-card px-3", TONE_EDGE[stageTone(c.col)], " py-2.5 text-left shadow-sm hover:border-ink-faint active:cursor-grabbing", busy && "opacity-50", closed && "opacity-80")}>
-      <div className="flex items-center gap-1.5 text-[11.5px]">
+      className={cn("cursor-grab rounded-md border border-l-[0.1875rem] border-border bg-card px-3", TONE_EDGE[stageTone(c.col)], " py-2.5 text-left shadow-sm hover:border-ink-faint active:cursor-grabbing", busy && "opacity-50", closed && "opacity-80")}>
+      <div className="flex items-center gap-1.5 text-[0.71875rem]">
         <span className={cn("font-medium uppercase tracking-wide", TONE_TEXT[stageTone(c.col)])}>{KIND[c.kind]}</span>
         {c.number && <span className="tabular-nums text-ink-faint">{c.number}</span>}
       </div>
       <div className="mt-0.5 line-clamp-2 text-sm font-medium">{c.title}</div>
-      <div className="truncate text-[12.5px] text-ink-soft">{c.client || "—"}</div>
-      {c.tag && <div className="mt-1 text-[11.5px] text-warn">{c.tag}</div>}
+      <div className="truncate text-[0.78125rem] text-ink-soft">{c.client || "—"}</div>
+      {c.tag && <div className="mt-1 text-[0.71875rem] text-warn">{c.tag}</div>}
       {(c.value != null || c.when) && (
-        <div className="mt-2 flex items-center gap-2 text-[12px]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 text-[0.75rem]">
           {c.value != null && <span className="tabular-nums">{money(c.value)}</span>}
           {c.when && <span className={cn("ml-auto whitespace-nowrap", late ? "text-bad" : "text-ink-faint")}
             title={closed ? "Closed" : c.kind === "proposal" ? "Valid until" : c.kind === "project" ? "Due" : "Expected"}>{date(c.when)}</span>}
@@ -285,7 +286,7 @@ function LeadPanel({ lead, guard, onClose, onGo }: { lead: Lead; guard: React.Mu
           </div>
           <Field label="Notes"><Textarea rows={4} value={d.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-[12.5px]">
+        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-[0.78125rem]">
           <div><dt className="text-ink-faint">Opened</dt><dd className="mt-0.5">{date(lead.created_at)}</dd></div>
           <div><dt className="text-ink-faint">Closed</dt><dd className="mt-0.5">{lead.closed_at ? date(lead.closed_at) : "—"}</dd></div>
         </dl>
@@ -296,7 +297,7 @@ function LeadPanel({ lead, guard, onClose, onGo }: { lead: Lead; guard: React.Mu
           onCreated={async (p) => { guard.current = { dirty: false, save }; await linkProposal(lead, p); await refreshAll(qc); }} />
       </>}
       footer={<>
-        {dirty && <span className="mr-auto text-[12.5px] text-warn">Unsaved changes</span>}
+        {dirty && <span className="mr-auto text-[0.78125rem] text-warn">Unsaved changes</span>}
         {dirty && <Button variant="ghost" onClick={() => setD(base)}>Revert</Button>}
         <Button onClick={save} disabled={!dirty || busy}>{busy ? "Saving…" : "Save"}</Button>
       </>} />

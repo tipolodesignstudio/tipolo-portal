@@ -4,7 +4,7 @@ import {
   type ColumnDef, type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, rem, uiScale } from "@/lib/utils";
 
 /* A sortable table. Click a header to sort; click a row to open it. Columns can set
    meta.className (applied to both header and cells) and meta.align = "right". */
@@ -29,14 +29,14 @@ function useWidths(name?: string) {
     onDoubleClick: () => { setSaved(null); store(null); },
     onPointerDown: (e: React.PointerEvent<HTMLSpanElement>) => {
       e.preventDefault(); e.stopPropagation();
-      const el = e.currentTarget, x0 = e.clientX;
+      const el = e.currentTarget, x0 = e.clientX, scale = uiScale();
       // every column at the width it has now, so only the dragged one changes
       const start: Widths = {};
-      table()?.querySelectorAll<HTMLTableCellElement>("thead th[data-col]").forEach((th) => { start[th.dataset.col!] = th.offsetWidth; });
+      table()?.querySelectorAll<HTMLTableCellElement>("thead th[data-col]").forEach((th) => { start[th.dataset.col!] = th.offsetWidth / scale; });
       const w0 = start[col];
       let next: Saved = { w: start };
       el.setPointerCapture(e.pointerId);
-      const move = (ev: PointerEvent) => { next = { w: { ...start, [col]: Math.max(56, Math.round(w0 + ev.clientX - x0)) } }; setSaved(next); };
+      const move = (ev: PointerEvent) => { next = { w: { ...start, [col]: Math.max(56, Math.round(w0 + (ev.clientX - x0) / scale)) } }; setSaved(next); };
       const up = () => {
         el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
         setSaved(next); store(next);
@@ -73,8 +73,8 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table ref={ref} className="w-full border-collapse text-sm" style={fixed ? { tableLayout: "fixed", minWidth } : undefined}>
-        {fixed && <colgroup>{cols.map((c) => <col key={c.id} style={{ width: w[c.id] }} />)}<col /></colgroup>}
+      <table ref={ref} className="w-full border-collapse text-sm" style={fixed ? { tableLayout: "fixed", minWidth: rem(minWidth!) } : undefined}>
+        {fixed && <colgroup>{cols.map((c) => <col key={c.id} style={{ width: rem(w[c.id]) }} />)}<col /></colgroup>}
         <thead>
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id} className="border-b border-border bg-card">
@@ -83,7 +83,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
                 const sorted = h.column.getIsSorted();
                 return (
                   <th key={h.id} data-col={h.column.id}
-                      className={cn("relative whitespace-nowrap py-2 text-left", fixed && "overflow-hidden text-ellipsis", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[12px] font-medium text-ink-faint",
+                      className={cn("relative whitespace-nowrap py-2 text-left", fixed && "overflow-hidden text-ellipsis", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[0.75rem] font-medium text-ink-faint",
                         meta.align === "right" && "text-right", meta.className)}>
                     {h.isPlaceholder ? null : h.column.getCanSort() ? (
                       <button type="button" onClick={h.column.getToggleSortingHandler()}
@@ -131,7 +131,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
               {fg.headers.map((h) => {
                 const meta = (h.column.columnDef.meta ?? {}) as Meta;
                 return (
-                  <td key={h.id} className={cn("align-top text-[13px] font-medium", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "text-right tabular-nums", meta.className)}>
+                  <td key={h.id} className={cn("align-top text-[0.8125rem] font-medium", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "text-right tabular-nums", meta.className)}>
                     {h.column.columnDef.footer ? flexRender(h.column.columnDef.footer, h.getContext()) : null}
                   </td>
                 );

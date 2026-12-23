@@ -163,7 +163,7 @@ function Builder({ inv, settings, previous }: { inv: Invoice; settings: { tax_li
     <div className="flex h-screen flex-col">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-5 py-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[12.5px] text-ink-faint">
+          <div className="flex items-center gap-1.5 text-[0.78125rem] text-ink-faint">
             <Link to="/invoices" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="size-3.5" />Invoices</Link>
             {inv.project && <>·<Link to="/projects/$id" params={{ id: inv.project.id }} className="hover:text-ink">{[inv.project.number, inv.project.title].filter(Boolean).join(" · ")}</Link></>}
             {client && <>· <span>{client.name}</span></>}
@@ -176,7 +176,7 @@ function Builder({ inv, settings, previous }: { inv: Invoice; settings: { tax_li
           </h1>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {dirty && <span className="text-[12px] text-warn">Unsaved</span>}
+          {dirty && <span className="text-[0.75rem] text-warn">Unsaved</span>}
           {editable && <Button variant="outline" size="sm" onClick={doSave} disabled={!dirty || save.isPending}><Save />Save</Button>}
           {inv.source_drive_url && <Button variant="outline" size="sm" asChild><a href={inv.source_drive_url} target="_blank" rel="noreferrer" title={inv.source_name ?? ""}><FileText />Filed PDF</a></Button>}
           <Button variant="outline" size="sm" onClick={() => printInvoice(live, settings, { previous: prevArr })}><FileDown />Save as PDF</Button>
@@ -209,7 +209,7 @@ function Builder({ inv, settings, previous }: { inv: Invoice; settings: { tax_li
             <div className="flex flex-wrap gap-1 border-b border-border">
               {INVOICE_PARTS.map((pt) => (
                 <button key={pt.id} onClick={() => { setTab(pt.id); setActive(-1); }}
-                  className={cn("-mb-px border-b-2 px-3 py-2 text-[13px]", tab === pt.id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>
+                  className={cn("-mb-px border-b-2 px-3 py-2 text-[0.8125rem]", tab === pt.id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>
                   {pt.label}
                 </button>
               ))}
@@ -220,10 +220,10 @@ function Builder({ inv, settings, previous }: { inv: Invoice; settings: { tax_li
                 <BillTo inv={inv} editable={editable} />
                 {taxDefs.some((t) => t.enabled) && (
                   <div className="rounded-md border border-border bg-card p-4">
-                    <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-faint">Tax</div>
+                    <div className="mb-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">Tax</div>
                     <Checkbox disabled={!editable} checked={applyTaxes} onChange={(e) => { setApplyTaxes(e.target.checked); touched(); }}
                       label={`Add ${taxDefs.filter((t) => t.enabled).map((t) => `${t.label} ${t.rate}%`).join(" + ")}`} />
-                    <p className="mt-2 text-[12px] text-ink-faint">The house invoice shows a subtotal and nothing else. Turn this on only when the invoice has to carry tax.</p>
+                    <p className="mt-2 text-[0.75rem] text-ink-faint">The house invoice shows a subtotal and nothing else. Turn this on only when the invoice has to carry tax.</p>
                   </div>
                 )}
               </>
@@ -243,7 +243,7 @@ function Builder({ inv, settings, previous }: { inv: Invoice; settings: { tax_li
                 {editable && (
                   <div className="flex flex-wrap items-center gap-3 px-1">
                     <Button variant="subtle" size="sm" onClick={addBlock}><Plus />Add a block</Button>
-                    <span className="text-[12px] text-ink-faint">Tokens: {INVOICE_TOKEN_HELP.slice(0, 3).map((t) => <code key={t} className="mr-1 rounded bg-bg-alt px-1">{t}</code>)}</span>
+                    <span className="text-[0.75rem] text-ink-faint">Tokens: {INVOICE_TOKEN_HELP.slice(0, 3).map((t) => <code key={t} className="mr-1 rounded bg-bg-alt px-1">{t}</code>)}</span>
                   </div>
                 )}
               </>
@@ -289,14 +289,14 @@ function ProgressEditor({ lines, setLines, prevOf, editable, totals }: {
     setLines(lines.map((l, k) => (k === j ? next : l)));
   };
 
-  const cell = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-[13px] hover:border-border focus:border-accent/50 focus:bg-card focus:outline-none read-only:hover:border-transparent";
-  const th = "px-1 pb-1 text-left text-[11px] font-medium uppercase tracking-wide text-ink-faint";
+  const cell = "h-8 w-full rounded border border-transparent bg-transparent px-2 text-[0.8125rem] hover:border-border focus:border-accent/50 focus:bg-card focus:outline-none read-only:hover:border-transparent";
+  const th = "px-1 pb-1 text-left text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint";
   const sum = (fn: (l: ProgressLine) => number) => lines.reduce((s, l) => s + fn(l), 0);
 
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px]">
+        <table className="w-full min-w-[32.5rem]">
           <thead><tr>
             <th className={th}>Description</th>
             <th className={cn(th, "w-24 text-right")}>Budget</th>
@@ -313,23 +313,23 @@ function ProgressEditor({ lines, setLines, prevOf, editable, totals }: {
                 <tr key={l.id ?? j}>
                   <td><input className={cell} readOnly={!editable} value={l.description ?? ""} onChange={(e) => set(j, { description: e.target.value })} /></td>
                   <td><input className={cn(cell, "text-right tabular-nums")} type="number" step="0.01" min="0" readOnly={!editable} value={l.budget ?? 0} onChange={(e) => setBudget(j, e.target.value)} /></td>
-                  <td className="px-2 text-right text-[13px] tabular-nums text-ink-faint">{p ? money(p) : "—"}</td>
+                  <td className="px-2 text-right text-[0.8125rem] tabular-nums text-ink-faint">{p ? money(p) : "—"}</td>
                   <td>
                     <div className="flex items-center gap-1">
                       <input className={cn(cell, "text-right tabular-nums", flash === j && "border-bad bg-bad-bg")} type="number" step="0.01" min="0" max={rem}
                         readOnly={!editable} value={l.amount ?? 0} onChange={(e) => setAmount(j, e.target.value)} />
                       {editable && <button type="button" title="Bill the rest of this line" onClick={() => { setWarn(""); set(j, { amount: Math.max(0, rem) }); }}
-                        className="rounded px-1 text-[11px] text-accent hover:bg-bg-alt">max</button>}
+                        className="rounded px-1 text-[0.6875rem] text-accent hover:bg-bg-alt">max</button>}
                     </div>
                   </td>
-                  <td className="px-2 text-right text-[13px] tabular-nums">{money(lineBalance(l, p))}</td>
+                  <td className="px-2 text-right text-[0.8125rem] tabular-nums">{money(lineBalance(l, p))}</td>
                   <td>{editable && <button type="button" title="Remove" onClick={() => setLines(lines.filter((_, k) => k !== j))}
                     className="grid size-6 place-items-center rounded text-ink-faint hover:text-bad"><X className="size-3.5" /></button>}</td>
                 </tr>
               );
             })}
           </tbody>
-          <tfoot><tr className="border-t border-border/60 text-[13px] font-medium tabular-nums">
+          <tfoot><tr className="border-t border-border/60 text-[0.8125rem] font-medium tabular-nums">
             <td className="px-2 pt-2">Subtotal</td>
             <td className="px-2 pt-2 text-right">{money(sum((l) => Number(l.budget) || 0))}</td>
             <td className="px-2 pt-2 text-right">{money(sum(prevOf))}</td>
@@ -340,10 +340,10 @@ function ProgressEditor({ lines, setLines, prevOf, editable, totals }: {
         </table>
       </div>
       {editable && <button type="button" onClick={() => setLines([...lines, { id: newLineId(), description: "", budget: 0, amount: 0 }])}
-        className="mt-1 inline-flex items-center gap-1 rounded px-2 py-1 text-[12.5px] text-accent hover:bg-bg-alt"><Plus className="size-3.5" />Add line</button>}
-      {warn && <p className="mt-2 text-[12.5px] text-warn">{warn}</p>}
+        className="mt-1 inline-flex items-center gap-1 rounded px-2 py-1 text-[0.78125rem] text-accent hover:bg-bg-alt"><Plus className="size-3.5" />Add line</button>}
+      {warn && <p className="mt-2 text-[0.78125rem] text-warn">{warn}</p>}
       {totals.taxLines.length > 0 && (
-        <div className="mt-2 flex justify-between border-t border-border/60 pt-2 text-[13px]">
+        <div className="mt-2 flex justify-between border-t border-border/60 pt-2 text-[0.8125rem]">
           <span className="text-ink-soft">{totals.taxLines.map((t) => `${t.label} ${money(t.amount)}`).join(" + ")}</span>
           <strong className="tabular-nums">Total {money(totals.total)}</strong>
         </div>
@@ -384,10 +384,10 @@ function BillTo({ inv, editable }: { inv: Invoice; editable: boolean }) {
   return (
     <div className="rounded-md border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
-        <div className="text-[11px] font-medium uppercase tracking-wide text-ink-faint">Bill to</div>
+        <div className="text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">Bill to</div>
         {editable && c && <Button variant="ghost" size="sm" onClick={open}><Pencil />Edit details</Button>}
       </div>
-      <dl className="grid grid-cols-[150px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
+      <dl className="grid grid-cols-[9.375rem_1fr] gap-x-3 gap-y-1.5 text-[0.8125rem]">
         {rows.map((l) => (
           <React.Fragment key={l.k}>
             <dt className="text-ink-faint">{l.k}</dt>
@@ -455,7 +455,7 @@ function PdfInvoice({ inv, settings }: { inv: Invoice; settings: { income_paymen
     <div className="flex h-screen flex-col">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-5 py-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[12.5px] text-ink-faint">
+          <div className="flex items-center gap-1.5 text-[0.78125rem] text-ink-faint">
             <Link to="/invoices" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="size-3.5" />Invoices</Link>
             {inv.project && <>·<Link to="/projects/$id" params={{ id: inv.project.id }} className="hover:text-ink">{[inv.project.number, inv.project.title].filter(Boolean).join(" · ")}</Link></>}
             {inv.project?.client && <>· <span>{inv.project.client.name}</span></>}
@@ -477,12 +477,12 @@ function PdfInvoice({ inv, settings }: { inv: Invoice; settings: { income_paymen
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="space-y-4 overflow-y-auto p-5 md:w-[340px] md:shrink-0">
-          <p className="text-[13px] text-ink-soft">Filed in Google Drive as <span className="text-ink">{inv.source_name ?? "a PDF"}</span>. The PDF is the invoice; the portal keeps its number, dates and total.</p>
+        <div className="space-y-4 overflow-y-auto p-5 md:w-[21.25rem] md:shrink-0">
+          <p className="text-[0.8125rem] text-ink-soft">Filed in Google Drive as <span className="text-ink">{inv.source_name ?? "a PDF"}</span>. The PDF is the invoice; the portal keeps its number, dates and total.</p>
           <Field label="Issued"><Input type="date" value={issue} onChange={(e) => setIssue(e.target.value)} /></Field>
           <Field label="Due"><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
           <Field label="Total"><Input inputMode="decimal" value={total} disabled={paid} onChange={(e) => setTotal(e.target.value)} /></Field>
-          {paid && <p className="text-[13px] text-ink-soft">Paid {date(inv.paid_date)}{inv.payment_method ? ` by ${inv.payment_method}` : ""}. Reopen it to change the total.</p>}
+          {paid && <p className="text-[0.8125rem] text-ink-soft">Paid {date(inv.paid_date)}{inv.payment_method ? ` by ${inv.payment_method}` : ""}. Reopen it to change the total.</p>}
           <Button onClick={doSave} disabled={!dirty || !amount || save.isPending}><Save />Save</Button>
           <TimePanel inv={inv} issueDate={inv.issue_date || localISO()} />
         </div>
@@ -521,5 +521,5 @@ function SentFromGmail({ inv }: { inv: Invoice }) {
   const { data: mail } = useQuery(invoiceEmailQuery(inv.sent_email_id));
   if (!mail || inv.status === "draft") return null;
   return <a href={gmailLink(mail.message_id)} target="_blank" rel="noreferrer" title={`To ${mail.recipients.join(", ")}`}
-    className="text-[12.5px] text-accent hover:underline">emailed {date(mail.sent_at)}</a>;
+    className="text-[0.78125rem] text-accent hover:underline">emailed {date(mail.sent_at)}</a>;
 }

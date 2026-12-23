@@ -44,13 +44,13 @@ export function GmailTab() {
     <div className="max-w-2xl space-y-6">
       <Card>
         <div className="flex items-center gap-2"><CardTitle>Invoices sent from Gmail</CardTitle><Badge tone={status === "On" ? "green" : status === "Off" ? "grey" : "amber"}>{status}</Badge></div>
-        <p className="mt-2 text-[13px] text-ink-soft">
+        <p className="mt-2 text-[0.8125rem] text-ink-soft">
           Email an invoice yourself, and it's marked sent here within about ten minutes. It counts when the invoice number is on the attached PDF, or in the subject of a new email with a PDF, and the email went to that client. Anything unclear waits on the Invoices page for your answer.
         </p>
-        <p className="mt-2 text-[13px] text-ink-soft">
+        <p className="mt-2 text-[0.8125rem] text-ink-soft">
           A script in your own Google account does the checking, with read-only access to Gmail. It sends the portal the recipients, subject, attachment names and time of emails that look like invoices, and nothing else.
         </p>
-        {check?.checked_at && <p className="mt-2 text-[12.5px] text-ink-faint">Last checked {when(check.checked_at)}.</p>}
+        {check?.checked_at && <p className="mt-2 text-[0.78125rem] text-ink-faint">Last checked {when(check.checked_at)}.</p>}
         <div className="mt-4 flex gap-2">
           <Button size="sm" variant={check ? "outline" : "default"} disabled={busy} onClick={begin}>{check ? "Set up again" : "Set up"}</Button>
           {check && <Button size="sm" variant="ghost" disabled={busy} onClick={off}>Turn off</Button>}
@@ -59,7 +59,7 @@ export function GmailTab() {
       {script && (
         <Card>
           <CardTitle>Finish in Google</CardTitle>
-          <p className="mt-1 text-[13px] text-ink-soft">Keep this page open until you're done. The script carries a private key and isn't shown again.</p>
+          <p className="mt-1 text-[0.8125rem] text-ink-soft">Keep this page open until you're done. The script carries a private key and isn't shown again.</p>
           <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm">
             <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noreferrer" className="text-accent hover:underline">a new Apps Script project</a>, signed in to the account you send invoices from.</li>
             <li>Replace everything in <strong>Code.gs</strong> with this. <Button size="sm" variant="outline" onClick={() => copy(script)}><Copy />Copy the script</Button></li>

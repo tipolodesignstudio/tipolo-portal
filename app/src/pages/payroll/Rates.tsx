@@ -73,7 +73,7 @@ export function RatesTab({ rates }: { rates: RateYear[] }) {
           {draft && <option value="draft">New, from {date(draft.effective_from)}</option>}
           {rates.map((r) => <option key={r.effective_from} value={r.effective_from}>From {date(r.effective_from)}</option>)}
         </Select>
-        <a className="text-[13px] text-accent hover:underline" href={GUIDE} target="_blank" rel="noreferrer">CRA payroll formulas (T4127)</a>
+        <a className="text-[0.8125rem] text-accent hover:underline" href={GUIDE} target="_blank" rel="noreferrer">CRA payroll formulas (T4127)</a>
         {!draft && <Button className="ml-auto" variant="outline" size="sm" onClick={() => setDraft({ ...rates[0], effective_from: next, source: "" })}><Plus />Add {next.slice(0, 4)} rates</Button>}
       </div>
       {draft && <Notice>These start as a copy of the last year's. Replace each figure with the new one from the CRA's guide, then save.</Notice>}
@@ -112,18 +112,18 @@ function RatesForm({ value, isNew, onDone, onCancel }: { value: RateYear; isNew:
               {FIELDS.filter((x) => x.section === section).map((x) => {
                 const id = `${x.group}.${x.key}`;
                 return (
-                  <label key={id} className="flex items-center justify-between gap-3 text-[13px] text-ink-soft">{x.label}{x.unit !== "x" && ` (${x.unit})`}
+                  <label key={id} className="flex items-center justify-between gap-3 text-[0.8125rem] text-ink-soft">{x.label}{x.unit !== "x" && ` (${x.unit})`}
                     <Input type="number" min="0" step="any" className="h-8 w-28 shrink-0 text-right tabular-nums" value={f.values[id]} onChange={(e) => setF((y) => ({ ...y, values: { ...y.values, [id]: e.target.value } }))} />
                   </label>
                 );
               })}
               {k ? <div className="space-y-1.5 border-t border-border pt-3">
-                <div className="flex justify-between text-[12px] font-medium text-ink-faint"><span>Income over ($)</span><span>Rate (%)</span></div>
+                <div className="flex justify-between text-[0.75rem] font-medium text-ink-faint"><span>Income over ($)</span><span>Rate (%)</span></div>
                 {f[k].map((b, i) => <div key={i} className="flex justify-between gap-3">
                   <Input type="number" min="0" step="any" disabled={i === 0} aria-label={`${section} bracket ${i + 1} from`} className="h-8 w-32 tabular-nums" value={b[0]} onChange={(e) => bracket(k, i, 0, e.target.value)} />
                   <Input type="number" min="0" step="any" aria-label={`${section} bracket ${i + 1} rate`} className="h-8 w-28 text-right tabular-nums" value={b[1]} onChange={(e) => bracket(k, i, 1, e.target.value)} />
                 </div>)}
-              </div> : max && <p className="border-t border-border pt-3 text-[13px] text-ink-soft">The most an employee pays in a year: CPP {money(max.cpp)}, CPP2 {money(max.cpp2)}, EI {money(max.ei)}. Check these against the CRA's guide.</p>}
+              </div> : max && <p className="border-t border-border pt-3 text-[0.8125rem] text-ink-soft">The most an employee pays in a year: CPP {money(max.cpp)}, CPP2 {money(max.cpp2)}, EI {money(max.ei)}. Check these against the CRA's guide.</p>}
             </section>
           );
         })}
@@ -135,7 +135,7 @@ function RatesForm({ value, isNew, onDone, onCancel }: { value: RateYear; isNew:
         <Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save rates"}</Button>
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
-      <p className="text-[13px] text-ink-soft">Changing rates affects pay runs recorded from now on. Past ones keep the amounts they were paid with.</p>
+      <p className="text-[0.8125rem] text-ink-soft">Changing rates affects pay runs recorded from now on. Past ones keep the amounts they were paid with.</p>
     </div>
   );
 }

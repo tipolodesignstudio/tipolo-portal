@@ -4,6 +4,7 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { DataTable, EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
+import { drive } from "@/lib/books";
 import { date, money } from "@/lib/format";
 import { booksStateQuery, categoriesQuery } from "@/lib/data/books";
 import { vehicleLogQuery } from "@/lib/data/trips";
@@ -21,6 +23,8 @@ import {
   costTotal, costYear, deleteSharedCost, postVehicleShare, saveSharedCost, shareDate, shareNote, shareOf, sharePct, sharedCostsQuery,
   type SharedCost,
 } from "@/lib/data/shared";
+import { SyncChip } from "./IncomeExpenses";
+import { useBooksSync } from "./sync";
 import { ExpenseDialog, listOr, useMethod } from "./Dialogs";
 
 const RULES = { home: "Home", vehicle: "Vehicle", none: "Not claimed" } as const;
@@ -34,7 +38,10 @@ const missing = (c: SharedCost, km: Kilometres | undefined) => {
   return share == null ? null : Math.round((share - c.inExpenses) * 100) / 100;
 };
 
-export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onAdded: () => void; onChanged: () => void }) {
+export function SharedCosts() {
+  const sync = useBooksSync();
+  const [adding, setAdding] = React.useState(false);
+  React.useEffect(() => { drive.loadGoogle().catch(() => {}); }, []);
   const { data: costs = [], isLoading, error } = useQuery(sharedCostsQuery);
   const { data: log, error: kmError } = useQuery(vehicleLogQuery);
   const { data: categories = [] } = useQuery(categoriesQuery);
@@ -63,27 +70,27 @@ export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onA
     setBusy(true);
     try { await postVehicleShare(carDue, km!, categories.find((c) => c.vehicle)?.id ?? null); toast.success("Expenses updated"); }
     catch (e) { toast.error((e as Error).message); }
-    await onChanged(); setBusy(false);
+    await sync.changed(); setBusy(false);
   };
 
   const right = { align: "right" as const };
   const columns: ColumnDef<SharedCost, unknown>[] = [
-    { id: "charged", header: "Charged", accessorFn: (c) => c.charged_date ?? `9999${c.due}`, meta: { className: "w-28" }, footer: "Confirmed", cell: ({ row: { original: c } }) => c.charged_date ? <span className="whitespace-nowrap text-[13px]">{date(c.charged_date)}</span> : <Badge tone="amber">expected</Badge> },
-    { id: "cost", header: "Cost", accessorFn: (c) => c.cost, cell: ({ row: { original: c } }) => <div><div>{c.cost}</div><div className="text-[12px] text-ink-faint">{c.payee}</div></div> },
-    { id: "due", header: "Due / period", accessorFn: (c) => c.due ?? "", cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{getValue() ? dueLabel(getValue() as string) : "—"}</span> },
-    { id: "source", header: "Payment", accessorFn: (c) => c.source ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "charged", header: "Charged", accessorFn: (c) => c.charged_date ?? `9999${c.due}`, meta: { className: "w-28" }, footer: "Confirmed", cell: ({ row: { original: c } }) => c.charged_date ? <span className="whitespace-nowrap text-[0.8125rem]">{date(c.charged_date)}</span> : <Badge tone="amber">expected</Badge> },
+    { id: "cost", header: "Cost", accessorFn: (c) => c.cost, cell: ({ row: { original: c } }) => <div><div>{c.cost}</div><div className="text-[0.75rem] text-ink-faint">{c.payee}</div></div> },
+    { id: "due", header: "Due / period", accessorFn: (c) => c.due ?? "", cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{getValue() ? dueLabel(getValue() as string) : "—"}</span> },
+    { id: "source", header: "Payment", accessorFn: (c) => c.source ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
     { id: "base", header: "Amount", accessorFn: (c) => Number(c.base_amount), meta: right, footer: () => money(sum(confirmed, (c) => Number(c.base_amount))), cell: ({ getValue }) => money(getValue() as number) },
     { id: "fee", header: "Card fee", accessorFn: (c) => Number(c.fee), meta: right, footer: () => money(sum(confirmed, (c) => Number(c.fee))), cell: ({ getValue }) => getValue() ? money(getValue() as number) : <span className="text-ink-faint">—</span> },
     { id: "total", header: "Total", accessorFn: costTotal, meta: right, footer: () => money(sum(confirmed, costTotal)), cell: ({ getValue }) => <strong className="font-medium">{money(getValue() as number)}</strong> },
     { id: "rule", header: "Share", accessorFn: (c) => c.share_rule, cell: ({ row: { original: c } }) => {
       const pct = sharePct(c, km);
-      return <span className="whitespace-nowrap text-[13px] text-ink-soft">{RULES[c.share_rule as Rule]}{c.share_rule !== "none" && pct != null && ` ${Math.round(pct * 10) / 10}%`}</span>;
+      return <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{RULES[c.share_rule as Rule]}{c.share_rule !== "none" && pct != null && ` ${Math.round(pct * 10) / 10}%`}</span>;
     } },
     { id: "share", header: "Tipolo's share", accessorFn: (c) => (c.confirmed ? shareOf(c, km) ?? -1 : -2), meta: right, footer: () => money(sum(confirmed, (c) => shareOf(c, km) ?? 0)),
       cell: ({ row: { original: c } }) => {
         if (!c.confirmed) return <span className="text-ink-faint">—</span>;
         const share = shareOf(c, km);
-        return share == null ? <span className="whitespace-nowrap text-[13px] text-warn">needs kilometres</span> : money(share);
+        return share == null ? <span className="whitespace-nowrap text-[0.8125rem] text-warn">needs kilometres</span> : money(share);
       } },
     { id: "books", header: "In Expenses", accessorFn: (c) => c.inExpenses, meta: right, footer: () => money(sum(shown, (c) => c.inExpenses)),
       cell: ({ row: { original: c } }) => {
@@ -107,10 +114,19 @@ export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onA
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-ink-soft">Full payments, for the record. They don't count in any total or in the Excel file; only the share under In Expenses does.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl">Shared costs</h1>
+          <p className="mt-1 text-sm text-ink-soft">Full payments, for the record. They don't count in any total or in the Excel file; only the share under In Expenses does.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SyncChip sync={sync} />
+          <Button onClick={() => setAdding(true)}><Plus />New shared cost</Button>
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Select className="w-28" value={String(year)} aria-label="Year" onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</Select>
-        <span className="text-[13px] text-ink-soft">
+        <span className="text-[0.8125rem] text-ink-soft">
           {vehiclePct == null ? "The vehicle share needs two odometer readings. "
             : <>Vehicle share <strong className="font-medium text-ink">{Math.round(vehiclePct * 10) / 10}%</strong>: {km!.business.toLocaleString("en-CA")} business km of {km!.driven!.toLocaleString("en-CA")} driven. </>}
           <Link to="/mileage" className="text-accent hover:underline">From Mileage</Link>
@@ -125,18 +141,18 @@ export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onA
           ["In Expenses", money(sum(shown, (c) => c.inExpenses)), "already in the books"],
         ].map(([k, v, d]) => (
           <div key={k} className="rounded-lg border border-border bg-card px-4 py-3">
-            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
+            <div className="text-[0.75rem] font-medium text-ink-faint">{k}</div>
             <div className="mt-1 font-heading text-xl tabular-nums">{v}</div>
-            <div className="text-[12px] text-ink-soft">{d}</div>
+            <div className="text-[0.75rem] text-ink-soft">{d}</div>
           </div>
         ))}
       </div>
 
-      <DataTable name="shared-costs" dense data={shown} columns={columns} initialSort={[{ id: "charged", desc: false }]} onRowClick={setEditing}
+      <DataTable name="shared-costs" dense data={shown} columns={columns} initialSort={[{ id: "charged", desc: true }]} onRowClick={setEditing}
         empty={<EmptyState title={`No shared costs in ${year}`}>Record rent, car and other payments that are only partly the business's.</EmptyState>} />
 
-      {(adding || editing) && <SharedDialog key={editing?.id ?? "new"} cost={editing} onClose={() => { setEditing(null); onAdded(); }} />}
-      {prefill && <ExpenseDialog prefill={prefill} onClose={() => setPosting(null)} onSaved={onChanged} />}
+      {(adding || editing) && <SharedDialog key={editing?.id ?? "new"} cost={editing} onClose={() => { setEditing(null); setAdding(false); }} />}
+      {prefill && <ExpenseDialog prefill={prefill} onClose={() => setPosting(null)} onSaved={sync.changed} />}
     </div>
   );
 }

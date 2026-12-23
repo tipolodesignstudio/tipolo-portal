@@ -51,9 +51,9 @@ export function Combobox({ value, onChange, options, emptyLabel, placeholder, cl
               className={cn("cursor-pointer px-3 py-1.5 text-sm", i === hi && "bg-bg-alt", o.value === value && "font-medium")}>
               <div className="flex items-baseline gap-2">
                 <span className={cn("truncate", !o.value && "text-ink-soft")}>{o.label}</span>
-                {o.meta && <span className="ml-auto shrink-0 text-[12px] tabular-nums text-ink-faint">{o.meta}</span>}
+                {o.meta && <span className="ml-auto shrink-0 text-[0.75rem] tabular-nums text-ink-faint">{o.meta}</span>}
               </div>
-              {o.hint && <div className="truncate text-[12px] text-ink-faint">{o.hint}</div>}
+              {o.hint && <div className="truncate text-[0.75rem] text-ink-faint">{o.hint}</div>}
             </li>
           ))}
           {!shown.length && <li className="px-3 py-2 text-sm text-ink-faint">No match</li>}

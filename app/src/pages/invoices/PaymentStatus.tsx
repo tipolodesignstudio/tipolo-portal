@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Field, Segmented, Select } from "@/components/ui/fields";
 import { localISO } from "@/lib/format";
+import { uiScale } from "@/lib/utils";
 import { settingsQuery } from "@/lib/data/settings";
 import { effectiveStatus, useInvoiceUpdate } from "@/lib/data/invoices";
 
@@ -29,7 +30,7 @@ export function PaymentStatus({ inv }: { inv: Inv }) {
     e.stopPropagation();   // inside a clickable table row
     if (at) return setAt(null);
     const r = btn.current!.getBoundingClientRect();
-    setAt({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - 296)) });
+    setAt({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - 296 * uiScale())) });
   };
   return (
     <>
@@ -76,7 +77,7 @@ function Panel({ inv, at, onClose }: { inv: Inv; at: { top: number; left: number
     <div ref={ref} onClick={(e) => e.stopPropagation()} style={{ top: at.top, left: at.left }}
       className="fixed z-50 w-72 space-y-3 rounded-lg border border-border bg-card p-4 shadow-lg">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium tabular-nums">{inv.number}</span>
+        <span className="text-[0.8125rem] font-medium tabular-nums">{inv.number}</span>
         <Segmented value={paid} onChange={setPaid} options={[{ value: "unpaid", label: "Unpaid" }, { value: "paid", label: "Paid" }]} />
       </div>
       {paid === "paid" ? (
@@ -84,7 +85,7 @@ function Panel({ inv, at, onClose }: { inv: Inv; at: { top: number; left: number
           <Field label="Date paid"><Input type="date" value={day} max={localISO()} onChange={(e) => setDay(e.target.value)} /></Field>
           <Field label="Method"><Select value={method} onChange={(e) => setMethod(e.target.value)}>{[...new Set([...methods, method])].map((m) => <option key={m}>{m}</option>)}</Select></Field>
         </div>
-      ) : wasPaid ? <p className="text-[12.5px] text-ink-soft">Its income entry will be removed.</p> : null}
+      ) : wasPaid ? <p className="text-[0.78125rem] text-ink-soft">Its income entry will be removed.</p> : null}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
         <Button size="sm" onClick={go} disabled={!changed || !day || save.isPending}>Save</Button>

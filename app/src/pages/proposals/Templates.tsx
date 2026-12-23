@@ -56,7 +56,7 @@ export function TemplatesList() {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/proposals" className="inline-flex items-center gap-1 text-[13px] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
+        <Link to="/proposals" className="inline-flex items-center gap-1 text-[0.8125rem] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl">Proposal templates</h1>
@@ -128,24 +128,24 @@ function Editor({ template }: { template: Template | null }) {
     <div className="flex h-screen flex-col">
       <div className="flex flex-wrap items-center gap-3 border-b border-border bg-bg px-5 py-3">
         <div className="min-w-0 flex-1">
-          <Link to="/proposals/templates" className="inline-flex items-center gap-1 text-[12.5px] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Templates</Link>
+          <Link to="/proposals/templates" className="inline-flex items-center gap-1 text-[0.78125rem] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Templates</Link>
           <Input value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} placeholder="Template name, e.g. Residential landscape"
                  className="mt-1 h-9 max-w-md border-transparent bg-transparent px-0 font-heading text-xl hover:border-border focus:px-2" />
         </div>
-        {dirty && <span className="text-[12px] text-warn">Unsaved</span>}
+        {dirty && <span className="text-[0.75rem] text-warn">Unsaved</span>}
         <Button size="sm" onClick={save} disabled={busy}><Save />{busy ? "Saving…" : "Save template"}</Button>
       </div>
       <div className="flex min-h-0 flex-1">
         <div className="min-h-0 w-full overflow-y-auto md:w-[46%] md:shrink-0">
           <div className="space-y-4 p-5">
-            <p className="text-[12.5px] text-ink-faint">Tokens fill in when a proposal is created: {TOKEN_HELP.map((t) => <code key={t} className="mr-1 rounded bg-bg-alt px-1">{t}</code>)}</p>
+            <p className="text-[0.78125rem] text-ink-faint">Tokens fill in when a proposal is created: {TOKEN_HELP.map((t) => <code key={t} className="mr-1 rounded bg-bg-alt px-1">{t}</code>)}</p>
             <div className="flex flex-wrap gap-1 border-b border-border">
               {PARTS.map((pt) => {
                 const n = blocks.filter((b) => (b.part ?? "workplan") === pt.id).length;
                 return (
                   <button key={pt.id} onClick={() => setTab(pt.id)}
-                    className={cn("-mb-px border-b-2 px-3 py-2 text-[13px]", tab === pt.id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>
-                    {pt.label}{n ? <span className="ml-1.5 text-[11px] text-ink-faint">{n}</span> : null}
+                    className={cn("-mb-px border-b-2 px-3 py-2 text-[0.8125rem]", tab === pt.id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>
+                    {pt.label}{n ? <span className="ml-1.5 text-[0.6875rem] text-ink-faint">{n}</span> : null}
                   </button>
                 );
               })}

@@ -119,10 +119,10 @@ function Form({ entry, prefill = {}, onClose, onSaved }: { entry?: TimeEntry; pr
             </Field>
             <div className="pb-2">
               <Checkbox label="Billable" checked={projectBillable && billable} disabled={!projectBillable} onChange={(e) => setBillable(e.target.checked)} />
-              {!projectBillable && <div className="mt-1 text-[12px] text-ink-faint">This project isn't billable.</div>}
+              {!projectBillable && <div className="mt-1 text-[0.75rem] text-ink-faint">This project isn't billable.</div>}
             </div>
           </div>
-          {entry?.invoice_id && <p className="rounded-md bg-bg-alt px-3 py-2 text-[13px] text-ink-soft">This entry is on an invoice — editing it won't change the invoice.</p>}
+          {entry?.invoice_id && <p className="rounded-md bg-bg-alt px-3 py-2 text-[0.8125rem] text-ink-soft">This entry is on an invoice — editing it won't change the invoice.</p>}
           <button type="submit" hidden />
         </form>
       )}

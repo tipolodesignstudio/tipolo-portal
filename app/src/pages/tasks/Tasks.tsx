@@ -68,8 +68,8 @@ export function Tasks() {
               return (
                 <section key={g} className="overflow-hidden rounded-lg border border-border bg-card">
                   <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-                    <h2 className={cn("text-[13px] font-medium", g === "Overdue" ? "text-bad" : "text-ink")}>{g}</h2>
-                    <span className="text-[12px] text-ink-faint">{list.length}</span>
+                    <h2 className={cn("text-[0.8125rem] font-medium", g === "Overdue" ? "text-bad" : "text-ink")}>{g}</h2>
+                    <span className="text-[0.75rem] text-ink-faint">{list.length}</span>
                   </div>
                   <ul className="divide-y divide-border/60">{list.map((t) => <TaskRow key={t.id} task={t} onOpen={setEditing} />)}</ul>
                 </section>

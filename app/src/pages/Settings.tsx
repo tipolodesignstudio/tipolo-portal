@@ -10,7 +10,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Checkbox, Field, Textarea } from "@/components/ui/fields";
 import { useConfirm } from "@/components/ui/confirm";
-import { cn } from "@/lib/utils";
+import { cn, rem, uiScale } from "@/lib/utils";
 import { money } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { GmailTab } from "@/pages/settings/GmailTab";
@@ -48,7 +48,7 @@ export function Settings() {
       </div>
       <div className="flex flex-wrap gap-1 border-b border-border">
         {TABS.map(([id, label]) => (
-          <button key={id} onClick={() => choose(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
+          <button key={id} onClick={() => choose(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[0.84375rem]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
         ))}
       </div>
       {error ? <div className="rounded-md bg-bad-bg px-4 py-3 text-sm text-bad">{(error as Error).message}</div>
@@ -128,10 +128,10 @@ function ImageSetting({ s, field, prefix, title, hint, box }: {
   return (
     <Card>
       <CardTitle>{title}</CardTitle>
-      <p className="mt-1 text-[13px] text-ink-soft">{hint}</p>
+      <p className="mt-1 text-[0.8125rem] text-ink-soft">{hint}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <div className={cn("grid place-items-center overflow-hidden rounded-md border border-border bg-bg", box)}>
-          {url ? <img src={url} alt={title} className="max-h-full max-w-full" /> : <span className="text-[12px] text-ink-faint">None</span>}
+          {url ? <img src={url} alt={title} className="max-h-full max-w-full" /> : <span className="text-[0.75rem] text-ink-faint">None</span>}
         </div>
         <label>
           <input type="file" accept="image/*" hidden onChange={async (e) => {
@@ -167,7 +167,7 @@ function Rates({ s }: { s: S }) {
     <div className="space-y-6">
       <Card>
         <CardTitle>Staff rates</CardTitle>
-        <p className="mt-1 text-[13px] text-ink-soft">One row per tier. The <strong>default</strong> tier is the rate a proposal quotes and the one a project falls back to when neither it nor its client sets a rate. The whole list prints as the proposal's rate card.</p>
+        <p className="mt-1 text-[0.8125rem] text-ink-soft">One row per tier. The <strong>default</strong> tier is the rate a proposal quotes and the one a project falls back to when neither it nor its client sets a rate. The whole list prints as the proposal's rate card.</p>
         <ul className="mt-4 divide-y divide-border/60">
           {s.staff_tiers.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
@@ -175,8 +175,8 @@ function Rates({ s }: { s: S }) {
               <span className="text-ink-faint">$</span>
               <Input className="w-24 text-right tabular-nums" type="number" step="0.01" min="0" defaultValue={t.hourly_rate ?? ""}
                 onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== (t.hourly_rate ?? null)) run(() => updateTier(t.id, { hourly_rate: v })); }} />
-              <span className="text-[12.5px] text-ink-faint">/ hour</span>
-              <label className="ml-2 flex items-center gap-1.5 text-[13px]">
+              <span className="text-[0.78125rem] text-ink-faint">/ hour</span>
+              <label className="ml-2 flex items-center gap-1.5 text-[0.8125rem]">
                 <input type="radio" name="default-tier" className="accent-accent" checked={!!t.is_default} onChange={() => run(() => setDefaultTier(t.id), "Default rate set")} />default
               </label>
               <button title="Delete" className="ml-auto text-ink-faint hover:text-bad" onClick={async () => {
@@ -198,7 +198,7 @@ function Rates({ s }: { s: S }) {
           <Field label="Hours in a working day"><Input className="w-28" type="number" step="0.25" min="0.25" value={hoursPerDay} onChange={(e) => setHoursPerDay(e.target.value)}
             onBlur={() => { const v = Math.max(0.25, Number(hoursPerDay) || 8); if (v !== Number(s.hours_per_day)) save({ hours_per_day: v }, "Saved"); }} /></Field>
         </div>
-        <p className="mt-2 text-[13px] text-ink-soft">A day rate is the hourly rate times this, so there's no second figure to keep in step.
+        <p className="mt-2 text-[0.8125rem] text-ink-soft">A day rate is the hourly rate times this, so there's no second figure to keep in step.
           {def?.hourly_rate != null && hours > 0 && <> At {money(def.hourly_rate)}/hour that's <strong>{money(Number(def.hourly_rate) * hours)}</strong> a day.</>}</p>
       </Card>
     </div>
@@ -247,16 +247,16 @@ function StaffCosts() {
   return (
     <Card>
       <CardTitle>Staff</CardTitle>
-      <p className="mt-1 text-[13px] text-ink-soft">What an hour of each person's time costs the studio — their pay, without the overhead the charge-out rate carries. Every hour they log, billable or not, counts as a <strong>labour expense</strong> at this rate. Changing a rate applies to hours logged from then on; hours logged before a first rate is set take it too.</p>
+      <p className="mt-1 text-[0.8125rem] text-ink-soft">What an hour of each person's time costs the studio — their pay, without the overhead the charge-out rate carries. Every hour they log, billable or not, counts as a <strong>labour expense</strong> at this rate. Changing a rate applies to hours logged from then on; hours logged before a first rate is set take it too.</p>
       <ul className="mt-4 divide-y divide-border/60">
         {staff.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
             <ColourPick p={p} />
-            <span className="min-w-40 flex-1 text-sm">{p.full_name || p.email}<span className="ml-2 text-[12px] text-ink-faint">{p.email}</span></span>
+            <span className="min-w-40 flex-1 text-sm">{p.full_name || p.email}<span className="ml-2 text-[0.75rem] text-ink-faint">{p.email}</span></span>
             <span className="text-ink-faint">$</span>
             <Input className="w-24 text-right tabular-nums" type="number" step="0.01" min="0" placeholder="—" defaultValue={p.cost_rate ?? ""}
               onBlur={(e) => commit(p.id, e.target.value, p.cost_rate)} />
-            <span className="text-[12.5px] text-ink-faint">/ hour</span>
+            <span className="text-[0.78125rem] text-ink-faint">/ hour</span>
           </li>
         ))}
       </ul>
@@ -271,9 +271,9 @@ function AddressLookup({ s }: { s: S }) {
   return (
     <Card>
       <CardTitle>Address lookup</CardTitle>
-      <p className="mt-1 text-[13px] text-ink-soft">A Geoapify API key turns on address suggestions in client forms. Picking a suggestion fills the city, province and postal code.</p>
+      <p className="mt-1 text-[0.8125rem] text-ink-soft">A Geoapify API key turns on address suggestions in client forms. Picking a suggestion fills the city, province and postal code.</p>
       <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); save({ geoapify_key: key.trim() || null }, key.trim() ? "Address lookup on" : "Address lookup off"); }}>
-        <Input className="max-w-sm font-mono text-[13px]" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Geoapify API key" autoComplete="off" spellCheck={false} />
+        <Input className="max-w-sm font-mono text-[0.8125rem]" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Geoapify API key" autoComplete="off" spellCheck={false} />
         <Button type="submit" disabled={busy || key.trim() === (s.geoapify_key ?? "")}>Save</Button>
       </form>
     </Card>
@@ -291,7 +291,7 @@ function Taxes({ s }: { s: S }) {
   return (
     <Card>
       <CardTitle>Tax lines</CardTitle>
-      <p className="mt-1 text-[13px] text-ink-soft">Offered on invoices, applied to the subtotal in this order. The house invoice leaves them off unless you tick them.</p>
+      <p className="mt-1 text-[0.8125rem] text-ink-soft">Offered on invoices, applied to the subtotal in this order. The house invoice leaves them off unless you tick them.</p>
       <ul className="mt-4 space-y-2">
         {rows.map((t, i) => (
           <li key={i} className="flex flex-wrap items-center gap-2">
@@ -331,16 +331,16 @@ function Numbering({ s }: { s: S }) {
     <div className={COLS}>
       <Card>
         <CardTitle>Job numbers</CardTitle>
-        <p className="mt-1 text-[13px] text-ink-soft">Jobs are numbered <code>YYNNN</code>: a proposal draws the next one and keeps it as the project number when converted. Invoices are <code>YYNNN-XXX</code>, the project number plus a count from 001.</p>
+        <p className="mt-1 text-[0.8125rem] text-ink-soft">Jobs are numbered <code>YYNNN</code>: a proposal draws the next one and keeps it as the project number when converted. Invoices are <code>YYNNN-XXX</code>, the project number plus a count from 001.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div><div className="text-[13px] text-ink-soft">Sequence year</div><div className="mt-1 font-heading text-2xl">{now}</div></div>
-          <div><div className="text-[13px] text-ink-soft">Next job number</div><div className="mt-1 font-heading text-2xl tabular-nums">{yy}{String(next0).padStart(3, "0")}</div></div>
+          <div><div className="text-[0.8125rem] text-ink-soft">Sequence year</div><div className="mt-1 font-heading text-2xl">{now}</div></div>
+          <div><div className="text-[0.8125rem] text-ink-soft">Next job number</div><div className="mt-1 font-heading text-2xl tabular-nums">{yy}{String(next0).padStart(3, "0")}</div></div>
         </div>
-        {rolled && <p className="mt-2 text-[12.5px] text-ink-faint">The counter still reads {s.job_seq_year}; it rolls over on the next number drawn.</p>}
+        {rolled && <p className="mt-2 text-[0.78125rem] text-ink-faint">The counter still reads {s.job_seq_year}; it rolls over on the next number drawn.</p>}
       </Card>
       <Card>
         <CardTitle>The January reset</CardTitle>
-        <p className="mt-1 text-[13px] text-ink-soft">On the first job number of a new year the count restarts and <code>{yy}001</code> is created as that year's internal project, the one you log studio time against. Client work starts at the number below, so the range beneath it stays with the studio.</p>
+        <p className="mt-1 text-[0.8125rem] text-ink-soft">On the first job number of a new year the count restarts and <code>{yy}001</code> is created as that year's internal project, the one you log studio time against. Client work starts at the number below, so the range beneath it stays with the studio.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Client work starts at"><Input type="number" min="1" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
           <Field label="Override the next number" hint="Only to line up with numbers already issued elsewhere."><Input type="number" min="1" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
@@ -411,10 +411,10 @@ function useColWidths(key: string, defaults: Record<string, number>) {
   const resize = (col: string, min = 48) => ({
     onPointerDown: (e: React.PointerEvent<HTMLSpanElement>) => {
       e.preventDefault();
-      const el = e.currentTarget, x0 = e.clientX, w0 = w[col];
+      const el = e.currentTarget, x0 = e.clientX, w0 = w[col], scale = uiScale();
       el.setPointerCapture(e.pointerId);
       let last = w0;
-      const move = (ev: PointerEvent) => { last = Math.max(min, Math.min(640, Math.round(w0 + ev.clientX - x0))); setW((v) => ({ ...v, [col]: last })); };
+      const move = (ev: PointerEvent) => { last = Math.max(min, Math.min(640, Math.round(w0 + (ev.clientX - x0) / scale))); setW((v) => ({ ...v, [col]: last })); };
       const up = () => {
         el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
         setW((v) => { const next = { ...v, [col]: last }; try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* */ } return next; });
@@ -428,10 +428,10 @@ function useColWidths(key: string, defaults: Record<string, number>) {
 
 function HeadCell({ children, width, grip }: { children: React.ReactNode; width?: number; grip?: React.HTMLAttributes<HTMLSpanElement> }) {
   return (
-    <div className={cn("relative shrink-0 select-none px-3", width == null && "min-w-0 flex-1")} style={width != null ? { width } : undefined}>
+    <div className={cn("relative shrink-0 select-none px-3", width == null && "min-w-0 flex-1")} style={width != null ? { width: rem(width) } : undefined}>
       {children}
       {grip && <span {...grip} title="Drag to resize · double-click to reset"
-        className="absolute -right-[7px] top-0 z-10 flex h-full w-3 cursor-col-resize justify-center after:h-full after:w-px after:bg-border hover:after:w-0.5 hover:after:bg-ink-faint" />}
+        className="absolute -right-[0.4375rem] top-0 z-10 flex h-full w-3 cursor-col-resize justify-center after:h-full after:w-px after:bg-border hover:after:w-0.5 hover:after:bg-ink-faint" />}
     </div>
   );
 }
@@ -451,8 +451,8 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
   return (
     <Card>
       <CardTitle>{title}</CardTitle>
-      <p className="mt-1 text-[13px] text-ink-soft">{hint}</p>
-      <div className="mt-3 flex items-center gap-2 border-b border-border pb-1.5 text-[12px] font-medium text-ink-faint">
+      <p className="mt-1 text-[0.8125rem] text-ink-soft">{hint}</p>
+      <div className="mt-3 flex items-center gap-2 border-b border-border pb-1.5 text-[0.75rem] font-medium text-ink-faint">
         <span className="w-4 shrink-0" />
         <HeadCell width={w.code} grip={resize("code")}>Code</HeadCell>
         {exp ? <>
@@ -465,11 +465,11 @@ function CategoryList({ table, title, hint }: { table: "client_categories" | "ex
         {rows.map((c) => (
           <li key={c.id} {...drag.row(c)} className={cn("flex items-center gap-2 py-1.5", drag.dragging === c.id && "opacity-40")}>
             <Grip {...drag.handle(c)} />
-            <Input style={{ width: w.code }} className={cn("h-8 shrink-0 border-transparent uppercase tabular-nums placeholder:normal-case hover:border-border", table === "expense_categories" && !c.code_locked && "text-ink-soft")}
+            <Input style={{ width: rem(w.code) }} className={cn("h-8 shrink-0 border-transparent uppercase tabular-nums placeholder:normal-case hover:border-border", table === "expense_categories" && !c.code_locked && "text-ink-soft")}
               key={c.code ?? ""} placeholder="Code" defaultValue={c.code ?? ""} title={table === "expense_categories" ? (c.code_locked ? "Typed code — stays put. Clear it to follow the list order." : "Follows the list order") : undefined}
               onBlur={(e) => e.target.value.trim().toUpperCase() !== (c.code ?? "") && run(() => categoryRecode(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-            <Input style={exp ? { width: w.name } : undefined} className={cn("h-8 border-transparent hover:border-border", exp ? "shrink-0" : "min-w-0 flex-1")} defaultValue={c.name}
+            <Input style={exp ? { width: rem(w.name) } : undefined} className={cn("h-8 border-transparent hover:border-border", exp ? "shrink-0" : "min-w-0 flex-1")} defaultValue={c.name}
               onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.name && run(() => categoryRename(table, c.id, e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
             {table === "expense_categories" && (
@@ -506,7 +506,7 @@ function MethodList({ field, title }: { field: "expense_payment_methods" | "inco
   const items = drag.rows;
   return (
     <div>
-      <div className="mb-1 text-[13px] font-medium text-ink-soft">{title}</div>
+      <div className="mb-1 text-[0.8125rem] font-medium text-ink-soft">{title}</div>
       <ul className="divide-y divide-border/60">
         {items.map((m, i) => (
           <li key={m} {...drag.row(m)} className={cn("flex items-center gap-2 py-1", drag.dragging === m && "opacity-40")}>
@@ -533,7 +533,7 @@ function Lists() {
       <CategoryList table="client_categories" title="Client categories" hint="One per client; filterable on the Clients list." />
       <Card>
         <CardTitle>Payment methods</CardTitle>
-        <p className="mt-1 text-[13px] text-ink-soft">The choices on an expense or a payment, and the dropdowns in the Excel tracker.</p>
+        <p className="mt-1 text-[0.8125rem] text-ink-soft">The choices on an expense or a payment, and the dropdowns in the Excel tracker.</p>
         <div className="mt-3 grid gap-6 sm:grid-cols-2">
           <MethodList field="expense_payment_methods" title="Expenses" />
           <MethodList field="income_payment_methods" title="Income" />
@@ -570,7 +570,7 @@ function ProjectTypes() {
   return (
     <Card>
       <CardTitle>Project types</CardTitle>
-      <p className="mt-1 text-[13px] text-ink-soft">The icon on each project and proposal. Archived types stay on the work that has them but drop out of the pickers.</p>
+      <p className="mt-1 text-[0.8125rem] text-ink-soft">The icon on each project and proposal. Archived types stay on the work that has them but drop out of the pickers.</p>
       <ul className="mt-3 divide-y divide-border/60">
         {drag.rows.map((t) => (
           <li key={t.key} {...drag.row(t)} className={cn("flex items-center gap-2 py-1.5", drag.dragging === t.key && "opacity-50", t.archived && "opacity-60")}>
@@ -641,7 +641,7 @@ function DriveTab() {
           <Badge tone={on ? "green" : "grey"}>{on ? "Connected" : "Not connected"}</Badge>
           {on ? <Button variant="ghost" size="sm" onClick={() => drive.disconnect()}>Disconnect</Button>
             : <Button size="sm" onClick={() => drive.connect({ email: session?.user.email }).catch((e) => toast.error((e as Error).message))}>Connect Google Drive</Button>}
-          <span className="text-[12.5px] text-ink-faint">Each person connects once per browser session.</span>
+          <span className="text-[0.78125rem] text-ink-faint">Each person connects once per browser session.</span>
         </div>
       </Card>
       <FolderCard title="Accounting folder" connected={on} linked={!!st?.drive_folder_id}
@@ -680,7 +680,7 @@ function FolderCard({ title, connected, linked, detail, hint, onLink }: {
         <Input className="min-w-64 flex-1" placeholder="https://drive.google.com/drive/folders/…" value={link} onChange={(e) => setLink(e.target.value)} />
         <Button type="submit" variant="subtle" disabled={!connected || !link.trim() || busy}><ExternalLink />{busy ? "Linking…" : linked ? "Re-link" : "Link folder"}</Button>
       </form>
-      <p className="mt-2 text-[12.5px] text-ink-faint">{hint}</p>
+      <p className="mt-2 text-[0.78125rem] text-ink-faint">{hint}</p>
     </Card>
   );
 }

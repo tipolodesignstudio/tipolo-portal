@@ -84,12 +84,12 @@ export function AddressInput({ value, onChange, onPick, className, placeholder }
               onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}
               className={cn("flex cursor-pointer items-start gap-2 px-3 py-2 text-sm", i === active && "bg-bg-alt")}>
               <MapPin className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
-              <span className="min-w-0"><span className="block truncate">{h.label}</span><span className="block truncate text-[12px] text-ink-faint">{h.sub}</span></span>
+              <span className="min-w-0"><span className="block truncate">{h.label}</span><span className="block truncate text-[0.75rem] text-ink-faint">{h.sub}</span></span>
             </li>
           ))}
         </ul>
       )}
-      {error && <div className="mt-1 text-[12px] text-bad">{error}</div>}
+      {error && <div className="mt-1 text-[0.75rem] text-bad">{error}</div>}
     </div>
   );
 }

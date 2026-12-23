@@ -21,7 +21,7 @@ const columns: ColumnDef<Proposal, unknown>[] = [
   },
   {
     id: "version", header: "Version", accessorFn: (p) => p.version ?? 1, meta: { className: "w-16" },
-    cell: ({ getValue }) => <span className="tabular-nums text-[13px] text-ink-soft">v{getValue() as number}</span>,
+    cell: ({ getValue }) => <span className="tabular-nums text-[0.8125rem] text-ink-soft">v{getValue() as number}</span>,
   },  {
     id: "title", header: "Proposal", accessorFn: (p) => p.title, meta: { className: "w-px whitespace-nowrap" },
     cell: ({ row: { original: p } }) => (
@@ -34,7 +34,7 @@ const columns: ColumnDef<Proposal, unknown>[] = [
 
   {
     id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", meta: { className: "w-64" },
-    cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span>,
+    cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span>,
   },
   {
     id: "subtotal", header: "Fee", accessorFn: (p) => Number(p.subtotal) || 0, meta: { align: "right", className: "w-32" },
@@ -45,16 +45,16 @@ const columns: ColumnDef<Proposal, unknown>[] = [
     cell: ({ row: { original: p } }) => {
       if (!p.deadline) return <span className="text-ink-faint">—</span>;
       const late = p.status === "draft" && p.deadline < localISO();
-      return <span className={cn("whitespace-nowrap text-[13px]", late ? "font-medium text-bad" : "text-ink-soft")} title={late ? "Past the deadline" : undefined}>{date(p.deadline)}</span>;
+      return <span className={cn("whitespace-nowrap text-[0.8125rem]", late ? "font-medium text-bad" : "text-ink-soft")} title={late ? "Past the deadline" : undefined}>{date(p.deadline)}</span>;
     },
   },
   {
     id: "sent", header: "Date sent", accessorFn: (p) => p.sent_date ?? "", meta: { className: "w-28" },
-    cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{getValue() ? date(getValue() as string) : "—"}</span>,
+    cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{getValue() ? date(getValue() as string) : "—"}</span>,
   },
   {
     id: "valid", header: "Valid until", accessorFn: (p) => p.valid_until ?? "", meta: { className: "w-28" },
-    cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{getValue() ? date(getValue() as string) : "—"}</span>,
+    cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{getValue() ? date(getValue() as string) : "—"}</span>,
   },
   {
     id: "status", header: "Status", accessorFn: (p) => p.status, meta: { className: "w-28" },

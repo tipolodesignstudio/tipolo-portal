@@ -16,7 +16,7 @@ import { Checkbox, Field } from "@/components/ui/fields";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/data-table";
 import { useConfirm } from "@/components/ui/confirm";
-import { cn } from "@/lib/utils";
+import { cn, uiScale } from "@/lib/utils";
 import { date, localISO } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
 import {
@@ -173,7 +173,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
     el.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
       const box = split.current!.getBoundingClientRect();
-      setEditW(`${Math.min(Math.max(ev.clientX - box.left, 360), box.width - 380)}px`);
+      setEditW(`${Math.min(Math.max(ev.clientX - box.left, 360 * uiScale()), box.width - 380 * uiScale())}px`);
     };
     const up = () => {
       el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up);
@@ -192,9 +192,9 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
     : tab === "client" ? <RecipientPanel proposal={p} editable={editable} heading="Client" />
     : tab === "feesheet" ? (
       <div className="rounded-md border border-border bg-card p-4">
-        <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-faint">Fee schedule</div>
+        <div className="mb-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">Fee schedule</div>
         <FeeEditor items={items} editable={editable} onChange={(x) => { setItems(x); touched(); }} />
-        <p className="mt-3 text-[12px] text-ink-faint">Read from the PDF. These lines set the project's budget when the proposal is converted, and become the Budget column of its invoices — worth checking against the PDF beside them.</p>
+        <p className="mt-3 text-[0.75rem] text-ink-faint">Read from the PDF. These lines set the project's budget when the proposal is converted, and become the Budget column of its invoices — worth checking against the PDF beside them.</p>
       </div>
     ) : (
       <BlockList key={tab} part={tab as Part} blocks={blocks} setBlocks={setBlocks} items={items} setItems={setItems}
@@ -209,14 +209,14 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       {/* bar */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-5 py-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[12.5px] text-ink-faint">
+          <div className="flex flex-wrap items-center gap-1.5 text-[0.78125rem] text-ink-faint">
             <Link to="/proposals" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
             {p.client && <>·<Link to="/clients/$id" params={{ id: p.client.id }} className="hover:text-ink">{p.client.name}</Link></>}
             {p.source_pdf_path && <>·<button onClick={openSource} className="inline-flex items-center gap-1 hover:text-ink">{sourceName(p.source_pdf_path)}<ExternalLink className="size-3" /></button></>}
             ·<label className={cn("inline-flex items-center gap-1", s === "draft" && p.deadline && p.deadline < localISO() && "text-bad")} title="When it's due to the client">
               Deadline
               <input type="date" key={p.deadline ?? ""} defaultValue={p.deadline ?? ""}
-                className="h-6 rounded border border-transparent bg-transparent px-1 text-[12.5px] hover:border-border focus:border-accent/50 focus:outline-none"
+                className="h-6 rounded border border-transparent bg-transparent px-1 text-[0.78125rem] hover:border-border focus:border-accent/50 focus:outline-none"
                 onChange={(e) => { const v = e.target.value; if (v && v !== p.deadline) save.mutate({ id: p.id, patch: { deadline: v } }, { onSuccess: () => toast.success("Deadline saved"), onError: (er) => toast.error(er.message) }); }} />
             </label>
           </div>
@@ -224,11 +224,11 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
             {p.number && <span className="tabular-nums text-ink-faint">{p.number}</span>}
             <span className="truncate">{title || "Untitled proposal"}</span>
             <StatusBadge proposal status={p.status} />
-            <button type="button" onClick={() => setTab("versions")} className="text-[13px] font-normal tabular-nums text-ink-faint hover:text-ink" title="Versions">v{p.version ?? 1}</button>
+            <button type="button" onClick={() => setTab("versions")} className="text-[0.8125rem] font-normal tabular-nums text-ink-faint hover:text-ink" title="Versions">v{p.version ?? 1}</button>
           </h1>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {dirty && <span className="text-[12px] text-warn">Unsaved</span>}
+          {dirty && <span className="text-[0.75rem] text-warn">Unsaved</span>}
           {(editable || dirty) && <Button variant="outline" size="sm" onClick={doSave} disabled={!dirty || save.isPending}><Save />Save</Button>}
           {pdfBacked
             ? <Button variant="outline" size="sm" onClick={openSource} disabled={!p.source_pdf_path}><ExternalLink />Open PDF</Button>
@@ -257,7 +257,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       </div>
 
       {p.converted_project && (
-        <div className="border-b border-border bg-ok-bg px-5 py-2 text-[13px] text-ok">
+        <div className="border-b border-border bg-ok-bg px-5 py-2 text-[0.8125rem] text-ok">
           Converted to project <Link className="font-medium underline" to="/projects/$id" params={{ id: p.converted_project.id }}>{p.converted_project.number}</Link>.
         </div>
       )}
@@ -277,8 +277,8 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
           <div className="space-y-4 p-5">
             {/* title and scope */}
             {(
-              <div className="grid grid-cols-[1fr_150px] gap-3 sm:grid-cols-[1fr_150px_150px]">
-                <Field label="Project title">
+              <div className="grid grid-cols-[1fr_9.375rem] gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_9.375rem_9.375rem]">
+                <Field label="Project title" className="sm:col-span-2 xl:col-span-1">
                   <Input value={title} onChange={(e) => { setTitle(e.target.value); touched(); }} />
                 </Field>
                 <Field label="Project type">
@@ -293,9 +293,9 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
             <div className="flex flex-wrap gap-1 border-b border-border">
               {tabs.map((t) => (
                 <button key={t.id} onClick={() => setTab(t.id)}
-                  className={cn("-mb-px border-b-2 px-3 py-2 text-[13px] transition-colors",
+                  className={cn("-mb-px border-b-2 px-3 py-2 text-[0.8125rem] transition-colors",
                     tab === t.id ? "border-accent font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink")}>
-                  {t.label}{t.n ? <span className="ml-1.5 text-[11px] text-ink-faint">{t.n}</span> : null}
+                  {t.label}{t.n ? <span className="ml-1.5 text-[0.6875rem] text-ink-faint">{t.n}</span> : null}
                 </button>
               ))}
             </div>

@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { cn, rem } from "@/lib/utils";
 import { hours, localISO, money } from "@/lib/format";
 import { Card, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
@@ -29,9 +29,9 @@ const NO_FILTER = { projectId: "", categoryId: "", billable: "", billed: "" } as
 function Stat({ label, value, sub, to, tone, colour }: { label: string; value: React.ReactNode; sub?: React.ReactNode; to?: string; tone?: "bad" | "warn"; colour?: string }) {
   const body = (
     <Card className={cn("h-full py-4 transition-shadow", to && "group-hover:shadow-md", colour && "border-l-4")} style={colour ? { borderLeftColor: colour } : undefined}>
-      <div className="text-[12px] font-medium text-ink-faint">{label}</div>
+      <div className="text-[0.75rem] font-medium text-ink-faint">{label}</div>
       <div className={cn("mt-1 font-heading text-2xl tabular-nums", tone === "bad" && "text-bad", tone === "warn" && "text-warn")} style={colour && !tone ? { color: colour } : undefined}>{value}</div>
-      {sub && <div className="mt-0.5 text-[12.5px] text-ink-soft">{sub}</div>}
+      {sub && <div className="mt-0.5 text-[0.78125rem] text-ink-soft">{sub}</div>}
     </Card>
   );
   return to ? <Link to={to} className="group block">{body}</Link> : body;
@@ -127,20 +127,20 @@ export function Home() {
         <Stat label="Hours this week" value={hours(weekMin)} sub={weekMin ? `${Math.round((weekBillable / weekMin) * 100)}% billable` : "nothing logged yet"} to="/timesheets" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
         <Card>
           <div className="flex items-baseline justify-between">
             <CardTitle>Income and expenses, {year}</CardTitle>
-            <Link to="/expenses" className="text-[12.5px] text-accent hover:underline">Income &amp; Expenses</Link>
+            <Link to="/expenses" className="text-[0.78125rem] text-accent hover:underline">Income &amp; Expenses</Link>
           </div>
           <div className="mt-3 h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthly} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: 12 }} />
-                <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: "#8B8B93", fontSize: 12 }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
-                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: 13 }} />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: rem(12) }} />
+                <YAxis tickLine={false} axisLine={false} width={68} tick={{ fill: "#8B8B93", fontSize: rem(12) }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
+                <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: rem(13) }} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: rem(12) }} />
                 <Bar dataKey="Income" fill={CHART.income} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 <Bar dataKey="Expenses" stackId="out" fill={CHART.expenses} isAnimationActive={false} />
                 <Bar dataKey="Labour" stackId="out" fill={CHART.labour} radius={[3, 3, 0, 0]} isAnimationActive={false} />
@@ -155,11 +155,11 @@ export function Home() {
         </div>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2 [&>*]:min-w-0">
       <Card className="p-0">
         <div className="flex items-baseline justify-between px-5 pt-5">
           <CardTitle>My tasks</CardTitle>
-          <Link to="/tasks" className="text-[12.5px] text-accent hover:underline">All tasks</Link>
+          <Link to="/tasks" className="text-[0.78125rem] text-accent hover:underline">All tasks</Link>
         </div>
         <QuickAdd className="px-5 pb-3 pt-3" />
         {myTasks.length ? (
@@ -167,23 +167,23 @@ export function Home() {
             {myTasks.slice(0, 8).map((t) => <TaskRow key={t.id} task={t} onOpen={setTask} />)}
           </ul>
         ) : <p className="border-t border-border/70 px-5 py-3 text-sm text-ink-faint">Nothing due this week.</p>}
-        {myTasks.length > 8 && <Link to="/tasks" className="block border-t border-border/70 px-5 py-2.5 text-[12.5px] text-ink-faint hover:text-ink">{myTasks.length - 8} more</Link>}
+        {myTasks.length > 8 && <Link to="/tasks" className="block border-t border-border/70 px-5 py-2.5 text-[0.78125rem] text-ink-faint hover:text-ink">{myTasks.length - 8} more</Link>}
       </Card>
 
       <Card className="p-0">
         <div className="flex items-baseline justify-between px-5 pt-5">
           <CardTitle>Proposal pipeline</CardTitle>
-          <Link to="/pipeline" className="text-[12.5px] text-accent hover:underline">Pipeline</Link>
+          <Link to="/pipeline" className="text-[0.78125rem] text-accent hover:underline">Pipeline</Link>
         </div>
         {open.length ? (
           <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
             {open.map((p) => (
               <li key={p.id}>
-                <Link to="/proposals/$id" params={{ id: p.id }} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[56px_1fr_110px_90px]">
+                <Link to="/proposals/$id" params={{ id: p.id }} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[3.5rem_1fr_6.875rem_5.625rem]">
                   <span className="tabular-nums text-ink-faint">{p.number}</span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{p.title}</span>
-                    <span className={cn("block truncate text-[12px]", p.status === "sent" && p.valid_until && p.valid_until < today ? "text-bad" : "text-ink-faint")}>
+                    <span className={cn("block truncate text-[0.75rem]", p.status === "sent" && p.valid_until && p.valid_until < today ? "text-bad" : "text-ink-faint")}>
                       {p.client?.name}{p.status === "sent" && p.valid_until ? ` · valid to ${shortDate(p.valid_until)}` : ""}{p.status === "sent" && p.valid_until && p.valid_until < today ? " (lapsed)" : ""}
                     </span>
                   </span>
@@ -201,17 +201,17 @@ export function Home() {
       <Card className="p-0">
         <div className="flex items-baseline justify-between px-5 pt-5">
           <CardTitle>Approved &amp; active projects</CardTitle>
-          <Link to="/projects" className="text-[12.5px] text-accent hover:underline">All projects</Link>
+          <Link to="/projects" className="text-[0.78125rem] text-accent hover:underline">All projects</Link>
         </div>
         {active.length || approved.length ? (
           <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
             {approved.map((p) => (
               <li key={p.id}>
-                <Link to="/proposals/$id" params={{ id: p.id }} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[56px_1fr_220px_70px_90px]">
+                <Link to="/proposals/$id" params={{ id: p.id }} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[3.5rem_1fr_13.75rem_4.375rem_5.625rem]">
                   <span className="tabular-nums text-ink-faint">{p.number}</span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{p.title}</span>
-                    <span className="block truncate text-[12px] text-ink-faint">{p.client?.name} · approved, not a project yet</span>
+                    <span className="block truncate text-[0.75rem] text-ink-faint">{p.client?.name} · approved, not a project yet</span>
                   </span>
                   <span className="hidden text-right tabular-nums text-ink-soft sm:block">{p.subtotal ? money(p.subtotal) : ""}</span>
                   <span className="hidden sm:block" />
@@ -221,11 +221,11 @@ export function Home() {
             ))}
             {active.map((p) => (
               <li key={p.id}>
-                <Link to="/projects/$id" params={{ id: p.id }} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[56px_1fr_220px_70px_90px]">
+                <Link to="/projects/$id" params={{ id: p.id }} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 px-5 py-3 text-sm hover:bg-bg/60 sm:grid-cols-[3.5rem_1fr_13.75rem_4.375rem_5.625rem]">
                   <span className="tabular-nums text-ink-faint">{p.number}</span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{p.title}</span>
-                    <span className={cn("block truncate text-[12px]", p.due_date && p.due_date < today ? "text-bad" : "text-ink-faint")}>
+                    <span className={cn("block truncate text-[0.75rem]", p.due_date && p.due_date < today ? "text-bad" : "text-ink-faint")}>
                       {p.client?.name}{p.due_date ? ` · due ${shortDate(p.due_date)}` : ""}{p.due_date && p.due_date < today ? " (past)" : ""}
                     </span>
                   </span>

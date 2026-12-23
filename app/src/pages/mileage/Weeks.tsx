@@ -50,15 +50,15 @@ export function Weeks({ weeks, trips, hints, onAdd }: { weeks: Week[]; trips: Tr
     <section className="rounded-lg border border-border bg-card">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-base">Any business driving?</h2>
-        <p className="text-[13px] text-ink-soft">{weeks.length === 1 ? "One week has" : `${weeks.length} weeks have`} no trip yet. Add only trips you can confirm.</p>
+        <p className="text-[0.8125rem] text-ink-soft">{weeks.length === 1 ? "One week has" : `${weeks.length} weeks have`} no trip yet. Add only trips you can confirm.</p>
       </div>
       <ul className="divide-y divide-border">
         {(all ? weeks : weeks.slice(0, SHOWN)).map((w) => {
           const seen = hints.filter((h) => h.date >= w.start && h.date <= w.end);
           return (
             <li key={w.start} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-              <div className="min-w-52 flex-1"><div className="text-[13.5px]">{weekLabel(w)}</div>
-                {seen.length > 0 && <div className="text-[12px] text-ink-faint">In the books: {seen.map((h) => `${h.text}, ${date(h.date)}`).join("; ")}</div>}</div>
+              <div className="min-w-52 flex-1"><div className="text-[0.84375rem]">{weekLabel(w)}</div>
+                {seen.length > 0 && <div className="text-[0.75rem] text-ink-faint">In the books: {seen.map((h) => `${h.text}, ${date(h.date)}`).join("; ")}</div>}</div>
               <div className="flex flex-wrap gap-1.5">
                 {usual.map((t) => <Button key={t.id} size="sm" variant="outline" disabled={busy} title={[t.description, `${Number(t.km)} km`].filter(Boolean).join(", ")} onClick={() => repeat(w, t)}><RotateCcw />{t.trip_to!.split(",")[0]}</Button>)}
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => onAdd({ trip_date: w.friday <= today ? w.friday : today })}><Plus />{usual.length ? "Another trip" : "Add trip"}</Button>
@@ -68,7 +68,7 @@ export function Weeks({ weeks, trips, hints, onAdd }: { weeks: Week[]; trips: Tr
           );
         })}
       </ul>
-      {weeks.length > SHOWN && <button className="w-full border-t border-border px-4 py-2 text-left text-[13px] text-accent hover:underline" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${weeks.length} weeks`}</button>}
+      {weeks.length > SHOWN && <button className="w-full border-t border-border px-4 py-2 text-left text-[0.8125rem] text-accent hover:underline" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${weeks.length} weeks`}</button>}
     </section>
   );
 }

@@ -6,16 +6,16 @@ import * as React from "react";
 import { toast } from "sonner";
 import { undoable } from "@/lib/undo";
 import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, rem, uiScale } from "@/lib/utils";
 import { minutesToHM } from "@/lib/format";
 import { useTimeEntryMutations } from "@/lib/data/projects";
 import type { WeekEntry } from "@/lib/data/time";
 import { StaffAvatar, useStaff, type Staff } from "@/lib/staff";
 import type { TimePrefill } from "@/components/time/TimeEntryDialog";
 
-const HOUR = 48;                 // px per hour
+const HOUR = 48;                 // per hour, before rem()
 const SNAP = 15;                 // minutes
-const GUTTER = 56;               // px, the hour labels
+const GUTTER = 56;               // the hour labels, before rem()
 
 const toMin = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -75,13 +75,13 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
   // open on the working day, or earlier if something starts earlier
   const earliest = Math.min(8 * 60, ...entries.map((e) => toMin(e.start_time) ?? 24 * 60));
   React.useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = Math.max(0, (earliest / 60 - 0.5) * HOUR);
+    if (scroller.current) scroller.current.scrollTop = Math.max(0, (earliest / 60 - 0.5) * HOUR * uiScale());
   }, [days[0]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const at = (x: number, y: number) => {
     const r = cols.current!.getBoundingClientRect();
     const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    return { day: Math.min(6, Math.max(0, Math.floor(((x - r.left) / r.width) * 7))), min: ((y - r.top) / HOUR) * 60, inside };
+    return { day: Math.min(6, Math.max(0, Math.floor(((x - r.left) / r.width) * 7))), min: ((y - r.top) / uiScale() / HOUR) * 60, inside };
   };
 
   const save = async (e: WeekEntry, patch: { entry_date?: string; start_time?: string | null; minutes?: number }, label: string) => {
@@ -158,7 +158,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
   const sum = (d: string) => entries.filter((e) => e.entry_date === d).reduce((s, e) => s + e.minutes, 0);
   const loose = (d: string) => entries.filter((e) => e.entry_date === d && e.start_time == null);
   const anyLoose = entries.some((e) => e.start_time == null);
-  const grid = `${GUTTER}px repeat(7, minmax(0, 1fr))`;
+  const grid = `${rem(GUTTER)} repeat(7, minmax(0, 1fr))`;
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
   return (
@@ -169,10 +169,10 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
         {days.map((d, i) => (
           <div key={d} className={cn("border-l border-border/70 px-2.5 py-2", (i === 0 || i === 6) && "bg-bg/60")}>
             <div className="flex items-baseline justify-between gap-2">
-              <span className={cn("text-[12px]", d === today ? "font-medium text-ink" : "text-ink-faint")}>{dayLabel(d, { weekday: "short" })}</span>
-              <span className="text-[12px] tabular-nums text-ink-faint">{sum(d) ? minutesToHM(sum(d)) : ""}</span>
+              <span className={cn("text-[0.75rem]", d === today ? "font-medium text-ink" : "text-ink-faint")}>{dayLabel(d, { weekday: "short" })}</span>
+              <span className="text-[0.75rem] tabular-nums text-ink-faint">{sum(d) ? minutesToHM(sum(d)) : ""}</span>
             </div>
-            <div className={cn("mt-0.5 inline-flex size-7 items-center justify-center rounded-full text-[15px] tabular-nums",
+            <div className={cn("mt-0.5 inline-flex size-7 items-center justify-center rounded-full text-[0.9375rem] tabular-nums",
               d === today ? "bg-accent font-medium text-white" : "text-ink")}>{dayLabel(d, { day: "numeric" })}</div>
           </div>
         ))}
@@ -181,12 +181,12 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
       {/* entries with no start time */}
       {anyLoose && (
         <div className="grid overflow-y-hidden border-b border-border" style={{ gridTemplateColumns: grid, scrollbarGutter: "stable" }}>
-          <div className="px-2 py-1.5 text-right text-[10.5px] leading-tight text-ink-faint">no time</div>
+          <div className="px-2 py-1.5 text-right text-[0.65625rem] leading-tight text-ink-faint">no time</div>
           {days.map((d, i) => (
             <div key={d} className={cn("space-y-1 border-l border-border/70 p-1", (i === 0 || i === 6) && "bg-bg/60")}>
               {loose(d).map((e) => (
                 <div key={e.id} onPointerDown={(ev) => startMove(ev, e)} title={`${e.description ?? ""}\nDrag onto the timeline to give it a time`}
-                  className={cn("flex cursor-grab items-center gap-1 truncate rounded border-l-[3px] px-1.5 py-0.5 text-[11.5px]",
+                  className={cn("flex cursor-grab items-center gap-1 truncate rounded border-l-[0.1875rem] px-1.5 py-0.5 text-[0.71875rem]",
                     drag?.kind === "move" && drag.e.id === e.id && "opacity-40")}
                   style={e.billable ? tint(e.project_id) : { backgroundColor: "var(--color-bg-alt)", borderColor: "var(--color-ink-faint)", color: "var(--color-ink-soft)" }}>
                   <StaffAvatar person={who(e)} size={14} />
@@ -200,11 +200,11 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
       )}
 
       {/* the timeline */}
-      <div ref={scroller} className="relative max-h-[calc(100vh-330px)] min-h-[420px] overflow-y-auto" style={{ scrollbarGutter: "stable" }}>
-        <div className="grid" style={{ gridTemplateColumns: grid, height: 24 * HOUR }}>
+      <div ref={scroller} className="relative max-h-[calc(100vh-20.625rem)] min-h-[26.25rem] overflow-y-auto" style={{ scrollbarGutter: "stable" }}>
+        <div className="grid" style={{ gridTemplateColumns: grid, height: rem(24 * HOUR) }}>
           <div className="relative">
             {Array.from({ length: 23 }, (_, h) => (
-              <span key={h} className="absolute right-2 -translate-y-1/2 text-[10.5px] tabular-nums text-ink-faint" style={{ top: (h + 1) * HOUR }}>{clockLabel((h + 1) * 60)}</span>
+              <span key={h} className="absolute right-2 -translate-y-1/2 text-[0.65625rem] tabular-nums text-ink-faint" style={{ top: rem((h + 1) * HOUR) }}>{clockLabel((h + 1) * 60)}</span>
             ))}
           </div>
           <div ref={cols} className="relative col-span-7 grid grid-cols-7">
@@ -215,7 +215,7 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
               return (
                 <div key={d} onPointerDown={(ev) => startCreate(ev, i)}
                   className={cn("relative cursor-crosshair border-l border-border/70", (i === 0 || i === 6) && "bg-bg/60")}
-                  style={{ backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${HOUR / 2}px, color-mix(in srgb, var(--color-border) 45%, transparent) ${HOUR / 2}px ${HOUR / 2 + 1}px, transparent ${HOUR / 2 + 1}px ${HOUR}px)` }}>
+                  style={{ backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${rem(HOUR / 2)}, color-mix(in srgb, var(--color-border) 45%, transparent) ${rem(HOUR / 2)} calc(${rem(HOUR / 2)} + 1px), transparent calc(${rem(HOUR / 2)} + 1px) ${rem(HOUR)})` }}>
                   {placed.map(({ e, start, end }) => {
                     const l = lane.get(e.id)!;
                     const active = drag && drag.kind !== "create" && drag.e.id === e.id;
@@ -234,14 +234,14 @@ export function Calendar({ days, today, entries, onEdit, onNew }: {
                     const [a, b] = drag.a <= drag.b ? [drag.a, drag.b] : [drag.b, drag.a];
                     const len = b - a >= SNAP ? b - a : 60;
                     return (
-                      <div className="pointer-events-none absolute inset-x-1 z-20 rounded-md border border-dashed border-accent bg-accent/10 px-1.5 py-0.5 text-[11px] font-medium text-ink"
-                        style={{ top: (a / 60) * HOUR, height: (len / 60) * HOUR }}>
+                      <div className="pointer-events-none absolute inset-x-1 z-20 rounded-md border border-dashed border-accent bg-accent/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-ink"
+                        style={{ top: rem((a / 60) * HOUR), height: rem((len / 60) * HOUR) }}>
                         {clockLabel(a)} – {clockLabel(a + len)} · {minutesToHM(len)}
                       </div>
                     );
                   })()}
                   {d === today && (
-                    <div className="pointer-events-none absolute inset-x-0 z-30 flex items-center" style={{ top: (nowMin / 60) * HOUR }}>
+                    <div className="pointer-events-none absolute inset-x-0 z-30 flex items-center" style={{ top: rem((nowMin / 60) * HOUR) }}>
                       <span className="-ml-1 size-2 rounded-full bg-bad" /><span className="h-px flex-1 bg-bad" />
                     </div>
                   )}
@@ -265,10 +265,10 @@ function Block({ e, who, start, end, lane, of, ghost, onDown, onResize }: {
   return (
     <div onPointerDown={onDown}
       title={`${who ? `${who.name}\n` : ""}${clockLabel(start)} – ${clockLabel(end)} · ${minutesToHM(end - start)} h\n${[e.project?.number, e.project?.title].filter(Boolean).join(" ")}${e.description ? `\n${e.description}` : ""}${e.billable ? "" : "\nnon-billable"}${e.invoice_id ? "\nbilled" : ""}`}
-      className={cn("group absolute z-10 overflow-hidden rounded-md border-l-[3px] px-1.5 text-[11.5px] leading-tight shadow-[0_1px_2px_rgb(0_0_0/0.06)]",
+      className={cn("group absolute z-10 overflow-hidden rounded-md border-l-[0.1875rem] px-1.5 text-[0.71875rem] leading-tight shadow-[0_1px_2px_rgb(0_0_0/0.06)]",
         e.invoice_id ? "cursor-pointer" : "cursor-grab", ghost && "pointer-events-none z-20 opacity-80 ring-2 ring-accent/40",
         !e.billable && "bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(0_0_0/0.035)_6px_12px)]")}
-      style={{ ...style, top: (start / 60) * HOUR + 1, height: h, left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }}>
+      style={{ ...style, top: rem((start / 60) * HOUR + 1), height: rem(h), left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }}>
       <div className={cn("flex items-center gap-1", short ? "py-px" : "pt-1")}>
         {short && <StaffAvatar person={who} size={14} />}
         <span className="truncate font-medium">{e.project?.number ? `${e.project.number} ` : ""}{e.project?.title}</span>

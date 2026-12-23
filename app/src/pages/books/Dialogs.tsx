@@ -169,13 +169,13 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
               <input type="file" accept="image/*,application/pdf" hidden onChange={(ev) => setFile(ev.target.files?.[0] ?? null)} />
               <Button asChild variant="outline" size="sm"><span><FileUp />{e && receiptLink(e) ? "Replace" : "Attach"}</span></Button>
             </label>
-            {file ? <span className="text-[13px] text-ink-soft">{file.name} — files to Drive when you save</span>
-              : e && receiptLink(e) ? <button type="button" onClick={() => openReceipt(receiptLink(e))} className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">{e.receipt_name || "current receipt"}<ExternalLink className="size-3" /></button>
-              : <span className="text-[13px] text-ink-faint">none</span>}
+            {file ? <span className="text-[0.8125rem] text-ink-soft">{file.name} — files to Drive when you save</span>
+              : e && receiptLink(e) ? <button type="button" onClick={() => openReceipt(receiptLink(e))} className="inline-flex items-center gap-1 text-[0.8125rem] text-accent hover:underline">{e.receipt_name || "current receipt"}<ExternalLink className="size-3" /></button>
+              : <span className="text-[0.8125rem] text-ink-faint">none</span>}
           </div>
         </Field>
       </div>
-      <button type="button" className="mt-4 text-[13px] text-ink-faint hover:text-ink" onClick={() => setMore((v) => !v)}>
+      <button type="button" className="mt-4 text-[0.8125rem] text-ink-faint hover:text-ink" onClick={() => setMore((v) => !v)}>
         {more ? "▾" : "▸"} Billing and notes
       </button>
       {more && (
@@ -185,7 +185,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: {
           <Field label="Notes" className="sm:col-span-2"><Textarea rows={2} value={f.notes} onChange={set("notes")} /></Field>
         </div>
       )}
-      {e?.invoice_id && <p className="mt-4 rounded-md bg-bg-alt px-3 py-2 text-[13px] text-ink-soft">This expense is on an invoice.</p>}
+      {e?.invoice_id && <p className="mt-4 rounded-md bg-bg-alt px-3 py-2 text-[0.8125rem] text-ink-soft">This expense is on an invoice.</p>}
     </Dialog>
   );
 }
@@ -227,7 +227,7 @@ export function IncomeDialog({ income, onClose, onSaved }: { income?: Income; on
         <Field label="Description" className="sm:col-span-2"><Textarea autoFocus rows={3} value={f.description} onChange={set("description")} placeholder="Task 1: Template exploration & mock-ups" /></Field>
         <TaxFields t={tax} onChange={setTax} />
       </div>
-      {i?.invoice && <p className="mt-4 rounded-md bg-bg-alt px-3 py-2 text-[13px] text-ink-soft">From invoice {i.invoice.number}, added when it was marked paid.</p>}
+      {i?.invoice && <p className="mt-4 rounded-md bg-bg-alt px-3 py-2 text-[0.8125rem] text-ink-soft">From invoice {i.invoice.number}, added when it was marked paid.</p>}
     </Dialog>
   );
 }

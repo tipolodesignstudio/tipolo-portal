@@ -41,7 +41,7 @@ export function TaskCheck({ task, className }: { task: Task; className?: string 
   };
   return (
     <button type="button" onClick={toggle} title={task.done ? "Mark not done" : "Mark done"}
-      className={cn("flex size-[18px] shrink-0 items-center justify-center rounded-full border transition-colors",
+      className={cn("flex size-[1.125rem] shrink-0 items-center justify-center rounded-full border transition-colors",
         task.done ? "border-ok bg-ok text-white" : "border-ink-faint/60 text-transparent hover:border-ok hover:text-ok", className)}>
       <Check className="size-3" strokeWidth={3} />
     </button>
@@ -58,10 +58,10 @@ export function TaskRow({ task, links = true, onOpen }: { task: Task; links?: bo
       <div className="min-w-0 flex-1">
         <div className={cn("text-sm", task.done && "text-ink-faint line-through")}>{task.title}</div>
         {(links && where.length > 0) || task.notes ? (
-          <div className="truncate text-[12px] text-ink-faint">{[links ? where.join(" · ") : "", task.notes ? "notes" : ""].filter(Boolean).join(" · ")}</div>
+          <div className="truncate text-[0.75rem] text-ink-faint">{[links ? where.join(" · ") : "", task.notes ? "notes" : ""].filter(Boolean).join(" · ")}</div>
         ) : null}
       </div>
-      {!task.done && <span className={cn("shrink-0 whitespace-nowrap text-[12px]",
+      {!task.done && <span className={cn("shrink-0 whitespace-nowrap text-[0.75rem]",
         d.tone === "bad" ? "text-bad" : d.tone === "warn" ? "font-medium text-warn" : d.tone === "soft" ? "text-ink-soft" : "text-ink-faint")}>{d.label}</span>}
       {task.assigned_to && <StaffAvatar person={staff.get(task.assigned_to)} size={20} />}
     </li>
@@ -172,7 +172,7 @@ export function TaskSection({ kind, id, link, Section }: {
         {showDone && done.map((t) => <TaskRow key={t.id} task={t} links={false} onOpen={setOpen} />)}
       </ul>
       {done.length > 0 && (
-        <button type="button" onClick={() => setShowDone((v) => !v)} className="px-4 pb-2.5 pt-1 text-[12px] text-ink-faint hover:text-ink">
+        <button type="button" onClick={() => setShowDone((v) => !v)} className="px-4 pb-2.5 pt-1 text-[0.75rem] text-ink-faint hover:text-ink">
           {showDone ? "Hide done" : `Show ${done.length} done`}
         </button>
       )}

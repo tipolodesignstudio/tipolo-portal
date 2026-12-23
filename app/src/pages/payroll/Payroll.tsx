@@ -170,13 +170,13 @@ function NextRun({ data }: { data: Data }) {
       {late.length > 0 && <Notice>Includes {hoursLabel(sum(late, (t) => t.hours))} worked before {date(period.start)} that weren't paid earlier.</Notice>}
       <DataTable name="next-pay-run" dense data={lines} columns={columns} empty={<EmptyState title="Nobody to pay for this period" />} />
       {lines.map((l) => (
-        <div key={l.employee.id} className="flex flex-wrap items-center gap-2 text-[13px] text-ink-soft">
+        <div key={l.employee.id} className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-soft">
           <span>Other pay for {l.employee.full_name}, such as statutory holiday or overtime pay</span>
           <Input type="number" min="0" step="0.01" className="h-8 w-28 text-right" aria-label={`Other pay for ${l.employee.full_name}`} placeholder="0.00" value={extras[l.employee.id]?.amount ?? ""} onChange={(e) => edit(l.employee.id, { amount: e.target.value })} />
           {l.pay.other > 0 && <Input className="h-8 w-80" aria-label="What it's for" placeholder="What it's for, with hours and rate" value={extras[l.employee.id]?.note ?? ""} onChange={(e) => edit(l.employee.id, { note: e.target.value })} />}
         </div>
       ))}
-      {paying.length > 0 && <p className="text-[13px] text-ink-soft">Tipolo also owes {money(sum(paying, (l) => employerOf(l.pay)))} in employer CPP and EI. With the deductions, {money(sum(paying, (l) => remittanceOf(l.pay)))} from this payday goes to the CRA by {date(remittanceDue(payDate.slice(0, 7)))}. Rates: {inForce?.source ?? "source not noted"}.</p>}
+      {paying.length > 0 && <p className="text-[0.8125rem] text-ink-soft">Tipolo also owes {money(sum(paying, (l) => employerOf(l.pay)))} in employer CPP and EI. With the deductions, {money(sum(paying, (l) => remittanceOf(l.pay)))} from this payday goes to the CRA by {date(remittanceDue(payDate.slice(0, 7)))}. Rates: {inForce?.source ?? "source not noted"}.</p>}
     </div>
   );
 }
@@ -200,7 +200,7 @@ function RunDialog({ run, data, onClose }: { run: PayRun; data: Data; onClose: (
         {items.map((i) => (
           <li key={i.id} className="flex items-center gap-4 py-3">
             <div className="min-w-0 flex-1"><div>{employee(i.employee_id).full_name}</div>
-              <div className="text-[13px] text-ink-soft">{hoursLabel(i.hours)} · gross {money(i.gross)} · deductions {money(deductionsOf(i))}</div></div>
+              <div className="text-[0.8125rem] text-ink-soft">{hoursLabel(i.hours)} · gross {money(i.gross)} · deductions {money(deductionsOf(i))}</div></div>
             <strong className="font-medium tabular-nums">{money(i.net)}</strong>
             <Button size="sm" variant="outline" onClick={() => setStatement(i)}>Wage statement</Button>
           </li>

@@ -16,8 +16,8 @@ const button = cva(
         outline: "border border-border bg-card text-ink shadow-[0_1px_1px_rgb(0_0_0/0.03)] hover:bg-bg-alt",
       },
       size: {
-        default: "h-8 px-3.5 text-[13px]",
-        sm: "h-7 px-2.5 text-[12.5px]",
+        default: "h-8 px-3.5 text-[0.8125rem]",
+        sm: "h-7 px-2.5 text-[0.78125rem]",
         icon: "size-8",
       },
     },

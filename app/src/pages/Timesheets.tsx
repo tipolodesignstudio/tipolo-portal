@@ -13,7 +13,7 @@ import { Calendar } from "@/pages/timesheets/Calendar";
 import { useAuth } from "@/lib/auth";
 import { BillableToggle } from "@/components/time/BillableToggle";
 import { StaffAvatar, useStaff } from "@/lib/staff";
-import { cn } from "@/lib/utils";
+import { cn, uiScale } from "@/lib/utils";
 import { undoable } from "@/lib/undo";
 import { hours, localISO, minutesToHM, money } from "@/lib/format";
 import { activeProjectsQuery, useTimeEntryMutations, type TimeEntry } from "@/lib/data/projects";
@@ -56,7 +56,7 @@ export function Timesheets() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-md border border-border bg-card">
           <button className="px-2 py-1.5 text-ink-soft hover:text-ink" title="Previous week" onClick={() => setWeekStart(shiftWeek(weekStart, -1))}><ChevronLeft className="size-4" /></button>
-          <button className={cn("border-x border-border px-3 text-[13px]", thisWeek ? "text-ink-faint" : "text-ink hover:bg-bg-alt")} disabled={thisWeek} onClick={() => setWeekStart(localISO(weekStartOf()))}>This week</button>
+          <button className={cn("border-x border-border px-3 text-[0.8125rem]", thisWeek ? "text-ink-faint" : "text-ink hover:bg-bg-alt")} disabled={thisWeek} onClick={() => setWeekStart(localISO(weekStartOf()))}>This week</button>
           <button className="px-2 py-1.5 text-ink-soft hover:text-ink" title="Next week" onClick={() => setWeekStart(shiftWeek(weekStart, 1))}><ChevronRight className="size-4" /></button>
         </div>
         <Segmented value={f.mine ? "mine" : "all"} onChange={(v) => setF((x) => ({ ...x, mine: v === "mine" }))}
@@ -81,9 +81,9 @@ export function Timesheets() {
           ["Billable value", money(value), "at the rates logged"],
         ].map(([k, v, d]) => (
           <div key={k} className="rounded-lg border border-border bg-card px-5 py-4">
-            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
+            <div className="text-[0.75rem] font-medium text-ink-faint">{k}</div>
             <div className="mt-1 font-heading text-2xl tabular-nums">{v}</div>
-            <div className="text-[12.5px] text-ink-soft">{d}</div>
+            <div className="text-[0.78125rem] text-ink-soft">{d}</div>
           </div>
         ))}
       </div>
@@ -142,17 +142,17 @@ function Grid({ days, today, entries, me, onCell }: {
   }
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full min-w-[760px] border-collapse text-sm">
+      <table className="w-full min-w-[47.5rem] border-collapse text-sm">
         <thead>
           <tr className="border-b border-border bg-bg/60">
-            <th className="px-4 py-2.5 text-left text-[11.5px] font-medium uppercase tracking-wide text-ink-faint">Project</th>
+            <th className="px-4 py-2.5 text-left text-[0.71875rem] font-medium uppercase tracking-wide text-ink-faint">Project</th>
             {days.map((d, i) => (
-              <th key={d} className={cn("w-20 px-2 py-2.5 text-center text-[11.5px] font-medium uppercase tracking-wide",
+              <th key={d} className={cn("w-20 px-2 py-2.5 text-center text-[0.71875rem] font-medium uppercase tracking-wide",
                 d === today ? "text-accent" : "text-ink-faint", weekend(i) && "bg-bg-alt/40")}>
-                {dayLabel(d, { weekday: "short" })}<div className="text-[11px] normal-case tracking-normal">{dayLabel(d, { day: "numeric" })}</div>
+                {dayLabel(d, { weekday: "short" })}<div className="text-[0.6875rem] normal-case tracking-normal">{dayLabel(d, { day: "numeric" })}</div>
               </th>
             ))}
-            <th className="w-20 px-3 py-2.5 text-right text-[11.5px] font-medium uppercase tracking-wide text-ink-faint">Total</th>
+            <th className="w-20 px-3 py-2.5 text-right text-[0.71875rem] font-medium uppercase tracking-wide text-ink-faint">Total</th>
           </tr>
         </thead>
         <tbody>
@@ -164,7 +164,7 @@ function Grid({ days, today, entries, me, onCell }: {
                   {project ? <Link to="/projects/$id" params={{ id: project.id }} className="hover:text-accent">
                     <span className="tabular-nums text-ink-faint">{project.number}</span> {project.title}
                   </Link> : "—"}
-                  {project?.client && <div className="text-[12px] text-ink-faint">{project.client.name}</div>}
+                  {project?.client && <div className="text-[0.75rem] text-ink-faint">{project.client.name}</div>}
                 </td>
                 {days.map((d, i) => {
                   const list = byDay[d] ?? [];
@@ -187,8 +187,8 @@ function Grid({ days, today, entries, me, onCell }: {
         </tbody>
         <tfoot>
           <tr className="border-t border-border bg-bg/60">
-            <td className="px-4 py-2.5 text-[12px] font-medium text-ink-faint">Day total</td>
-            {days.map((d, i) => <td key={d} className={cn("px-2 text-center text-[13px] tabular-nums text-ink-soft", weekend(i) && "bg-bg-alt/40")}>{dayTotal(d) ? minutesToHM(dayTotal(d)) : "—"}</td>)}
+            <td className="px-4 py-2.5 text-[0.75rem] font-medium text-ink-faint">Day total</td>
+            {days.map((d, i) => <td key={d} className={cn("px-2 text-center text-[0.8125rem] tabular-nums text-ink-soft", weekend(i) && "bg-bg-alt/40")}>{dayTotal(d) ? minutesToHM(dayTotal(d)) : "—"}</td>)}
             <td className="px-3 text-right font-medium tabular-nums">{minutesToHM(sum(entries))}</td>
           </tr>
         </tfoot>
@@ -242,7 +242,7 @@ function GridCell({ list, me, onOpen, move, target: isTarget }: { list: WeekEntr
     let next = base;
     el.setPointerCapture(ev.pointerId);
     const move = (e: PointerEvent) => {
-      next = Math.max(15, base + Math.round((e.clientX - x0) / STEP_PX) * 15);
+      next = Math.max(15, base + Math.round((e.clientX - x0) / uiScale() / STEP_PX) * 15);
       setLive(total - base + next);
     };
     const up = async () => {
@@ -262,7 +262,7 @@ function GridCell({ list, me, onOpen, move, target: isTarget }: { list: WeekEntr
     <div className="group relative">
       <button onPointerDown={pick} onClick={() => { if (dragged.current) { dragged.current = false; return; } onOpen(); }}
         title={move ? "Drag to another day" : undefined}
-        className={cn("h-9 w-full rounded-md text-[13px] tabular-nums transition-colors", move && "cursor-grab active:cursor-grabbing",
+        className={cn("h-9 w-full rounded-md text-[0.8125rem] tabular-nums transition-colors", move && "cursor-grab active:cursor-grabbing",
           moving && "opacity-40", isTarget && !moving && "ring-2 ring-accent ring-offset-1",
           shown ? (unbillable ? "bg-bg-alt text-ink-soft hover:bg-border/60" : "bg-accent/10 text-ink hover:bg-accent/20")
             : "text-transparent hover:bg-bg-alt hover:text-ink-faint",
@@ -290,9 +290,9 @@ function EntryRow({ e, onEdit }: { e: WeekEntry; onEdit: (e: WeekEntry) => void 
       <StaffAvatar person={who} size={22} />
       <button className="min-w-0 flex-1 text-left" onClick={() => onEdit(e)}>
         <div className="truncate">{e.description || <span className="text-ink-faint">(no description)</span>}</div>
-        <div className="truncate text-[12px] text-ink-faint">{who ? `${who.name} · ` : ""}{[e.project?.number, e.project?.title].filter(Boolean).join(" · ")}{e.project?.client ? ` · ${e.project.client.name}` : ""}</div>
+        <div className="truncate text-[0.75rem] text-ink-faint">{who ? `${who.name} · ` : ""}{[e.project?.number, e.project?.title].filter(Boolean).join(" · ")}{e.project?.client ? ` · ${e.project.client.name}` : ""}</div>
       </button>
-      <span className={cn("hidden w-48 shrink-0 truncate text-[13px] sm:block", e.phase ? "text-ink-soft" : "text-ink-faint")} title={e.phase ? `Phase: ${e.phase}` : "No phase"}>{e.phase || "No phase"}</span>
+      <span className={cn("hidden w-48 shrink-0 truncate text-[0.8125rem] sm:block", e.phase ? "text-ink-soft" : "text-ink-faint")} title={e.phase ? `Phase: ${e.phase}` : "No phase"}>{e.phase || "No phase"}</span>
       <span className="flex w-40 shrink-0 items-center justify-end gap-2">
         <BillableToggle entry={e} projectBillable={e.project?.billable !== false} />
         {e.invoice_id && <Badge tone="green">billed</Badge>}
@@ -321,14 +321,14 @@ function ByDay({ days, today, entries, onEdit, onAdd }: {
         return (
           <div key={d} className="rounded-lg border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border/70 px-4 py-2">
-              <span className={cn("text-[13px] font-medium", d === today && "text-accent")}>{dayLabel(d, { weekday: "long", month: "short", day: "numeric" })}</span>
-              <span className="flex items-center gap-2 text-[13px] tabular-nums text-ink-soft">
+              <span className={cn("text-[0.8125rem] font-medium", d === today && "text-accent")}>{dayLabel(d, { weekday: "long", month: "short", day: "numeric" })}</span>
+              <span className="flex items-center gap-2 text-[0.8125rem] tabular-nums text-ink-soft">
                 {m ? minutesToHM(m) : "—"}
                 <button title="Log time on this day" onClick={() => onAdd(d)} className="grid size-6 place-items-center rounded text-ink-faint hover:bg-bg-alt hover:text-ink"><Plus className="size-3.5" /></button>
               </span>
             </div>
             {list.length ? <ul className="divide-y divide-border/60">{list.map((e) => <EntryRow key={e.id} e={e} onEdit={onEdit} />)}</ul>
-              : <p className="px-4 py-2.5 text-[13px] text-ink-faint">No entries</p>}
+              : <p className="px-4 py-2.5 text-[0.8125rem] text-ink-faint">No entries</p>}
           </div>
         );
       })}

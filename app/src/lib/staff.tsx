@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { staffQuery, type StaffProfile } from "@/lib/data/books";
-import { cn } from "@/lib/utils";
+import { cn, rem } from "@/lib/utils";
 
 export const STAFF_PALETTE = ["#2F6F4E", "#B4532A", "#3B5BA9", "#8E3B8E", "#A8841A", "#2A8C8C", "#C24C2C", "#5B6B2F", "#7044B8", "#A23B5A"];
 
@@ -30,7 +30,7 @@ export function StaffAvatar({ person, size = 20, className }: { person: Pick<Sta
   if (!person) return null;
   return (
     <span title={person.name} className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white", className)}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.46), backgroundColor: person.colour }}>
+      style={{ width: rem(size), height: rem(size), fontSize: rem(size * 0.46), backgroundColor: person.colour }}>
       {person.initials}
     </span>
   );
