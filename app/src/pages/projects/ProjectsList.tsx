@@ -37,7 +37,7 @@ export function BudgetBar({ billed, budget, className }: { billed: number; budge
    on the project's Proposals tab. */
 type Row = ProjectRow & { proposal?: Proposal };
 const PROPOSAL_STATUSES = ["draft", "sent", "accepted", "declined"];
-const PROPOSAL_LABELS: Record<string, string> = { draft: "Draft", sent: "In with client", accepted: "Accepted, not a project yet", declined: "Declined" };
+const PROPOSAL_LABELS: Record<string, string> = { draft: "Draft", sent: "Pending", accepted: "Accepted, not a project yet", declined: "Declined" };
 // from first draft to filed away
 const STATUS_ORDER = ["draft", "sent", "accepted", "lead", "proposal", "active", "on_hold", "complete", "cancelled", "declined", "archived"];
 const NO_ROLLUP: ProjectRow["rollup"] = {

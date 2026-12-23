@@ -23,8 +23,8 @@ export function Badge({ tone = "grey", className, ...props }:
   );
 }
 
-// a proposal that's been sent reads "In with client"; an invoice that's been sent stays "Sent"
-const PROPOSAL_LABEL: Record<string, string> = { sent: "In with client" };
+// a proposal that's been sent reads "Pending"; an invoice that's been sent stays "Sent"
+const PROPOSAL_LABEL: Record<string, string> = { sent: "Pending" };
 export function StatusBadge({ status, proposal }: { status: string | null | undefined; proposal?: boolean }) {
   if (!status) return null;
   const base = STATUS[status] ?? { label: status, tone: "grey" as Tone };
