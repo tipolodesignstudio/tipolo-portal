@@ -524,6 +524,300 @@ export type Database = {
         }
         Relationships: []
       }
+      employee_timesheets: {
+        Row: {
+          id: string
+          employee_id: string
+          work_date: string
+          hours: number
+          tasks: string
+          status: string
+          review_note: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          pay_item_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          employee_id: string
+          work_date: string
+          hours: number
+          tasks: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          pay_item_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          employee_id?: string
+          work_date?: string
+          hours?: number
+          tasks?: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          pay_item_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_timesheets_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_timesheets_pay_item_id_fkey"
+            columns: ["pay_item_id"]
+            isOneToOne: false
+            referencedRelation: "pay_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employees: {
+        Row: {
+          id: string
+          user_id: string | null
+          full_name: string
+          job_title: string | null
+          address: string | null
+          start_date: string
+          end_date: string | null
+          hourly_rate: number
+          vacation_pct: number
+          td1_federal: number | null
+          td1_bc: number | null
+          extra_tax: number
+          ei_insurable: boolean
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          full_name: string
+          job_title?: string | null
+          address?: string | null
+          start_date: string
+          end_date?: string | null
+          hourly_rate: number
+          vacation_pct?: number
+          td1_federal?: number | null
+          td1_bc?: number | null
+          extra_tax?: number
+          ei_insurable?: boolean
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          full_name?: string
+          job_title?: string | null
+          address?: string | null
+          start_date?: string
+          end_date?: string | null
+          hourly_rate?: number
+          vacation_pct?: number
+          td1_federal?: number | null
+          td1_bc?: number | null
+          extra_tax?: number
+          ei_insurable?: boolean
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      pay_items: {
+        Row: {
+          id: string
+          run_id: string
+          employee_id: string
+          hours: number
+          rate: number
+          regular: number
+          vacation: number
+          gross: number
+          federal_tax: number
+          bc_tax: number
+          cpp: number
+          cpp2: number
+          ei: number
+          net: number
+          cpp_employer: number
+          cpp2_employer: number
+          ei_employer: number
+          pensionable: number
+          insurable: number
+          ei_insurable: boolean
+          other: number
+          other_note: string | null
+          extra_tax: number
+        }
+        Insert: {
+          id?: string
+          run_id: string
+          employee_id: string
+          hours: number
+          rate: number
+          regular: number
+          vacation: number
+          gross: number
+          federal_tax: number
+          bc_tax: number
+          cpp: number
+          cpp2: number
+          ei: number
+          net: number
+          cpp_employer: number
+          cpp2_employer: number
+          ei_employer: number
+          pensionable: number
+          insurable: number
+          ei_insurable: boolean
+          other?: number
+          other_note?: string | null
+          extra_tax?: number
+        }
+        Update: {
+          id?: string
+          run_id?: string
+          employee_id?: string
+          hours?: number
+          rate?: number
+          regular?: number
+          vacation?: number
+          gross?: number
+          federal_tax?: number
+          bc_tax?: number
+          cpp?: number
+          cpp2?: number
+          ei?: number
+          net?: number
+          cpp_employer?: number
+          cpp2_employer?: number
+          ei_employer?: number
+          pensionable?: number
+          insurable?: number
+          ei_insurable?: boolean
+          other?: number
+          other_note?: string | null
+          extra_tax?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pay_items_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pay_items_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "pay_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pay_runs: {
+        Row: {
+          id: string
+          period_start: string
+          period_end: string
+          pay_date: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          period_start: string
+          period_end: string
+          pay_date: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          period_start?: string
+          period_end?: string
+          pay_date?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      payroll_admins: {
+        Row: {
+          user_id: string
+        }
+        Insert: {
+          user_id: string
+        }
+        Update: {
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payroll_rates: {
+        Row: {
+          effective_from: string
+          rates: Json
+          source: string | null
+          updated_at: string
+        }
+        Insert: {
+          effective_from: string
+          rates: Json
+          source?: string | null
+          updated_at?: string
+        }
+        Update: {
+          effective_from?: string
+          rates?: Json
+          source?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payroll_remittances: {
+        Row: {
+          month: string
+          amount: number
+          paid_date: string
+          confirmation: string | null
+          created_at: string
+        }
+        Insert: {
+          month: string
+          amount: number
+          paid_date: string
+          confirmation?: string | null
+          created_at?: string
+        }
+        Update: {
+          month?: string
+          amount?: number
+          paid_date?: string
+          confirmation?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       expense_categories: {
         Row: {
           vehicle: boolean
@@ -1503,6 +1797,8 @@ export type Database = {
       ensure_internal_project: { Args: never; Returns: string }
       next_invoice_number: { Args: { p_project_id: string }; Returns: string }
       next_job_number: { Args: never; Returns: string }
+      record_pay_run: { Args: { p_start: string; p_end: string; p_pay_date: string; p_items: Json }; Returns: string }
+      undo_pay_run: { Args: { p_run: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

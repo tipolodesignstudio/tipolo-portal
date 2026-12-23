@@ -7,7 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { NAV } from "@/lib/nav";
+import { useNav } from "@/lib/data/payroll";
 import { TASK, type Task } from "@/lib/data/tasks";
 import { readTimer } from "@/lib/data/time";
 import { lastUndo, undoLast } from "@/lib/undo";
@@ -47,6 +47,7 @@ export function CommandMenu({ open, onOpenChange, onAction }: {
   open: boolean; onOpenChange: (v: boolean) => void; onAction: (a: CommandAction) => void;
 }) {
   const navigate = useNavigate();
+  const menu = useNav();
   const [term, setTerm] = React.useState("");
   const [debounced, setDebounced] = React.useState("");
 
@@ -104,7 +105,7 @@ export function CommandMenu({ open, onOpenChange, onAction }: {
         run: nav(() => navigate({ to: "/invoices/$id", params: { id: r.id } })) };
     })],
   ];
-  const pages = NAV.filter((n) => match(n.label));
+  const pages = menu.filter((n) => match(n.label));
   const found = groups.some(([, h]) => h.length);
 
   const item = (h: Hit, group: string) => (

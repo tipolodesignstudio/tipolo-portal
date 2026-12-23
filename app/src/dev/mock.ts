@@ -1,9 +1,12 @@
 // Development only: open the app with ?mock to run it against sample data instead of
-// the live database, signed in as a stand-in user. main.tsx imports this only when
+// the live database, signed in as a stand-in user (?mock=staff for the employee's side of payroll). main.tsx imports this only when
 // import.meta.env.DEV is true, so it never reaches the published build.
 //
 import { defaultSections, defaultLineItems } from "@/lib/doc";
 import { defaultInvoiceSections } from "@/lib/invoice-doc";
+import { addDays, calculatePay, periodOf, type Rates } from "@/lib/payroll";
+import { yearToDate, type PayItem } from "@/lib/data/payroll";
+import { localISO } from "@/lib/format";
 
 // It answers just enough of Supabase's REST API (select with embeds, eq/in/ilike/or
 // filters, ordering, insert/update/delete) for the rebuilt screens to work.
@@ -198,6 +201,50 @@ const db: Record<string, Row[]> = {
 };
 (window as unknown as { __mockDb: typeof db }).__mockDb = db;
 
+/* ---- payroll: two sample employees, two past pay runs, and hours to approve ---- */
+{
+  const today = localISO();
+  const current = periodOf(today), last = periodOf(addDays(current.start, -1)), before = periodOf(addDays(last.start, -1));
+  const rates: Rates = {
+    cpp: { rate: 0.0575, baseRate: 0.0475, exemption: 3500, ympe: 76700 }, cpp2: { rate: 0.04, yampe: 87400 }, ei: { rate: 0.0164, employer: 1.4, maxInsurable: 70800 },
+    federal: { basic: 16879, basicMin: 15214, employment: 1540, brackets: [[0, 0.14], [60044, 0.205], [120088, 0.26], [186157, 0.29], [265203, 0.33]].map(([from, rate]) => ({ from, rate })) },
+    bc: { basic: 13216, reduction: 690, reductionFrom: 25570, reductionRate: 0.0356,
+      brackets: [[0, 0.056], [50363, 0.077], [100728, 0.105], [115648, 0.1229], [140430, 0.147], [190405, 0.168], [265545, 0.205]].map(([from, rate]) => ({ from, rate })) },
+  };
+  const person = { address: "100 Sample Street, Port Moody, BC", start_date: before.start, end_date: null, vacation_pct: 4, td1_federal: null, td1_bc: null, extra_tax: 0, notes: null, created_at: now() };
+  const employees = [
+    { ...person, id: "emp1", user_id: "u-other", full_name: "Alex Sample", job_title: "Office Assistant", hourly_rate: 22, ei_insurable: false },
+    { ...person, id: "emp2", user_id: null, full_name: "Robin Sample", job_title: "Junior Designer", hourly_rate: 32, ei_insurable: true },
+  ];
+  const sheet = (employee_id: string, work_date: string, hours: number, tasks: string, status = "approved", pay_item_id: string | null = null): Row =>
+    ({ id: uid(), employee_id, work_date, hours, tasks, status, pay_item_id, review_note: status === "returned" ? "Which client was this for?" : null, created_at: now() });
+  db.payroll_admins = [{ id: "u-mock", user_id: "u-mock" }];
+  db.employees = employees;
+  db.payroll_rates = [...new Set([before.end, last.end, today].map((d) => d.slice(0, 4)))].map((y) => ({ id: y, effective_from: `${y}-01-01`, source: "Sample: CRA T4127, 124th edition", rates }));
+  db.payroll_remittances = [];
+  db.pay_runs = []; db.pay_items = []; db.employee_timesheets = [];
+  for (const p of [before, last]) {
+    const run = { id: uid(), period_start: p.start, period_end: p.end, pay_date: p.end, created_at: now() };
+    for (const e of employees) {
+      const hours = e.id === "emp1" ? 6 : 60;
+      const soFar = yearToDate(db.pay_items.map((i) => ({ ...i, run: db.pay_runs.find((x) => x.id === i.run_id) })) as unknown as PayItem[], e.id, p.end);
+      const id = uid();
+      db.pay_items.push({ id, run_id: run.id, employee_id: e.id, ...calculatePay({ hours }, e, soFar, rates), other_note: null, ei_insurable: e.ei_insurable });
+      for (let k = 0; k < hours; k += 6) db.employee_timesheets.push(sheet(e.id, addDays(p.start, k / 6), 6, "Sample work", "approved", id));
+    }
+    db.pay_runs.push(run);
+  }
+  db.employee_timesheets.push(sheet("emp1", current.start, 3.5, "Filed receipts and updated the client list"), sheet("emp1", today, 2, "Booked site visits", "submitted"),
+    sheet("emp1", today, 1.25, "Phone calls", "returned"), sheet("emp2", current.start, 7.5, "Planting plan drawings"), sheet("emp2", today, 6, "Revisions to the planting plan", "submitted"));
+}
+// ?mock=staff signs in as the first sample employee, who (as in the real database) gets only their own rows
+const mockUser = new URLSearchParams(location.search).get("mock") === "staff" ? "u-other" : "u-mock";
+if (mockUser === "u-other") {
+  db.employees = db.employees.filter((e) => e.user_id === mockUser);
+  for (const t of ["pay_items", "employee_timesheets"]) db[t] = db[t].filter((r) => r.employee_id === db.employees[0].id);
+  db.payroll_rates = [];
+}
+
 /* ---------------- a tiny PostgREST ---------------- */
 
 function splitTop(s: string) {           // split on commas not inside brackets
@@ -241,6 +288,7 @@ const FK: Record<string, Record<string, { table: string; on: string; many?: bool
   income: { client: { table: "clients", on: "client_id" }, project: { table: "projects", on: "project_id" }, invoice: { table: "invoices", on: "invoice_id" } },
   fixed_costs: { category: { table: "expense_categories", on: "category_id" } },
   trips: { project: { table: "projects", on: "project_id" } },
+  pay_items: { run: { table: "pay_runs", on: "run_id" } },
   time_entries: { project: { table: "projects", on: "project_id" } },
   invoices: { project: { table: "projects", on: "project_id" } },
   proposals: {
@@ -348,6 +396,24 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
       const n = db.invoices.filter((i) => i.number).length + 1;
       return json(`26102-${String(n).padStart(3, "0")}`);
     }
+    const args = JSON.parse(String(init.body ?? "{}"));
+    if (table === "record_pay_run") {
+      const run_id = uid();
+      db.pay_runs.push({ id: run_id, period_start: args.p_start, period_end: args.p_end, pay_date: args.p_pay_date, created_at: now() });
+      for (const { timesheet_ids, ...item } of args.p_items) {
+        const id = uid();
+        db.pay_items.push({ id, run_id, ...item });
+        db.employee_timesheets.filter((t) => timesheet_ids.includes(t.id)).forEach((t) => { t.pay_item_id = id; });
+      }
+      return json(run_id);
+    }
+    if (table === "undo_pay_run") {
+      const gone = db.pay_items.filter((i) => i.run_id === args.p_run).map((i) => i.id);
+      db.employee_timesheets.filter((t) => gone.includes(String(t.pay_item_id))).forEach((t) => { t.pay_item_id = null; });
+      db.pay_items = db.pay_items.filter((i) => !gone.includes(i.id));
+      db.pay_runs = db.pay_runs.filter((r) => r.id !== args.p_run);
+      return new Response(null, { status: 204 });
+    }
     return json(null);
   }
   const method = (init.method ?? "GET").toUpperCase();
@@ -400,6 +466,6 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
 localStorage.setItem("tipolo-portal-auth", JSON.stringify({
   access_token: "mock", refresh_token: "mock", token_type: "bearer",
   expires_at: Math.floor(Date.now() / 1000) + 86400, expires_in: 86400,
-  user: { id: "u-mock", email: "jim@tipolo.ca", aud: "authenticated", role: "authenticated" },
+  user: { id: mockUser, email: mockUser === "u-mock" ? "jim@example.com" : "staff@example.com", aud: "authenticated", role: "authenticated" },
 }));
 console.info("[mock] sample data, stand-in session");

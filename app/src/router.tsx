@@ -13,6 +13,8 @@ const Home = lazyRouteComponent(() => import("@/pages/Home"), "Home");
 const Tasks = lazyRouteComponent(() => import("@/pages/tasks/Tasks"), "Tasks");
 const IncomeExpenses = lazyRouteComponent(() => import("@/pages/books/IncomeExpenses"), "IncomeExpenses");
 const Mileage = lazyRouteComponent(() => import("@/pages/mileage/Mileage"), "Mileage");
+const Employees = lazyRouteComponent(() => import("@/pages/payroll/Employees"), "Employees");
+const Payroll = lazyRouteComponent(() => import("@/pages/payroll/Payroll"), "Payroll");
 const InvoiceBuilder = lazyRouteComponent(() => import("@/pages/invoices/InvoiceBuilder"), "InvoiceBuilder");
 const InvoicesFromDrive = lazyRouteComponent(() => import("@/pages/invoices/FromDrive"), "FromDrive");
 
@@ -53,6 +55,8 @@ const invoice = createRoute({ getParentRoute: () => root, path: "/invoices/$id",
 const settings = createRoute({ getParentRoute: () => root, path: "/settings", component: Settings, staticData: { wide: true } });
 const books = createRoute({ getParentRoute: () => root, path: "/expenses", component: IncomeExpenses, staticData: { wide: true } });
 const mileage = createRoute({ getParentRoute: () => root, path: "/mileage", component: Mileage, staticData: { wide: true } });
+const employees = createRoute({ getParentRoute: () => root, path: "/employees", component: Employees, staticData: { wide: true } });
+const payroll = createRoute({ getParentRoute: () => root, path: "/payroll", component: Payroll, staticData: { wide: true } });
 const timesheets = createRoute({ getParentRoute: () => root, path: "/timesheets", component: Timesheets, staticData: { wide: true } });
 const importPdf = createRoute({ getParentRoute: () => root, path: "/proposals/import", component: ImportPdf });
 const fromDrive = createRoute({ getParentRoute: () => root, path: "/proposals/from-drive", component: FromDrive });
@@ -61,7 +65,7 @@ const template = createRoute({ getParentRoute: () => root, path: "/proposals/tem
 const proposal = createRoute({ getParentRoute: () => root, path: "/proposals/$id", component: ProposalBuilder, staticData: { fullBleed: true } });
 
 export const router = createRouter({
-  routeTree: root.addChildren([home, tasks, clients, client, pipeline, proposals, proposal, templates, template, importPdf, fromDrive, projects, project, timesheets, invoices, invoicesFromDrive, invoice, books, mileage, settings]),
+  routeTree: root.addChildren([home, tasks, clients, client, pipeline, proposals, proposal, templates, template, importPdf, fromDrive, projects, project, timesheets, invoices, invoicesFromDrive, invoice, books, mileage, employees, payroll, settings]),
   defaultPreload: "intent",
 });
 
