@@ -111,12 +111,11 @@ const db: Record<string, Row[]> = {
     { id: "cca1", expense_id: null, name: "Laptop", acquired_date: "2026-09-01", cost: 2000, cca_class: "50", business_pct: 80, in_use_date: null, owned_before: true, sold_date: null, proceeds: null, notes: null },
   ],
   cca_claims: [],
-  shared_cost_km: [],
   shared_costs: [
-    { id: "sc1", charged_date: "2026-10-28", payee: "Sample Rentals", cost: "Rent", due: "2026-11-01", base_amount: 2000, fee: 35, source: "Card statement", confirmed: true, share_rule: "home", share_pct: 25, notes: null },
-    { id: "sc2", charged_date: "2026-11-27", payee: "Sample Rentals", cost: "Rent", due: "2026-12-01", base_amount: 2000, fee: 35, source: "Card statement", confirmed: true, share_rule: "home", share_pct: 25, notes: null },
-    { id: "sc3", charged_date: "2026-11-10", payee: "Sample Motors", cost: "Car lease", due: "2026-11-15", base_amount: 300, fee: 5.25, source: "Card statement", confirmed: true, share_rule: "vehicle", share_pct: null, notes: null },
-    { id: "sc4", charged_date: "2026-11-27", payee: "Sample Rentals", cost: "Parking stall", due: "2026-12-01", base_amount: 80, fee: 1.4, source: "Card statement", confirmed: true, share_rule: "none", share_pct: null, notes: null },
+    { id: "sc1", charged_date: "2026-10-28", payee: "Sample Rentals", cost: "Rent", due: "2026-11-01", base_amount: 2000, fee: 35, source: "Tipolo Credit Card", confirmed: true, share_rule: "home", share_pct: 25, notes: null },
+    { id: "sc2", charged_date: "2026-11-27", payee: "Sample Rentals", cost: "Rent", due: "2026-12-01", base_amount: 2000, fee: 35, source: "Tipolo Credit Card", confirmed: true, share_rule: "home", share_pct: 25, notes: null },
+    { id: "sc3", charged_date: "2026-11-10", payee: "Sample Motors", cost: "Car lease", due: "2026-11-15", base_amount: 300, fee: 5.25, source: "Tipolo Credit Card", confirmed: true, share_rule: "vehicle", share_pct: null, notes: null },
+    { id: "sc4", charged_date: "2026-11-27", payee: "Sample Rentals", cost: "Parking stall", due: "2026-12-01", base_amount: 80, fee: 1.4, source: "Tipolo Credit Card", confirmed: true, share_rule: "none", share_pct: null, notes: null },
     { id: "sc5", charged_date: null, payee: "Sample Insurance", cost: "Car insurance", due: "2026-12", base_amount: 200, fee: 3.5, source: null, confirmed: false, share_rule: "vehicle", share_pct: null, notes: null },
   ] as Row[],
   trips: [
