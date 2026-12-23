@@ -114,7 +114,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       setDirty(false);
       qc.invalidateQueries({ queryKey: proposalKeys.versions(p.id) });
       const revising = next === "draft" && versions.some((v) => v.version === (p.version ?? 1));
-      toast.success(revising ? `Version ${(p.version ?? 1) + 1} started` : { sent: `Marked as in with client, version ${p.version ?? 1} kept`, accepted: "Accepted", declined: "Declined", draft: "Back to draft" }[next]);
+      toast.success(revising ? `Version ${(p.version ?? 1) + 1} started` : { sent: `Marked as pending, version ${p.version ?? 1} kept`, accepted: "Accepted", declined: "Declined", draft: "Back to draft" }[next]);
     } catch (e) { toast.error((e as Error).message); }
   };
 
@@ -165,7 +165,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       qc.setQueryData(proposalKeys.one(p.id), next);
       qc.invalidateQueries({ queryKey: proposalKeys.versions(p.id) });
       qc.invalidateQueries({ queryKey: proposalKeys.all });
-      toast.success(revising ? `Version ${next.version ?? (p.version ?? 1) + 1} uploaded. Mark it as in with client when it goes out.` : p.source_pdf_path ? `PDF replaced, version ${p.version ?? 1} kept` : "PDF attached");
+      toast.success(revising ? `Version ${next.version ?? (p.version ?? 1) + 1} uploaded. Mark it as pending when it goes out.` : p.source_pdf_path ? `PDF replaced, version ${p.version ?? 1} kept` : "PDF attached");
     } catch (e) { toast.error((e as Error).message); }
     finally { setUploading(false); }
   };
@@ -247,7 +247,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
             ? <Button variant="outline" size="sm" onClick={openSource} disabled={!p.source_pdf_path}><ExternalLink />Open PDF</Button>
             : <Button variant="outline" size="sm" onClick={() => printProposal(live, settings)}><FileDown />Save as PDF</Button>}
           {s === "draft" && !pdfBacked && <Button variant="ghost" size="sm" title={`Keep this draft as version ${p.version ?? 1} and carry on as version ${(p.version ?? 1) + 1}`} onClick={keep} disabled={save.isPending}>Keep as v{p.version ?? 1}</Button>}
-          {s === "draft" && <Button size="sm" onClick={() => setStatus("sent")}>Mark as in with client</Button>}
+          {s === "draft" && <Button size="sm" onClick={() => setStatus("sent")}>Mark as pending</Button>}
           {s === "sent" && <>
             <Button size="sm" onClick={() => setStatus("accepted")}><Check />Accepted</Button>
             <Button variant="outline" size="sm" onClick={() => setStatus("declined")}>Declined</Button>

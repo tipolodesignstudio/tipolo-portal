@@ -167,7 +167,7 @@ const TONE_EDGE: Record<Tone, string> = { grey: "border-l-ink-faint/40", amber: 
 const TONE_DOT: Record<Tone, string> = { grey: "bg-ink-faint", amber: "bg-warn", green: "bg-ok", red: "bg-bad", blue: "bg-info", teal: "bg-teal", orange: "bg-orange" };
 const TONE_BG: Record<Tone, string> = { grey: "bg-bg-alt/70", amber: "bg-warn-bg/70", green: "bg-ok-bg/70", red: "bg-bad-bg/60", blue: "bg-info-bg/70", teal: "bg-teal-bg/70", orange: "bg-orange-bg/70" };
 // what each stage is called on the board
-const LABEL: Partial<Record<Column, string>> = { Sent: "In with client", Cancelled: "Cancelled / Rejected" };
+const LABEL: Partial<Record<Column, string>> = { Sent: "Pending", Cancelled: "Cancelled / Rejected" };
 const BOARD = COLUMNS.filter((c) => c !== "Leads");
 const stageTone = (col: Column): Tone => STATUS[STAGE_STATUS[col]]?.tone ?? "grey";
 const KIND: Record<string, string> = { lead: "Lead", proposal: "Proposal", project: "Project" };
