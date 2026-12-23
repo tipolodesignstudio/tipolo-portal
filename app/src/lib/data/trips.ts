@@ -16,6 +16,7 @@ export const tripKeys = {
   all: ["trips"] as const,
   year: (y: number) => ["trips", y] as const,
   first: ["trips", "first"] as const,
+  kilometres: ["trips", "kilometres"] as const,
   odometer: (y: number) => ["trips", "odometer", y] as const,
 };
 
@@ -54,6 +55,28 @@ export async function saveOdometer(year: number, patch: { start_km?: number | nu
   const hit = unwrap(await supabase.from("odometer_readings").update(patch).eq("year", year).select("year"));
   if (!hit.length) unwrap(await supabase.from("odometer_readings").insert({ year, ...patch }).select("year"));
 }
+
+/* Business km ÷ km driven, for a year. Mileage and Shared costs both use this, so they always agree. */
+export type Kilometres = { business: number; driven: number | null; share: number | null };
+export function kilometres(business: number, odo: Pick<Odometer, "start_km" | "end_km"> | null | undefined): Kilometres {
+  const start = odo?.start_km != null ? Number(odo.start_km) : null, end = odo?.end_km != null ? Number(odo.end_km) : null;
+  const driven = start != null && end != null && end > start ? end - start : null;
+  return { business, driven, share: driven ? Math.min(1, business / driven) : null };
+}
+// every year at once
+export const kilometresQuery = queryOptions({
+  queryKey: tripKeys.kilometres,
+  queryFn: async (): Promise<Record<number, Kilometres>> => {
+    const [trips, readings] = await Promise.all([
+      supabase.from("trips").select("trip_date, km").then(unwrap),
+      supabase.from("odometer_readings").select("*").then(unwrap),
+    ]);
+    const business: Record<number, number> = {};
+    for (const t of trips) { const y = Number(t.trip_date.slice(0, 4)); business[y] = (business[y] ?? 0) + Number(t.km || 0); }
+    const years = new Set([...Object.keys(business).map(Number), ...readings.map((r) => r.year)]);
+    return Object.fromEntries([...years].map((y) => [y, kilometres(business[y] ?? 0, readings.find((r) => r.year === y))]));
+  },
+});
 
 // what was spent in the year in the categories marked as vehicle costs
 export const vehicleCostsQuery = (year: number, categoryIds: string[]) => queryOptions({

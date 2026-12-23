@@ -17,7 +17,7 @@ import { drive, refileReceipt, uploadReceipt, type ReceiptRef } from "@/lib/book
 
 const DEFAULT_METHODS = ["Wealthsimple VISA *8977", "Scotiabank VISA *3629", "Scotiabank VISA *6254", "Scotiabank AMEX *4025", "Cash", "E-Transfer / Interac", "Cheque"];
 const OTHER = "__other";
-const listOr = (v: unknown) => ((v as string[] | null)?.length ? (v as string[]) : DEFAULT_METHODS);
+export const listOr = (v: unknown) => ((v as string[] | null)?.length ? (v as string[]) : DEFAULT_METHODS);
 
 export const categoryLabel = (c: { code?: string | null; name: string }) => [c.name, c.code].filter(Boolean).join(" · ");
 
@@ -51,7 +51,7 @@ function TaxFields({ t, onChange }: { t: TaxState; onChange: (t: TaxState) => vo
 }
 
 /* the list, plus "Others (specify)" with its own box */
-function useMethod(list: string[], current: string | null | undefined) {
+export function useMethod(list: string[], current: string | null | undefined) {
   const known = !current || list.includes(current);
   const [pick, setPick] = React.useState(known ? current ?? "" : OTHER);
   const [other, setOther] = React.useState(known ? "" : current ?? "");

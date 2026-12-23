@@ -18,7 +18,7 @@ import { date, money } from "@/lib/format";
 import { StaffAvatar, useStaff } from "@/lib/staff";
 import { booksKeys, categoriesQuery } from "@/lib/data/books";
 import {
-  deleteTrip, firstTripYearQuery, odometerQuery, saveOdometer, setVehicleCategory, tripKeys, tripsQuery, vehicleCostsQuery, type Trip,
+  deleteTrip, firstTripYearQuery, kilometres, odometerQuery, saveOdometer, setVehicleCategory, tripKeys, tripsQuery, vehicleCostsQuery, type Trip,
 } from "@/lib/data/trips";
 import { TripDialog } from "./TripDialog";
 
@@ -109,15 +109,14 @@ function Share({ year, business, trips }: { year: number; business: number; trip
 
   const start = odo?.start_km != null ? Number(odo.start_km) : null;
   const end = odo?.end_km != null ? Number(odo.end_km) : null;
-  const driven = start != null && end != null && end > start ? end - start : null;
-  const pct = driven ? Math.min(1, business / driven) : null;
+  const { driven, share: pct } = kilometres(business, odo);
   // before tax: the GST/PST/HST on them is handled with the other taxes
   const spent = vehicle.length ? costs.reduce((s, c) => s + Number(c.amount || 0) - Number(c.gst || 0) - Number(c.pst || 0) - Number(c.hst || 0), 0) : null;
 
   const saveReading = async (k: "start_km" | "end_km", v: string) => {
     const next = v.trim() === "" ? null : Math.max(0, Number(v));
     if (next === (k === "start_km" ? start : end)) return;
-    try { await saveOdometer(year, { [k]: next }); await qc.invalidateQueries({ queryKey: tripKeys.odometer(year) }); }
+    try { await saveOdometer(year, { [k]: next }); await qc.invalidateQueries({ queryKey: tripKeys.all }); }
     catch (e) { toast.error((e as Error).message); }
   };
 
