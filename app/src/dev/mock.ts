@@ -108,6 +108,14 @@ const db: Record<string, Row[]> = {
     { id: "cca1", expense_id: null, name: "Laptop", acquired_date: "2026-09-01", cost: 2000, cca_class: "50", business_pct: 80, in_use_date: null, owned_before: true, sold_date: null, proceeds: null, notes: null },
   ],
   cca_claims: [],
+  shared_cost_km: [],
+  shared_costs: [
+    { id: "sc1", charged_date: "2026-10-28", payee: "Sample Rentals", cost: "Rent", due: "2026-11-01", base_amount: 2000, fee: 35, source: "Card statement", confirmed: true, share_rule: "home", share_pct: 25, notes: null },
+    { id: "sc2", charged_date: "2026-11-27", payee: "Sample Rentals", cost: "Rent", due: "2026-12-01", base_amount: 2000, fee: 35, source: "Card statement", confirmed: true, share_rule: "home", share_pct: 25, notes: null },
+    { id: "sc3", charged_date: "2026-11-10", payee: "Sample Motors", cost: "Car lease", due: "2026-11-15", base_amount: 300, fee: 5.25, source: "Card statement", confirmed: true, share_rule: "vehicle", share_pct: null, notes: null },
+    { id: "sc4", charged_date: "2026-11-27", payee: "Sample Rentals", cost: "Parking stall", due: "2026-12-01", base_amount: 80, fee: 1.4, source: "Card statement", confirmed: true, share_rule: "none", share_pct: null, notes: null },
+    { id: "sc5", charged_date: null, payee: "Sample Insurance", cost: "Car insurance", due: "2026-12", base_amount: 200, fee: 3.5, source: null, confirmed: false, share_rule: "vehicle", share_pct: null, notes: null },
+  ] as Row[],
   trips: [
     { id: "tr1", trip_date: "2026-10-02", description: "Site visit", project_id: "p1", trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Coquitlam Centre, Coquitlam, BC", round_trip: true, km: 12, created_by: "u-mock", created_at: ago(20) },
     { id: "tr2", trip_date: "2026-11-14", description: "Supplier pickup", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Home Depot, Burnaby, BC", round_trip: false, km: 18, created_by: "u-mock", created_at: ago(9) },

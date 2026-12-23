@@ -1,0 +1,195 @@
+// Shared costs — the full rent, car and insurance payments, card fees included. Nothing here
+// counts in the totals; the business share is added to Expenses and linked back.
+import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
+import { Dialog } from "@/components/ui/dialog";
+import { DataTable, EmptyState } from "@/components/ui/data-table";
+import { useConfirm } from "@/components/ui/confirm";
+import { cn } from "@/lib/utils";
+import { date, money } from "@/lib/format";
+import { categoriesQuery } from "@/lib/data/books";
+import {
+  costTotal, costYear, deleteSharedCost, saveSharedCost, saveSharedKm, shareOf, sharePct, sharedCostsQuery, sharedKeys, sharedKmQuery,
+  type SharedCost, type SharedKm,
+} from "@/lib/data/shared";
+import { ExpenseDialog } from "./Dialogs";
+
+const RULES = { home: "Home", vehicle: "Vehicle", none: "Not claimed" } as const;
+type Rule = keyof typeof RULES;
+const sum = <T,>(rows: T[], fn: (r: T) => number) => rows.reduce((s, r) => s + fn(r), 0);
+const dueLabel = (due: string) => due.length === 7
+  ? new Date(`${due}-01T00:00:00`).toLocaleDateString("en-CA", { month: "short", year: "numeric" }) : date(due);
+// what still has to go in Expenses, or null if it can't be known yet
+const missing = (c: SharedCost, km: SharedKm | undefined) => {
+  const share = c.confirmed ? shareOf(c, km) : null;
+  return share == null ? null : Math.round((share - c.inExpenses) * 100) / 100;
+};
+
+export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onAdded: () => void; onChanged: () => void }) {
+  const qc = useQueryClient();
+  const { data: costs = [], isLoading, error } = useQuery(sharedCostsQuery);
+  const { data: kms = [], error: kmError } = useQuery(sharedKmQuery);
+  const { data: categories = [] } = useQuery(categoriesQuery);
+  const [thisYear] = React.useState(() => new Date().getFullYear());
+  const [year, setYear] = React.useState(thisYear);
+  const [editing, setEditing] = React.useState<SharedCost | null>(null);
+  const [posting, setPosting] = React.useState<SharedCost | null>(null);
+
+  const km = kms.find((k) => k.year === year);
+  const years = [...new Set([thisYear, ...costs.map(costYear)])].sort((a, b) => b - a);
+  const shown = costs.filter((c) => costYear(c) === year);
+  const confirmed = shown.filter((c) => c.confirmed);
+  const waiting = confirmed.filter((c) => shareOf(c, km) == null);
+  const vehiclePct = sharePct({ share_rule: "vehicle", share_pct: null }, km);
+
+  const saveKm = async (k: "business_km" | "total_km", el: HTMLInputElement) => {
+    const next = el.value.trim() === "" ? null : Number(el.value);
+    if (next === (km?.[k] ?? null)) return;
+    const both = { business_km: km?.business_km ?? null, total_km: km?.total_km ?? null, [k]: next };
+    const bad = next != null && !(next >= 0) ? "Enter the kilometres as a number."
+      : both.total_km === 0 ? "Total km has to be more than 0."
+      : both.business_km != null && both.total_km != null && both.business_km > both.total_km ? "Business km can't be more than the total." : "";
+    if (bad) { toast.error(bad); el.value = String(km?.[k] ?? ""); return; }
+    try { await saveSharedKm(year, { [k]: next }); await qc.invalidateQueries({ queryKey: sharedKeys.all }); } catch (e) { toast.error((e as Error).message); }
+  };
+
+  const right = { align: "right" as const };
+  const columns: ColumnDef<SharedCost, unknown>[] = [
+    { id: "charged", header: "Charged", accessorFn: (c) => c.charged_date ?? `9999${c.due}`, meta: { className: "w-28" }, footer: "Confirmed", cell: ({ row: { original: c } }) => c.charged_date ? <span className="whitespace-nowrap text-[13px]">{date(c.charged_date)}</span> : <Badge tone="amber">expected</Badge> },
+    { id: "cost", header: "Cost", accessorFn: (c) => c.cost, cell: ({ row: { original: c } }) => <div><div>{c.cost}</div><div className="text-[12px] text-ink-faint">{c.payee}</div></div> },
+    { id: "due", header: "Due / period", accessorFn: (c) => c.due ?? "", cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{getValue() ? dueLabel(getValue() as string) : "—"}</span> },
+    { id: "source", header: "Source", accessorFn: (c) => c.source ?? "", cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "base", header: "Amount", accessorFn: (c) => Number(c.base_amount), meta: right, footer: () => money(sum(confirmed, (c) => Number(c.base_amount))), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "fee", header: "Card fee", accessorFn: (c) => Number(c.fee), meta: right, footer: () => money(sum(confirmed, (c) => Number(c.fee))), cell: ({ getValue }) => getValue() ? money(getValue() as number) : <span className="text-ink-faint">—</span> },
+    { id: "total", header: "Total", accessorFn: costTotal, meta: right, footer: () => money(sum(confirmed, costTotal)), cell: ({ getValue }) => <strong className="font-medium">{money(getValue() as number)}</strong> },
+    { id: "rule", header: "Share", accessorFn: (c) => c.share_rule, cell: ({ row: { original: c } }) => {
+      const pct = sharePct(c, km);
+      return <span className="whitespace-nowrap text-[13px] text-ink-soft">{RULES[c.share_rule as Rule]}{c.share_rule !== "none" && pct != null && ` ${Math.round(pct * 10) / 10}%`}</span>;
+    } },
+    { id: "share", header: "Tipolo's share", accessorFn: (c) => (c.confirmed ? shareOf(c, km) ?? -1 : -2), meta: right, footer: () => money(sum(confirmed, (c) => shareOf(c, km) ?? 0)),
+      cell: ({ row: { original: c } }) => {
+        if (!c.confirmed) return <span className="text-ink-faint">—</span>;
+        const share = shareOf(c, km);
+        return share == null ? <span className="whitespace-nowrap text-[13px] text-warn">needs kilometres</span> : money(share);
+      } },
+    { id: "books", header: "In Expenses", accessorFn: (c) => c.inExpenses, meta: right, footer: () => money(sum(shown, (c) => c.inExpenses)),
+      cell: ({ row: { original: c } }) => {
+        const left = missing(c, km);
+        return <div className="flex items-center justify-end gap-2">
+          {c.inExpenses || !left ? <span className={cn(!!left && "text-warn", !c.inExpenses && "text-ink-faint")}>{c.inExpenses ? money(c.inExpenses) : "—"}</span> : null}
+          {left != null && left > 0 && <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setPosting(c); }}>Add {money(left)}</Button>}
+        </div>;
+      } },
+  ];
+
+  if (error || kmError) return <EmptyState title="Couldn't load shared costs">{((error ?? kmError) as Error).message}</EmptyState>;
+  if (isLoading) return <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />;
+
+  const kmInput = (k: "business_km" | "total_km", label: string) => (
+    <label className="flex items-center gap-2 text-[13px] text-ink-soft">{label}
+      <Input key={`${year}-${km?.[k] ?? ""}`} className="h-9 w-28 text-right tabular-nums" type="number" min="0" step="0.1" defaultValue={km?.[k] ?? ""}
+        onBlur={(e) => saveKm(k, e.currentTarget)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+    </label>
+  );
+  const prefill = posting && {
+    description: `${posting.cost}: business share`, amount: missing(posting, km)!,
+    expense_date: posting.due?.length === 10 ? posting.due : posting.charged_date!, shared_cost_id: posting.id,
+    category_id: posting.share_rule === "home" ? categories.find((c) => c.code === "6-7010")?.id : undefined,
+    notes: `${Math.round(sharePct(posting, km)! * 100) / 100}% of ${money(costTotal(posting))} paid to ${posting.payee}. Full payment is in Shared costs.`,
+  };
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-ink-soft">Full payments, for the record. They don't count in any total or in the Excel file; only the share under In Expenses does.</p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Select className="w-28" value={String(year)} aria-label="Year" onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</Select>
+        {kmInput("business_km", "Business km")}{kmInput("total_km", "Total km")}
+        <span className="text-[13px] text-ink-soft">{vehiclePct == null ? "Both over the dates the car payments cover" : <>Vehicle share <strong className="font-medium text-ink">{Math.round(vehiclePct * 10) / 10}%</strong></>}</span>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          ["Paid in full", money(sum(confirmed, costTotal)), `${confirmed.length} confirmed, ${shown.length - confirmed.length} expected`],
+          ["Tipolo's share", money(sum(confirmed, (c) => shareOf(c, km) ?? 0)), waiting.length ? `${waiting.length} car payments need kilometres` : "of confirmed payments"],
+          ["In Expenses", money(sum(shown, (c) => c.inExpenses)), "already in the books"],
+        ].map(([k, v, d]) => (
+          <div key={k} className="rounded-lg border border-border bg-card px-4 py-3">
+            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
+            <div className="mt-1 font-heading text-xl tabular-nums">{v}</div>
+            <div className="text-[12px] text-ink-soft">{d}</div>
+          </div>
+        ))}
+      </div>
+
+      <DataTable name="shared-costs" dense data={shown} columns={columns} initialSort={[{ id: "charged", desc: false }]} onRowClick={setEditing}
+        empty={<EmptyState title={`No shared costs in ${year}`}>Record rent, car and other payments that are only partly the business's.</EmptyState>} />
+
+      {(adding || editing) && <SharedDialog key={editing?.id ?? "new"} cost={editing} onClose={() => { setEditing(null); onAdded(); }} />}
+      {prefill && <ExpenseDialog prefill={prefill} onClose={() => setPosting(null)} onSaved={onChanged} />}
+    </div>
+  );
+}
+
+function SharedDialog({ cost: c, onClose }: { cost: SharedCost | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const confirm = useConfirm();
+  const [f, setF] = React.useState({
+    payee: c?.payee ?? "", cost: c?.cost ?? "", charged: c?.charged_date ?? "", due: c?.due ?? "", base: c ? String(c.base_amount) : "", fee: c && Number(c.fee) ? String(c.fee) : "",
+    source: c?.source ?? "", confirmed: c?.confirmed ?? true, rule: (c?.share_rule ?? "home") as Rule, pct: String(c?.share_pct ?? 25), notes: c?.notes ?? "",
+  });
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const done = async (msg: string) => { await qc.invalidateQueries({ queryKey: ["books"] }); toast.success(msg); onClose(); };
+
+  const save = async () => {
+    const base = Number(f.base), fee = Number(f.fee) || 0, pct = Number(f.pct), due = f.due.trim();
+    if (!f.cost.trim() || !f.payee.trim()) return setError("Enter the cost and who was paid.");
+    if (!(base > 0) || fee < 0) return setError("Enter the amount.");
+    if (due && !/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/.test(due)) return setError("Write the due date as 2026-12-01, or 2026-12 for a month.");
+    if (f.confirmed && !f.charged) return setError("Enter the date it was charged, or untick Confirmed.");
+    if (!f.charged && !due) return setError("Enter when it's due.");
+    if (f.rule === "home" && (f.pct.trim() === "" || !(pct >= 0 && pct <= 100))) return setError("The share is 0 to 100%.");
+    setBusy(true); setError("");
+    try {
+      await saveSharedCost(c?.id, {
+        payee: f.payee.trim(), cost: f.cost.trim(), charged_date: f.charged || null, due: due || null, base_amount: base, fee,
+        source: f.source.trim() || null, confirmed: f.confirmed, share_rule: f.rule, share_pct: f.rule === "home" ? pct : null, notes: f.notes.trim() || null,
+      });
+      await done("Saved");
+    } catch (e) { setError((e as Error).message); setBusy(false); }
+  };
+  const remove = async () => {
+    if (!c || !(await confirm({ title: "Delete payment", message: c.inExpenses ? "Delete this payment? Its share stays in Expenses." : "Delete this payment?", confirm: "Delete", danger: true }))) return;
+    try { await deleteSharedCost(c.id); await done("Deleted"); } catch (e) { setError((e as Error).message); }
+  };
+
+  return (
+    <Dialog open size="xl" onOpenChange={(v) => !v && onClose()} title={c ? `${c.cost}, ${c.payee}` : "New shared cost"}
+      footer={<>{c && <Button variant="ghost" className="mr-auto text-bad" onClick={remove}>Delete</Button>}
+        {error && <div className="mr-auto text-sm text-bad">{error}</div>}
+        <Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save} disabled={busy}>{busy ? "Saving…" : c ? "Save" : "Add"}</Button></>}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Cost *"><Input autoFocus={!c} value={f.cost} onChange={set("cost")} placeholder="Rent" /></Field>
+        <Field label="Paid to *"><Input value={f.payee} onChange={set("payee")} /></Field>
+        <Field label="Amount *" hint="Before the card fee"><Input type="number" min="0" step="0.01" value={f.base} onChange={set("base")} /></Field>
+        <Field label="Card fee" hint="What Chexy added, if it was paid by card"><Input type="number" min="0" step="0.01" value={f.fee} onChange={set("fee")} /></Field>
+        <Field label="Charged on"><Input type="date" value={f.charged} onChange={set("charged")} /></Field>
+        <Field label="Due date or month" hint="2026-12-01, or 2026-12"><Input value={f.due} onChange={set("due")} /></Field>
+        <Field label="Business share"><Select value={f.rule} onChange={set("rule")}>
+          <option value="home">Home: a set percentage</option><option value="vehicle">Vehicle: from the kilometres</option><option value="none">Not claimed</option>
+        </Select></Field>
+        {f.rule === "home" && <Field label="Share %"><Input type="number" min="0" max="100" step="1" value={f.pct} onChange={set("pct")} /></Field>}
+        <Field label="Source" className="sm:col-span-2"><Input value={f.source} onChange={set("source")} placeholder="Which statement it's on" /></Field>
+        <Checkbox className="sm:col-span-2" label="Confirmed on a statement" checked={f.confirmed} onChange={(e) => setF((x) => ({ ...x, confirmed: e.target.checked }))} />
+        <Field label="Notes" className="sm:col-span-2"><Textarea rows={2} value={f.notes} onChange={set("notes")} /></Field>
+      </div>
+    </Dialog>
+  );
+}

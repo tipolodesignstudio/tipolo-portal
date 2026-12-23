@@ -1,5 +1,5 @@
 // Income & Expenses — the Income & Expense Tracker workbook as four tabs, plus FF&E (the
-// write-off on equipment, portal only). Entries are made here; the workbook in Google
+// write-off on equipment) and shared costs (payments only partly the business's), both portal only. Entries are made here; the workbook in Google
 // Drive is rewritten to match (see sync.ts).
 import { CHART } from "@/lib/chart";
 import * as React from "react";
@@ -26,6 +26,7 @@ import { drive, planImport, runImport, summarise, type ImportPlan } from "@/lib/
 import { useBooksSync } from "./sync";
 import { capitalIds, ffeQuery } from "@/lib/data/ffe";
 import { FfeTab } from "./FfeTab";
+import { SharedTab } from "./SharedTab";
 import { ExpenseDialog, IncomeDialog, categoryLabel, openReceipt, receiptLink } from "./Dialogs";
 
 type Taxed = { amount: number; gst: number; pst: number; hst: number };
@@ -49,7 +50,7 @@ function TaxTotals({ rows }: { rows: Taxed[] }) {
   return <>{parts.filter(([k, v]) => v || k === "Amount").map(([k, v]) => <span key={k}> · {k} {money(v)}</span>)}</>;
 }
 
-type Tab = "expenses" | "ffe" | "income" | "summary" | "fixed";
+type Tab = "expenses" | "ffe" | "shared" | "income" | "summary" | "fixed";
 const TAB_KEY = "tipolo.books.tab";
 
 export function IncomeExpenses() {
@@ -78,18 +79,19 @@ export function IncomeExpenses() {
             <input ref={fileInput} type="file" accept=".xlsx" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setImporting(f); }} />
             <Button asChild variant="outline" size="sm"><span><FileSpreadsheet />Import from Excel</span></Button>
           </label>
-          {tab !== "summary" && <Button onClick={() => (tab === "fixed" ? addFixed() : setAdding(true))}><Plus />{tab === "income" ? "New income" : tab === "fixed" ? "Add fixed cost" : "New expense"}</Button>}
+          {tab !== "summary" && <Button onClick={() => (tab === "fixed" ? addFixed() : setAdding(true))}><Plus />{tab === "income" ? "New income" : tab === "fixed" ? "Add fixed cost" : tab === "shared" ? "New shared cost" : "New expense"}</Button>}
         </div>
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-border">
-        {([["expenses", "Expenses"], ["ffe", "FF&E (CCA)"], ["income", "Income"], ["summary", "Summary"], ["fixed", "Fixed costs"]] as [Tab, string][]).map(([id, label]) => (
+        {([["expenses", "Expenses"], ["ffe", "FF&E (CCA)"], ["shared", "Shared costs"], ["income", "Income"], ["summary", "Summary"], ["fixed", "Fixed costs"]] as [Tab, string][]).map(([id, label]) => (
           <button key={id} onClick={() => choose(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
         ))}
       </div>
 
       {tab === "expenses" && <ExpensesTab onChanged={sync.changed} />}
       {tab === "ffe" && <FfeTab />}
+      {tab === "shared" && <SharedTab adding={adding} onAdded={() => setAdding(false)} onChanged={sync.changed} />}
       {tab === "income" && <IncomeTab onChanged={sync.changed} />}
       {tab === "summary" && <SummaryTab />}
       {tab === "fixed" && <FixedTab onChanged={sync.changed} />}

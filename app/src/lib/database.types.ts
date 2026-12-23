@@ -587,6 +587,7 @@ export type Database = {
           receipt_drive_url: string | null
           receipt_name: string | null
           receipt_url: string | null
+          shared_cost_id: string | null
           tax_amount: number
           updated_at: string
           vendor: string | null
@@ -617,6 +618,7 @@ export type Database = {
           receipt_drive_url?: string | null
           receipt_name?: string | null
           receipt_url?: string | null
+          shared_cost_id?: string | null
           tax_amount?: number
           updated_at?: string
           vendor?: string | null
@@ -647,11 +649,19 @@ export type Database = {
           receipt_drive_url?: string | null
           receipt_name?: string | null
           receipt_url?: string | null
+          shared_cost_id?: string | null
           tax_amount?: number
           updated_at?: string
           vendor?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "expenses_shared_cost_id_fkey"
+            columns: ["shared_cost_id"]
+            isOneToOne: false
+            referencedRelation: "shared_costs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "expenses_category_id_fkey"
             columns: ["category_id"]
@@ -674,6 +684,75 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      shared_cost_km: {
+        Row: {
+          year: number
+          business_km: number | null
+          total_km: number | null
+        }
+        Insert: {
+          year: number
+          business_km?: number | null
+          total_km?: number | null
+        }
+        Update: {
+          year?: number
+          business_km?: number | null
+          total_km?: number | null
+        }
+        Relationships: []
+      }
+      shared_costs: {
+        Row: {
+          id: string
+          charged_date: string | null
+          payee: string
+          cost: string
+          due: string | null
+          base_amount: number
+          fee: number
+          source: string | null
+          confirmed: boolean
+          share_rule: string
+          share_pct: number | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          charged_date?: string | null
+          payee: string
+          cost: string
+          due?: string | null
+          base_amount: number
+          fee?: number
+          source?: string | null
+          confirmed?: boolean
+          share_rule: string
+          share_pct?: number | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          charged_date?: string | null
+          payee?: string
+          cost?: string
+          due?: string | null
+          base_amount?: number
+          fee?: number
+          source?: string | null
+          confirmed?: boolean
+          share_rule?: string
+          share_pct?: number | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       fixed_costs: {
         Row: {
