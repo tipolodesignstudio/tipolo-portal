@@ -105,7 +105,7 @@ export function SharedCosts() {
         const left = missing(c, km);
         if (c.share_rule === "vehicle") {
           const hand = changedByHand(c);
-          return <div className="flex items-center justify-end gap-2">
+          return <div className="flex flex-col items-end gap-1">
             {hand && <Badge tone="amber" title="It no longer follows the kilometres">by hand</Badge>}
             <span className={cn(!c.inExpenses && "text-ink-faint")}>{c.inExpenses ? money(c.inExpenses) : "—"}</span>
             {hand && !locked && left != null && <Button size="sm" variant="outline" disabled={busy} onClick={(e) => { e.stopPropagation(); reset(c); }}>Use automatic</Button>}
