@@ -16,12 +16,13 @@ import { useConfirm } from "@/components/ui/confirm";
 import { date, localISO, money } from "@/lib/format";
 import { StaffAvatar, useStaff } from "@/lib/staff";
 import { booksKeys, categoriesQuery } from "@/lib/data/books";
-import { deleteTrip, directCostsQuery, firstTripYearQuery, setVehicleCategory, tripKeys, tripsQuery, vehicleLogQuery, type Trip } from "@/lib/data/trips";
+import { deleteTrip, directCostsQuery, firstTripYearQuery, setVehicleCategory, tripsQuery, vehicleLogQuery, type Trip } from "@/lib/data/trips";
 import { costTotal, costYear, sharedCostsQuery, shareOf } from "@/lib/data/shared";
 import { settingsQuery } from "@/lib/data/settings";
 import { kilometresIn, openWeeks, readingDue, type Reading } from "@/lib/vehicle";
 import { cn } from "@/lib/utils";
 import { PrintDialog } from "@/components/ui/print-dialog";
+import { useCarChanged } from "@/pages/books/sync";
 import { ReadingsDialog } from "./Readings";
 import { Weeks } from "./Weeks";
 import { enteredLater, vehicleReportHtml } from "./report";
@@ -52,7 +53,7 @@ export function Mileage() {
   const { data: direct = [] } = useQuery(directCostsQuery(categories.filter((c) => c.vehicle).map((c) => c.id)));
   const staff = useStaff();
   const confirm = useConfirm();
-  const qc = useQueryClient();
+  const carChanged = useCarChanged();
 
   const weeks = React.useMemo(() => (log ? openWeeks(log.trips, log.readings, log.none) : []), [log]);
   // parking, gas and servicing dates, to jog the memory about an unanswered week
@@ -61,7 +62,7 @@ export function Mileage() {
 
   const remove = async (t: Trip) => {
     if (!(await confirm({ title: "Delete trip", message: "Delete this trip?", confirm: "Delete", danger: true }))) return;
-    try { await deleteTrip(t.id); await qc.invalidateQueries({ queryKey: tripKeys.all }); toast.success("Deleted"); }
+    try { await deleteTrip(t.id); await carChanged(); toast.success("Deleted"); }
     catch (err) { toast.error((err as Error).message); }
   };
 

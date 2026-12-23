@@ -4,6 +4,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { booksKeys, booksStateQuery } from "@/lib/data/books";
+import { tripKeys } from "@/lib/data/trips";
 import { drive, isBehind, syncTracker } from "@/lib/books";
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -42,4 +43,12 @@ export function useBooksSync() {
     configured: drive.configured(),
     connected: drive.connected(),
   };
+}
+
+/* After a change to the vehicle log: the database has just updated the car's share in
+   Expenses, so the books changed too. */
+export function useCarChanged() {
+  const qc = useQueryClient();
+  const { changed } = useBooksSync();
+  return React.useCallback(async () => { await qc.invalidateQueries({ queryKey: tripKeys.all }); changed(); }, [qc, changed]);
 }

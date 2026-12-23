@@ -1,10 +1,10 @@
 // Shared costs — the full rent, car and insurance payments, card fees included. Nothing here
 // counts in the totals; the business share is added to Expenses and linked back.
 import * as React from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus } from "lucide-react";
+import { Lock, LockOpen, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import { booksStateQuery, categoriesQuery } from "@/lib/data/books";
 import { vehicleLogQuery } from "@/lib/data/trips";
 import { kilometresIn, openWeeks, type Kilometres } from "@/lib/vehicle";
 import {
-  costTotal, costYear, deleteSharedCost, postVehicleShare, saveSharedCost, shareDate, shareNote, shareOf, sharePct, sharedCostsQuery,
+  costTotal, costYear, changedByHand, deleteSharedCost, lockCarYear, lockedCarYearsQuery, resetCarShare, saveSharedCost, shareDate, shareNote, shareOf, sharePct, sharedCostsQuery,
   type SharedCost,
 } from "@/lib/data/shared";
 import { SyncChip } from "./IncomeExpenses";
@@ -56,21 +56,29 @@ export function SharedCosts() {
   const years = [...new Set([thisYear, ...costs.map(costYear)])].sort((a, b) => b - a);
   const shown = costs.filter((c) => costYear(c) === year);
   const confirmed = shown.filter((c) => c.confirmed);
+  const { data: lockedYears = [] } = useQuery(lockedCarYearsQuery);
+  const locked = lockedYears.includes(year);
   const waiting = confirmed.filter((c) => shareOf(c, km) == null);
   const vehiclePct = sharePct({ share_rule: "vehicle", share_pct: null }, km);
 
-  // the car's payments whose expense is missing, or no longer matches the kilometres
-  const carDue = confirmed.filter((c) => c.share_rule === "vehicle" && !!missing(c, km));
-  const postCar = async () => {
-    const open = openWeeks(log!.trips, log!.readings, log!.none).filter((w) => w.end >= `${year}-01-01` && w.start <= `${year}-12-31`).length;
-    const total = sum(confirmed.filter((c) => c.share_rule === "vehicle"), (c) => shareOf(c, km) ?? 0);
-    if (!(await confirm({ title: "Car share in Expenses", confirm: "Update Expenses",
-      message: <>{open > 0 && <strong>{open} {open === 1 ? "week has" : "weeks have"} no answer on Mileage yet, so this share may be too low. </strong>}
-        Set the business share of {year}'s car payments in Expenses to {money(total)}, at {Math.round(vehiclePct! * 10) / 10}%? You can run this again whenever the kilometres change.</> }))) return;
+  // the car's share goes in Expenses by itself; what's left to do here is undo a change made
+  // by hand, or lock a year so nothing changes it again
+  const open = log ? openWeeks(log.trips, log.readings, log.none).filter((w) => w.end >= `${year}-01-01` && w.start <= `${year}-12-31`).length : 0;
+  const run = async (what: () => Promise<void>, msg: string) => {
     setBusy(true);
-    try { await postVehicleShare(carDue, km!, categories.find((c) => c.vehicle)?.id ?? null); toast.success("Expenses updated"); }
-    catch (e) { toast.error((e as Error).message); }
-    await sync.changed(); setBusy(false);
+    try { await what(); toast.success(msg); } catch (e) { toast.error((e as Error).message); }
+    sync.changed(); setBusy(false);
+  };
+  const reset = async (c: SharedCost) => {
+    if (await confirm({ title: "Use the automatic share", confirm: "Use automatic", message: `Set ${c.cost} in Expenses from ${money(c.inExpenses)} to ${money(shareOf(c, km))}? It then follows the kilometres again.` }))
+      await run(() => resetCarShare(c.id), "Expenses updated");
+  };
+  const lock = async () => {
+    const car = confirmed.filter((c) => c.share_rule === "vehicle");
+    if (await confirm(locked
+      ? { title: `Unlock ${year}`, confirm: "Unlock", message: `The car share in Expenses for ${year} is ${money(sum(car, (c) => c.inExpenses))}. Once unlocked it follows the kilometres again, which come to ${money(sum(car, (c) => (changedByHand(c) ? c.inExpenses : shareOf(c, km) ?? c.inExpenses)))} now.` }
+      : { title: `Lock ${year}`, confirm: "Lock", message: `Keep the car share in Expenses for ${year} at ${money(sum(car, (c) => c.inExpenses))}, whatever changes in Mileage or here? Lock a year once its tax return is filed. You can unlock it again.` }))
+      await run(() => lockCarYear(year, !locked), locked ? `${year} unlocked` : `${year} locked`);
   };
 
   const right = { align: "right" as const };
@@ -95,6 +103,14 @@ export function SharedCosts() {
     { id: "books", header: "In Expenses", accessorFn: (c) => c.inExpenses, meta: right, footer: () => money(sum(shown, (c) => c.inExpenses)),
       cell: ({ row: { original: c } }) => {
         const left = missing(c, km);
+        if (c.share_rule === "vehicle") {
+          const hand = changedByHand(c);
+          return <div className="flex items-center justify-end gap-2">
+            {hand && <Badge tone="amber" title="It no longer follows the kilometres">by hand</Badge>}
+            <span className={cn(!c.inExpenses && "text-ink-faint")}>{c.inExpenses ? money(c.inExpenses) : "—"}</span>
+            {hand && !locked && left != null && <Button size="sm" variant="outline" disabled={busy} onClick={(e) => { e.stopPropagation(); reset(c); }}>Use automatic</Button>}
+          </div>;
+        }
         return <div className="flex items-center justify-end gap-2">
           {c.inExpenses || !left ? <span className={cn(!!left && "text-warn", !c.inExpenses && "text-ink-faint")}>{c.inExpenses ? money(c.inExpenses) : "—"}</span> : null}
           {left != null && left > 0 && <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setPosting(c); }}>Add {money(left)}</Button>}
@@ -108,7 +124,7 @@ export function SharedCosts() {
   const prefill = posting && {
     description: `${posting.cost}: business share`, amount: missing(posting, km)!,
     expense_date: shareDate(posting), shared_cost_id: posting.id,
-    category_id: posting.share_rule === "home" ? categories.find((c) => c.code === "6-7010")?.id : posting.share_rule === "vehicle" ? categories.find((c) => c.vehicle)?.id : undefined,
+    category_id: posting.share_rule === "home" ? categories.find((c) => c.code === "6-7010")?.id : undefined,
     notes: shareNote(posting, km),
   };
 
@@ -131,7 +147,11 @@ export function SharedCosts() {
             : <>Vehicle share <strong className="font-medium text-ink">{Math.round(vehiclePct * 10) / 10}%</strong>: {km!.business.toLocaleString("en-CA")} business km of {km!.driven!.toLocaleString("en-CA")} driven. </>}
           <Link to="/mileage" className="text-accent hover:underline">From Mileage</Link>
         </span>
-        {carDue.length > 0 && <Button size="sm" variant="outline" className="ml-auto" disabled={busy} onClick={postCar}>{busy ? "Updating…" : "Update car share in Expenses"}</Button>}
+        <Button size="sm" variant="ghost" className="ml-auto" disabled={busy} onClick={lock}>{locked ? <LockOpen /> : <Lock />}{locked ? `Unlock ${year}` : `Lock ${year}`}</Button>
+        <p className="w-full text-[0.75rem] text-ink-faint">
+          {locked ? `${year} is locked, so the car share in Expenses stays as it is.` : "The car share in Expenses updates by itself when a trip, an odometer reading or a car payment changes."}
+          {!locked && open > 0 && <span className="text-warn"> {open} {open === 1 ? "week has" : "weeks have"} no answer on Mileage yet, so it may be too low.</span>}
+        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -158,7 +178,7 @@ export function SharedCosts() {
 }
 
 function SharedDialog({ cost: c, onClose }: { cost: SharedCost | null; onClose: () => void }) {
-  const qc = useQueryClient();
+  const sync = useBooksSync();
   const confirm = useConfirm();
   const { data: books } = useQuery(booksStateQuery);
   const method = useMethod(listOr(books?.expense_payment_methods), c?.source);
@@ -169,7 +189,7 @@ function SharedDialog({ cost: c, onClose }: { cost: SharedCost | null; onClose: 
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const done = async (msg: string) => { await qc.invalidateQueries({ queryKey: ["books"] }); toast.success(msg); onClose(); };
+  const done = async (msg: string) => { sync.changed(); toast.success(msg); onClose(); };
 
   const save = async () => {
     const base = Number(f.base), fee = Number(f.fee) || 0, pct = Number(f.pct), due = f.due.trim();

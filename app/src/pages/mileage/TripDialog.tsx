@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,8 @@ import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
 import { AddressInput } from "@/components/ui/address-input";
 import { settingsQuery } from "@/lib/data/settings";
 import { pickerProjectsQuery } from "@/lib/data/books";
-import { saveTrip, tripKeys, type Trip } from "@/lib/data/trips";
+import { useCarChanged } from "@/pages/books/sync";
+import { saveTrip, type Trip } from "@/lib/data/trips";
 import { drivingKm } from "@/lib/route";
 import { localISO } from "@/lib/format";
 
@@ -18,7 +19,7 @@ const num = (v: string) => Number(v) || 0;
 // start: what a new trip begins with, such as a usual trip being repeated
 export function TripDialog({ trip, start, onClose, onSaved }: { trip?: Trip; start?: Partial<Trip>; onClose: () => void; onSaved?: () => void }) {
   const t = trip;
-  const qc = useQueryClient();
+  const carChanged = useCarChanged();
   const { data: projects = [] } = useQuery(pickerProjectsQuery);
   const { data: settings } = useQuery(settingsQuery);
   const geoKey = (settings as { geoapify_key?: string | null } | undefined)?.geoapify_key?.trim() || "";
@@ -58,7 +59,7 @@ export function TripDialog({ trip, start, onClose, onSaved }: { trip?: Trip; sta
         trip_date: f.trip_date, project_id: f.project_id || null, description: f.description.trim() || null,
         trip_from: from.text.trim() || null, trip_to: to.text.trim() || null, round_trip: round, km: Math.ceil(num(km)),
       });
-      await qc.invalidateQueries({ queryKey: tripKeys.all });
+      await carChanged();
       toast.success(t ? "Trip saved" : "Trip logged");
       onSaved?.(); onClose();
     } catch (err) { setError((err as Error).message); setBusy(false); }
