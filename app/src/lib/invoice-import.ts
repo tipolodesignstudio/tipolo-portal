@@ -12,11 +12,11 @@ type DriveFile = { id: string; name: string; mimeType: string; parents?: string[
 const FOLDER = "application/vnd.google-apps.folder";
 const isPdf = (f: DriveFile) => /\.pdf$/i.test(f.name);
 
-// "26102_M ConnectLA Website" → { number, scope, title }
+// "26102_M ConnectLA Website" → { number, title }
 export function readFolderName(name: string) {
   const m = /^(\d{4,5})[\s_-]*([ML])?[\s_-]+(.*)$/.exec(name.trim());
   if (!m) return null;
-  return { number: m[1], scope: m[2] === "M" ? "multimedia" : m[2] === "L" ? "landscape" : null, title: m[3].trim() };
+  return { number: m[1], title: m[3].trim() };
 }
 
 // "…2251-002r2.pdf" → { number: "2251-002", rev: 2 }

@@ -17,17 +17,6 @@ const FEE_HEADING = /\b(fee|fees|pricing|price|investment|cost|costs|budget|comp
 const TOTAL_LINE = /\b(sub\s*-?\s*total|total|gst|pst|hst|tax(es)?|deposit|retainer|balance|amount\s+due)\b/i;
 const SUBTOTAL_LINE = /\b(sub\s*-?\s*total|total\s+(fee|fees|investment|cost|proposal)|(fee|project)\s+total|grand\s+total|total)\b/i;
 
-const SCOPE_WORDS = {
-  landscape: ["landscape", "landscaping", "planting", "plant", "garden", "hardscape",
-    "softscape", "patio", "irrigation", "grading", "site plan", "arborist", "streetscape",
-    "horticultur", "tree", "shrub", "paving", "retaining wall", "lawn", "terrace",
-    "courtyard", "park", "plaza", "playground", "stormwater", "permeable"],
-  multimedia: ["video", "animation", "animate", "motion", "render", "rendering",
-    "visualization", "visualisation", "3d", "film", "footage", "edit", "graphic",
-    "brand", "branding", "logo", "website", "web design", "photograph", "photo",
-    "drone", "storyboard", "voiceover", "walkthrough", "flythrough"],
-};
-
 const CORP_SUFFIX = /\b(ltd|ltd\.|limited|inc|inc\.|incorporated|corp|corp\.|corporation|llc|llp|co|co\.|company|group|holdings|developments?|construction|contracting|design|studio)\b/g;
 
 export function parseProposal(doc, { clients = [], businessName = "" } = {}) {
@@ -42,7 +31,6 @@ export function parseProposal(doc, { clients = [], businessName = "" } = {}) {
   const title = pickTitle(lines, labelled, body, businessName, headingIdx);
   const clientName = labelled.client || guessClientFromText(lines, clients, businessName);
   const match = matchClient(clientName, clients);
-  const scope = classifyScope(doc.text);
   const sections = buildSections(lines, headingIdx);
   const fee = extractFee(lines, isHeading);
 
@@ -62,7 +50,6 @@ export function parseProposal(doc, { clients = [], businessName = "" } = {}) {
     client_name: clientName || "",
     client_id: match.client?.id || "",
     client_score: match.score,
-    project_scope: scope.value,
     sections,
     line_items: fee.lineItems,
     subtotal: fee.subtotal,
@@ -71,7 +58,6 @@ export function parseProposal(doc, { clients = [], businessName = "" } = {}) {
     conf: {
       title: title.conf,
       client_name: clientName ? (match.score >= 0.62 ? 0.9 : 0.55) : 0,
-      project_scope: scope.conf,
       sections: sections.length ? Math.min(0.9, 0.4 + sections.length * 0.1) : 0,
       line_items: fee.conf,
     },
@@ -290,29 +276,6 @@ function normName(s) {
     .trim();
 }
 
-/* ---------------- scope ---------------- */
-
-function classifyScope(text) {
-  const t = text.toLowerCase();
-  const score = {};
-  for (const [scope, words] of Object.entries(SCOPE_WORDS)) {
-    score[scope] = words.reduce((n, w) => n + countOf(t, w), 0);
-  }
-  const ranked = Object.entries(score).sort((a, b) => b[1] - a[1]);
-  const [top, topN] = ranked[0];
-  const runnerUp = ranked[1]?.[1] || 0;
-  if (topN < 3) return { value: "other", conf: 0.2 };
-  const margin = (topN - runnerUp) / topN;
-  return { value: top, conf: margin > 0.5 ? 0.85 : 0.55 };
-}
-
-function countOf(hay, needle) {
-  let n = 0;
-  let i = 0;
-  while ((i = hay.indexOf(needle, i)) !== -1) { n++; i += needle.length; }
-  return n;
-}
-
 /* ---------------- fee schedule ---------------- */
 
 const AMOUNT = /(?:\$\s*)?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2}|\$\s*\d+)\s*$/;
@@ -396,11 +359,11 @@ const round2 = (n) => Math.round(n * 100) / 100;
 
 /* ---------------- shape ----------------
 {
-  title, client_name, client_id, client_score, project_scope,
+  title, client_name, client_id, client_score,
   sections:   [{ heading, body }],
   line_items: [{ description, qty, unit_price }],
   subtotal, dated, valid_until,
-  conf: { title, client_name, project_scope, sections, line_items },  // 0..1
+  conf: { title, client_name, sections, line_items },  // 0..1
   warnings: [string],
 }
 ------------------------------------------ */

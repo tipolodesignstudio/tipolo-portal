@@ -1,4 +1,4 @@
-// Projects list: search + status + scope filters, create/edit.
+// Projects list: search + status filters, create/edit.
 import { escapeHtml, debounce, money, date, STATUS_LABELS, STATUS_TONE } from "../core/format.js";
 import { on } from "../core/render.js";
 import { listProjects, updateProject, getProject } from "../core/api.js";
@@ -7,9 +7,8 @@ import { field, textarea, select, row, readForm } from "../components/form.js";
 import { toastOk, toastErr } from "../components/toast.js";
 
 const STATUSES = ["lead", "proposal", "active", "on_hold", "complete", "archived"];
-const SCOPES = ["landscape", "multimedia", "other"];
 
-let state = { search: "", status: "", scope: "" };
+let state = { search: "", status: "" };
 
 export async function render(root, ctx) {
   ctx.setCrumbs?.("Projects");
@@ -24,10 +23,6 @@ export async function render(root, ctx) {
       <select data-f="status">
         <option value="">All statuses</option>
         ${STATUSES.map((s) => `<option value="${s}" ${state.status === s ? "selected" : ""}>${STATUS_LABELS[s]}</option>`).join("")}
-      </select>
-      <select data-f="scope">
-        <option value="">All scopes</option>
-        ${SCOPES.map((s) => `<option value="${s}" ${state.scope === s ? "selected" : ""}>${s[0].toUpperCase() + s.slice(1)}</option>`).join("")}
       </select>
     </div>
     <div id="proj-list"><div class="loading-row"><span class="spinner"></span> Loading…</div></div>`;
@@ -56,14 +51,13 @@ function table(rows) {
   return `
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>No.</th><th>Title</th><th>Client</th><th>Scope</th><th>Status</th><th>Due</th><th class="num">Budget</th></tr></thead>
+        <thead><tr><th>No.</th><th>Title</th><th>Client</th><th>Status</th><th>Due</th><th class="num">Budget</th></tr></thead>
         <tbody>
           ${rows.map((p) => `
             <tr class="clickable" data-id="${p.id}">
               <td class="muted nowrap">${escapeHtml(p.number || "—")}</td>
               <td>${escapeHtml(p.title)}</td>
               <td class="muted">${escapeHtml(p.client?.name || "—")}</td>
-              <td class="muted">${escapeHtml(p.scope)}</td>
               <td><span class="badge ${STATUS_TONE[p.status] || "grey"}">${STATUS_LABELS[p.status] || p.status}</span></td>
               <td class="muted">${p.due_date ? date(p.due_date) : "—"}</td>
               <td class="num">${p.budget != null ? money(p.budget) : "—"}</td>
@@ -93,10 +87,7 @@ export async function editProject(existing, onSaved) {
       ${field("title", "Title", p.title, { required: true })}
       <div class="field"><label class="lbl">Client</label>
         <div class="input" style="background:var(--bg-alt)">${escapeHtml(p.client?.name || "—")}</div></div>
-      ${row(
-        select("scope", "Scope", p.scope || "other", SCOPES.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))),
-        select("status", "Status", p.status || "lead", STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))),
-      )}
+      ${select("status", "Status", p.status || "lead", STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })))}
       ${select("contact_id", "Project contact", p.contact_id || "",
         [{ value: "", label: contacts.length ? "— use client's primary contact" : "no contacts on this client" },
          ...contacts.map((c) => ({ value: c.id, label: c.title ? `${c.name} — ${c.title}` : c.name }))])}
@@ -114,7 +105,6 @@ export async function editProject(existing, onSaved) {
       const f = readForm(dlg.querySelector("form"));
       return await updateProject(p.id, {
         title: f.title,
-        scope: f.scope,
         status: f.status,
         contact_id: f.contact_id || null,
         hourly_rate: f.hourly_rate,

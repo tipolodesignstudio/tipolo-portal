@@ -30,7 +30,6 @@ import { proposalDocHtml } from "../print/proposal-doc.js";
 
 const TONE = { draft: "grey", sent: "amber", accepted: "green", declined: "red" };
 const LABEL = { draft: "Draft", sent: "Sent", accepted: "Accepted", declined: "Declined" };
-const SCOPES = ["landscape", "multimedia", "other"];
 
 // Page geometry lives in the paginator; the preview only needs the sheet width for
 // the "Fit" zoom.
@@ -86,14 +85,13 @@ export async function render(root, ctx) {
   let blocks = normaliseSections(p.sections || []);
   let items = (p.line_items || []).map((li) => ({ ...li }));
   let title = p.title || "";
-  let scope = p.project_scope || "other";
   let part = (pdfBacked ? PDF_PARTS : PARTS)[0].id;
   let dirty = false;
   let activeBlk = -1;
   let revisions = [];
 
   const subtotal = () => items.reduce((s, li) => s + lineAmount(li), 0);
-  const live = () => ({ ...p, title, project_scope: scope, sections: blocks, line_items: items });
+  const live = () => ({ ...p, title, sections: blocks, line_items: items });
   const inPart = (i) => (blocks[i].part || "workplan") === part;
 
   /* ---------------- shell ---------------- */
@@ -135,11 +133,6 @@ export async function render(root, ctx) {
               ${editable
                 ? `<input data-f="title" value="${escapeHtml(title)}" />`
                 : `<span class="ro">${escapeHtml(title)}</span>`}</label>
-            <label>Scope
-              ${editable
-                ? `<select data-f="project_scope">${SCOPES.map((s) =>
-                    `<option value="${s}" ${scope === s ? "selected" : ""}>${s[0].toUpperCase() + s.slice(1)}</option>`).join("")}</select>`
-                : `<span class="ro">${escapeHtml(scope)}</span>`}</label>
             <label>Valid until
               <span class="ro">${p.valid_until ? date(p.valid_until) : "1 year after “sent”"}</span></label>
           </div>
@@ -570,7 +563,6 @@ export async function render(root, ctx) {
   async function persist() {
     return updateProposal(p.id, {
       title: title.trim() || p.title,
-      project_scope: scope,
       sections: blocks,
       line_items: items,
       subtotal: Math.round(subtotal() * 100) / 100,
@@ -599,13 +591,13 @@ export async function render(root, ctx) {
     editor.scrollIntoView?.({ block: "nearest" });
   });
 
-  // title / scope live in a small strip above the editor for the Cover part
+  // the title lives in a small strip above the editor for the Cover part
   on(root, "input", "[data-f]", (e, el) => {
     const k = el.dataset.f;
     if (k === "title") {
       title = el.value;
       root.querySelector("[data-bar-title]").textContent = title || "Untitled proposal";
-    } else if (k === "project_scope") scope = el.value;
+    }
     touched();
   });
 

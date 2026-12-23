@@ -14,7 +14,6 @@ export function buildTokenMap({ client = {}, proposal = {}, settings = {} }) {
       .trim().split(/\s+/)[0] || "[First Name]",
     "client.email": primary?.email || client.email || "",
     "project.title": proposal.title || "",
-    "project.scope": proposal.project_scope || "",
     "proposal.number": proposal.number || "",
     "proposal.validUntil": proposal.valid_until ? date(proposal.valid_until) : "",
     "date.today": date(isoDate()),
@@ -67,7 +66,7 @@ export function resolveSections(sections, map) {
 }
 
 export const TOKEN_HELP = [
-  "{{client.name}}", "{{client.contact}}", "{{client.firstName}}", "{{project.title}}", "{{project.scope}}",
+  "{{client.name}}", "{{client.contact}}", "{{client.firstName}}", "{{project.title}}",
   "{{proposal.number}}", "{{proposal.validUntil}}", "{{date.today}}", "{{date.year}}",
   "{{fee.subtotal}}", "{{rate.hourly}}", "{{rate.daily}}", "{{rate.list}}", "{{business.name}}",
 ];

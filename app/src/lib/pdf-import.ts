@@ -11,12 +11,11 @@ export type ParsedProposal = {
   title: string;
   client_name: string;
   client_id: string;
-  project_scope: string;
   sections: Block[];
   line_items: LineItem[];
   subtotal: number;
   warnings: string[];
-  conf: Partial<Record<"title" | "client_name" | "project_scope" | "line_items", number>>;
+  conf: Partial<Record<"title" | "client_name" | "line_items", number>>;
 };
 type ClientLike = { id: string; name: string };
 
@@ -28,8 +27,8 @@ export const matchClient: (name: string, clients: ClientLike[]) => { client: Cli
 
 /* ---- Drive ---- */
 export type DriveFile = { id: string; name: string; mimeType: string; parents?: string[]; webViewLink?: string };
-export type ProposalFolder = { number: string; title: string; scope: string | null; folder: DriveFile; pdf: DriveFile | null; pdfs: DriveFile[] };
-export type ProjectFolder = { number: string; title: string; scope: string | null; folder: DriveFile; invoices: { file: DriveFile; number: string | null }[] };
+export type ProposalFolder = { number: string; title: string; folder: DriveFile; pdf: DriveFile | null; pdfs: DriveFile[] };
+export type ProjectFolder = { number: string; title: string; folder: DriveFile; invoices: { file: DriveFile; number: string | null }[] };
 
 export const scanProposals: (folderId: string, o?: { from?: string }) => Promise<ProposalFolder[]> = scanMod.scanProposals;
 export const scanProjects: (folderId: string, o?: { from?: string }) => Promise<ProjectFolder[]> = scanMod.scanProjects;

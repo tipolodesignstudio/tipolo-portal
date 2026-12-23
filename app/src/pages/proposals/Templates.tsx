@@ -121,7 +121,7 @@ function Editor({ template }: { template: Template | null }) {
   });
 
   // previewed with its tokens showing, the way it reads before a client fills them in
-  const doc = React.useMemo(() => ({ number: "YYNNN", title: "{{project.title}}", project_scope: "landscape",
+  const doc = React.useMemo(() => ({ number: "YYNNN", title: "{{project.title}}",
     sections: blocks, line_items: items, client: null }), [blocks, items]);
 
   return (

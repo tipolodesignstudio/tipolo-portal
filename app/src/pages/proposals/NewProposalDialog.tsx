@@ -8,7 +8,6 @@ import { Field, Select } from "@/components/ui/fields";
 import { supabase } from "@/lib/supabase";
 import { settingsQuery } from "@/lib/data/settings";
 import { createProposal, proposalKeys, templatesQuery } from "@/lib/data/proposals";
-import { ProjectTypeSelect } from "@/components/ui/project-type";
 import {
   buildTokenMap, defaultLineItems, defaultSections, lineAmount, resolveSections, type Block, type LineItem,
 } from "@/lib/doc";
@@ -45,7 +44,6 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
 
   const [title, setTitle] = React.useState(defaultTitle ?? "");
   const [client, setClient] = React.useState(clientId ?? "");
-  const [scope, setScope] = React.useState("landscape");
   const [deadline, setDeadline] = React.useState("");
   const [template, setTemplate] = React.useState(STANDARD);
   const [busy, setBusy] = React.useState(false);
@@ -70,14 +68,14 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
         const tpl = templates.find((t) => t.id === template)!;
         const c = clients.find((x) => x.id === chosenClient);
         const map = buildTokenMap({ client: c, settings,
-          proposal: { title, project_scope: scope, line_items: tpl.default_line_items ?? [] } });
+          proposal: { title, line_items: tpl.default_line_items ?? [] } });
         sections = resolveSections(tpl.sections ?? [], map);
         lineItems = (tpl.default_line_items ?? []).map((li) => ({ ...li }));
       }
       const subtotal = lineItems.reduce((s, li) => s + lineAmount(li), 0);
       const p = await createProposal({
         template_id: template && template !== BLANK ? template : null,
-        client_id: chosenClient, title: title.trim(), project_scope: scope, deadline,
+        client_id: chosenClient, title: title.trim(), deadline,
         sections, line_items: lineItems, subtotal: Math.round(subtotal * 100) / 100, status: "draft",
       });
       await onCreated?.(p);
@@ -116,9 +114,6 @@ function NewProposalForm({ onOpenChange, clientId, defaultTitle, onCreated }: Pr
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Project type">
-              <ProjectTypeSelect value={scope} onChange={setScope} />
-            </Field>
             <Field label="Start from">
               <Select value={template} onChange={(e) => setTemplate(e.target.value)}>
                 <option value={STANDARD}>Tipolo standard proposal</option>

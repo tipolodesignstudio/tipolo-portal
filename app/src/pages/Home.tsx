@@ -44,7 +44,7 @@ export function Home() {
   const year = String(now.getFullYear());
   const weekStart = localISO(weekStartOf(now));
 
-  const projects = useQuery(projectsQuery({ search: "", status: "open", scope: "" }));
+  const projects = useQuery(projectsQuery({ search: "", status: "open" }));
   const invoices = useQuery(invoicesQuery(""));
   const proposals = useQuery(proposalsQuery(""));
   const allProjects = useQuery(pipelineProjectsQuery);

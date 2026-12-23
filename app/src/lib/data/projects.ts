@@ -97,13 +97,12 @@ function progressFor(p: Project, tasks: { title: string; done: boolean; due_date
   return { done: 0, total: 0, current: null, from: null };
 }
 
-export const projectsQuery = (f: { search: string; status: string; scope: string }) => queryOptions({
+export const projectsQuery = (f: { search: string; status: string }) => queryOptions({
   queryKey: projectKeys.list(f),
   queryFn: async (): Promise<ProjectRow[]> => {
     let q = supabase.from("projects").select(SELECT).order("number", { ascending: false });
     if (f.status === "open") q = q.not("status", "in", "(complete,cancelled,archived)");
     else if (f.status) q = q.eq("status", f.status);
-    if (f.scope) q = q.eq("scope", f.scope);
     const term = cleanTerm(f.search);
     if (term) q = q.or(`title.ilike.%${term}%,number.ilike.%${term}%,description.ilike.%${term}%`);
     const [projects, time, invoices, proposals, expenses, tasks] = await Promise.all([

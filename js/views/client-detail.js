@@ -150,12 +150,11 @@ function projectList(projects) {
   return `
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>Title</th><th>Scope</th><th>Status</th><th>Due</th><th class="num">Budget</th></tr></thead>
+        <thead><tr><th>Title</th><th>Status</th><th>Due</th><th class="num">Budget</th></tr></thead>
         <tbody>
           ${projects.map((p) => `
             <tr class="clickable" data-pid="${p.id}">
               <td>${escapeHtml(p.title)}</td>
-              <td class="muted">${escapeHtml(p.scope)}</td>
               <td><span class="badge ${STATUS_TONE[p.status] || "grey"}">${STATUS_LABELS[p.status] || p.status}</span></td>
               <td class="muted">${p.due_date ? date(p.due_date) : "—"}</td>
               <td class="num">${p.budget != null ? money(p.budget) : "—"}</td>

@@ -79,14 +79,14 @@ const db: Record<string, Row[]> = {
     { id: "n4", client_id: "c3", body: "Wants planting plan before spring.", created_at: ago(9) },
   ],
   projects: [
-    { id: "p1", client_id: "c1", billable: true, number: "26102", title: "ConnectLA Website", scope: "multimedia", status: "active",
+    { id: "p1", client_id: "c1", billable: true, number: "26102", title: "ConnectLA Website", status: "active",
       start_date: "2026-09-08", due_date: "2026-11-30", budget: null, hourly_rate: null, contact_id: null,
       description: "Five-page website on Squarespace, branding refresh.", source_pdf_path: null,
       deliverables: [{ label: "Template exploration & mock-ups", done: true, budget: 1020 }, { label: "Homepage design", done: false, budget: 900 }, { label: "Inner pages", done: false, budget: 1500 }],
       updated_at: ago(2) },
-    { id: "p2", client_id: "c3", number: "26105", title: "Santos Backyard", scope: "landscape", status: "lead",
+    { id: "p2", client_id: "c3", number: "26105", title: "Santos Backyard", status: "lead",
       start_date: null, due_date: null, budget: 3200, hourly_rate: 95, contact_id: null, description: null, deliverables: [], updated_at: ago(4) },
-    { id: "p3", client_id: "c4", number: "20007", title: "Methods Cleaning Branding", scope: "multimedia", status: "complete",
+    { id: "p3", client_id: "c4", number: "20007", title: "Methods Cleaning Branding", status: "complete",
       start_date: "2020-02-01", due_date: "2020-04-01", budget: 1800, hourly_rate: null, contact_id: null, description: null, deliverables: [], updated_at: ago(1900) },
   ],
   time_entries: [
@@ -125,11 +125,6 @@ const db: Record<string, Row[]> = {
     { id: "tr3", trip_date: "2026-11-20", description: "Plant nursery", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Maple Ridge, BC", round_trip: true, km: 54, created_by: "u-other", created_at: ago(5) },
     { id: "tr4", trip_date: "2026-10-16", description: "Site visit", project_id: "p1", trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Coquitlam Centre, Coquitlam, BC", round_trip: true, km: 12, created_by: "u-mock", created_at: "2026-10-16T20:00:00Z" },
   ],
-  project_types: [
-    { id: "landscape", key: "landscape", name: "Landscape", letter: "L", color: "#2F6F4E", position: 1, archived: false, created_at: ago(400) },
-    { id: "multimedia", key: "multimedia", name: "Multimedia", letter: "M", color: "#B4532A", position: 2, archived: false, created_at: ago(400) },
-    { id: "other", key: "other", name: "Others", letter: "O", color: "#6B7280", position: 3, archived: false, created_at: ago(400) },
-  ],
   vehicle_readings: [
     { id: "vr1", read_on: "2026-10-01", km: 48210, note: "Service order", created_at: ago(80) },
     { id: "vr2", read_on: "2026-12-01", km: 49210, note: null, created_at: ago(20) },
@@ -157,15 +152,15 @@ const db: Record<string, Row[]> = {
   ],
   proposals: [
     { id: "pr1", client_id: "c1", number: "26102", title: "Website Redesign", subtotal: 4845, status: "accepted",
-      doc_mode: "builder", project_scope: "multimedia", sections: [], line_items: [{ description: "Task 1: Template exploration", qty: 1, unit_price: 1020 }],
+      doc_mode: "builder", sections: [], line_items: [{ description: "Task 1: Template exploration", qty: 1, unit_price: 1020 }],
       converted_project_id: "p1", sent_date: "2026-09-01", valid_until: "2027-09-01", deadline: "2026-08-29", version: 1, created_at: ago(35) },
     { id: "pr2", client_id: "c2", number: "26103", title: "Axford Bay Residence", subtotal: 2040, status: "sent",
-      doc_mode: "pdf", project_scope: "landscape", sections: [],
+      doc_mode: "pdf", sections: [],
       line_items: [{ description: "Site analysis", qty: 1, unit_price: 840 }, { description: "Concept plan", qty: 1, unit_price: 1200 }],
       source_pdf_path: `${location.origin}/@fs${import.meta.env.VITE_SAMPLE_PDF ?? ""}`,
       sent_date: "2026-10-03", valid_until: "2027-10-03", deadline: "2026-10-03", version: 2, created_at: ago(10) },
     { id: "pr3", client_id: "c3", number: "26104", title: "Backyard Planting Plan", subtotal: 0, status: "draft",
-      doc_mode: "builder", project_scope: "landscape", sections: defaultSections(), line_items: defaultLineItems(),
+      doc_mode: "builder", sections: defaultSections(), line_items: defaultLineItems(),
       deadline: "2026-12-01", version: 1, created_at: ago(1) },
   ],
   proposal_versions: [

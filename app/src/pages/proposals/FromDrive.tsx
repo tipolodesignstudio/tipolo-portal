@@ -68,7 +68,6 @@ export function FromDrive() {
       const doc = await extractPdf(file);
       const parsed = parseProposal(doc, { clients, businessName: settings?.business_name ?? "" });
       parsed.title ||= entry.title;
-      parsed.project_scope ||= entry.scope ?? "other";
       if (doc.text.trim().length < 200) parsed.warnings.unshift("This PDF has almost no text — it's probably a scan, so the fees couldn't be read. Type them in.");
       setReview({ entry, file, parsed, pages: doc.pageCount });
     } catch (e) { toast.error(`Couldn't read ${entry.pdf.name}: ${(e as Error).message}`); }
@@ -148,7 +147,7 @@ export function FromDrive() {
                     <li key={p.folder.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                       <span className="w-14 tabular-nums text-ink-faint">{p.number}</span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 truncate">{p.title}{p.scope && <Badge>{p.scope}</Badge>}</div>
+                        <div className="truncate">{p.title}</div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {p.invoices.map((inv) => (
                             <Badge key={inv.file.id} tone={hasInvoice(inv.number) ? "green" : "amber"}>

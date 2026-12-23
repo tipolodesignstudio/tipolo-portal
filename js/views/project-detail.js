@@ -62,7 +62,6 @@ export async function render(root, ctx) {
             if (!ct) return "—";
             return `${escapeHtml(ct.name)}${ct.title ? ` <span class="faint">· ${escapeHtml(ct.title)}</span>` : ""}${p.contact ? "" : ` <span class="faint">(client primary)</span>`}`;
           })()}</dd>
-          <dt>Scope</dt><dd>${escapeHtml(p.scope)}</dd>
           <dt>Status</dt><dd>${STATUS_LABELS[p.status] || p.status}</dd>
           <dt>Start</dt><dd>${p.start_date ? date(p.start_date) : "—"}</dd>
           <dt>Due</dt><dd>${p.due_date ? date(p.due_date) : "—"}</dd>

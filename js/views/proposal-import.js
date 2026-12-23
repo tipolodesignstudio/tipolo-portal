@@ -24,7 +24,6 @@ import { toastOk, toastErr } from "../components/toast.js";
 import { openModal, confirmModal } from "../components/modal.js";
 import { field } from "../components/form.js";
 
-const SCOPES = ["landscape", "multimedia", "other"];
 const NEW_CLIENT = "__new__";
 
 export async function render(root, ctx) {
@@ -166,12 +165,6 @@ export async function render(root, ctx) {
           <div class="field">
             <label class="lbl" for="i_title">Project title * ${chip("title")}</label>
             <input id="i_title" data-f="title" value="${escapeHtml(draft.title)}" required />
-          </div>
-          <div class="field">
-            <label class="lbl" for="i_scope">Scope ${chip("project_scope")}</label>
-            <select id="i_scope" data-f="project_scope">
-              ${SCOPES.map((s) => `<option value="${s}" ${draft.project_scope === s ? "selected" : ""}>${s[0].toUpperCase() + s.slice(1)}</option>`).join("")}
-            </select>
           </div>
           <div class="field">
             <label class="lbl" for="i_client">Client * ${chip("client_name")}</label>
@@ -358,7 +351,6 @@ export async function render(root, ctx) {
       const created = await createProposal({
         client_id: clientId,
         title,
-        project_scope: draft.project_scope || "other",
         doc_mode: "pdf",
         sections: [],
         line_items: draft.line_items.filter((li) => (li.description || "").trim()),
