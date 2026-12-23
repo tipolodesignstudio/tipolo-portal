@@ -101,6 +101,14 @@ export async function keepDraft(id: string) {
     .upsert({ proposal_id: id, version: row.version, snapshot: row as unknown as Json, sent_on: null }, { onConflict: "proposal_id,version" }).select("id"));
   unwrap(await supabase.from("proposals").update({ version: row.version + 1 }).eq("id", id).select("id"));
 }
+/* An imported proposal's fees are the portal's reading of its PDF. Corrected after it went
+   out, the kept copy of that version is corrected too, so the two agree. */
+export async function saveVersionFees(proposalId: string, version: number, items: LineItem[], subtotal: number) {
+  const row = unwrap(await supabase.from("proposal_versions").select("id, snapshot").eq("proposal_id", proposalId).eq("version", version).limit(1))[0];
+  if (!row) return;
+  unwrap(await supabase.from("proposal_versions")
+    .update({ snapshot: { ...(row.snapshot as object), line_items: items, subtotal } as unknown as Json }).eq("id", row.id).select("id"));
+}
 export async function saveVersionNote(id: string, note: string) {
   unwrap(await supabase.from("proposal_versions").update({ note: note.trim() || null }).eq("id", id).select("id"));
 }

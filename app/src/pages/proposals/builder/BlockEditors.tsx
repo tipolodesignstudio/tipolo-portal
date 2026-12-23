@@ -236,13 +236,13 @@ export function FeeEditor({ items, editable, onChange }: {
   const total = items.reduce((s, li) => s + lineAmount(li), 0);
   return (
     <div>
-      <table className="w-full"><thead><tr>
-        <th className={th}>Task description and timeline</th><th className={cn(th, "w-20 text-right")}>Hrs</th>
-        <th className={cn(th, "w-28 text-right")}>Rate</th><th className={cn(th, "w-28 text-right")}>Fee</th><th className="w-8" />
+      <div className="overflow-x-auto"><table className="w-full min-w-[23rem] table-fixed"><thead><tr>
+        <th className={th}>Task description and timeline</th><th className={cn(th, "w-16 text-right")}>Hrs</th>
+        <th className={cn(th, "w-20 text-right")}>Rate</th><th className={cn(th, "w-20 text-right")}>Fee</th><th className="w-8" />
       </tr></thead><tbody>
         {items.map((li, j) => (
           <tr key={j}>
-            <td><input className={cell} readOnly={!editable} value={li.description ?? ""} onChange={(e) => set(j, { description: e.target.value })} /></td>
+            <td><textarea rows={1} className={cn(cell, "block h-auto resize-none [field-sizing:content]")} readOnly={!editable} value={li.description ?? ""} onChange={(e) => set(j, { description: e.target.value })} /></td>
             <td><input className={cn(cell, "text-right tabular-nums")} type="number" step="0.5" min="0" readOnly={!editable}
                        value={li.qty ?? 1} onChange={(e) => set(j, { qty: Number(e.target.value) })} /></td>
             <td><input className={cn(cell, "text-right tabular-nums")} type="number" step="0.01" min="0" readOnly={!editable}
@@ -251,7 +251,7 @@ export function FeeEditor({ items, editable, onChange }: {
             <td><DelRow editable={editable} onClick={() => onChange(items.filter((_, k) => k !== j))} /></td>
           </tr>
         ))}
-      </tbody></table>
+      </tbody></table></div>
       <RowButtons editable={editable} label="Add task" onAdd={() => onChange([...items, { description: "", qty: 1, unit_price: 0 }])} />
       <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[0.8125rem]">
         <span className="text-ink-soft">Total</span><strong className="tabular-nums">{money(total)}</strong>

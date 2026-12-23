@@ -53,6 +53,7 @@ export function parseProposal(doc, { clients = [], businessName = "" } = {}) {
     sections,
     line_items: fee.lineItems,
     subtotal: fee.subtotal,
+    total_found: fee.totalFound,   // false: subtotal is only the lines added up
     dated: labelled.date || "",
     valid_until: labelled.valid || "",
     conf: {
@@ -307,7 +308,7 @@ function extractFee(lines, isHeading) {
     if (desc.length < 3 || !/[a-z]{3}/i.test(desc)) continue;
     if (desc.split(/\s+/).length > 18) continue;                          // prose, not a row
 
-    const qty = qtyFrom(desc);
+    const qty = hoursFrom(desc, amount) || qtyFrom(desc);
     lineItems.push({
       description: qty.description,
       qty: qty.qty,
@@ -317,14 +318,15 @@ function extractFee(lines, isHeading) {
   }
 
   const sum = round2(lineItems.reduce((s, li) => s + li.qty * li.unit_price, 0));
-  if (subtotal == null) subtotal = sum;
+  const totalFound = subtotal != null;
+  if (!totalFound) subtotal = sum;
   const mismatch = lineItems.length > 0 && Math.abs(sum - subtotal) > 0.02;
 
   let conf = 0;
   if (lineItems.length) conf = zone.length ? 0.8 : 0.5;
   if (mismatch) conf = Math.min(conf, 0.45);
 
-  return { lineItems, subtotal, sum, mismatch, conf };
+  return { lineItems, subtotal, totalFound, sum, mismatch, conf };
 }
 
 // Prefer lines inside a "Fee / Pricing / Investment" section — far fewer false hits.
@@ -340,6 +342,17 @@ function feeZone(lines, isHeading) {
     if (isHeading.has(i)) { end = i; break; }
   }
   return lines.slice(start, end);
+}
+
+// "Branding, Weeks 1–3 (approx. 10 hrs)" at $850 -> 10 hrs at $85. Only when the rate
+// comes out to the cent, so the line still adds up to the fee printed beside it.
+function hoursFrom(desc, amount) {
+  const m = desc.match(/^(.+?)[\s,–-]*\(?\s*(?:approx\.?|approximately|about|~)?\s*(\d{1,4}(?:\.\d{1,2})?)\s*(?:hrs?|hours?)\.?\s*\)?$/i);
+  if (!m) return null;
+  const hrs = Number(m[2]);
+  const rate = hrs > 0 ? round2(amount / hrs) : 0;
+  if (!rate || Math.abs(rate * hrs - amount) > 0.001) return null;
+  return { qty: hrs, description: m[1].trim() };
 }
 
 // "Site visits (3)" / "3 x concept boards" / "Meetings – 4" -> qty
@@ -362,7 +375,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
   title, client_name, client_id, client_score,
   sections:   [{ heading, body }],
   line_items: [{ description, qty, unit_price }],
-  subtotal, dated, valid_until,
+  subtotal, total_found, dated, valid_until,
   conf: { title, client_name, sections, line_items },  // 0..1
   warnings: [string],
 }
