@@ -64,14 +64,14 @@ export function Preview({ doc, settings, sourcePath = null, pdfOnly = false, doc
     <div className="flex h-full min-h-0 flex-col bg-[#E9E5DA]">
       <div className="flex items-center gap-3 border-b border-border bg-bg-alt/80 px-4 py-2">
         {pdfOnly || docOnly
-          ? <span className="text-[12px] font-medium uppercase tracking-wide text-ink-faint">{pdfOnly ? "Original PDF" : "Preview"}</span>
+          ? <span className="text-[0.75rem] font-medium uppercase tracking-wide text-ink-faint">{pdfOnly ? "Original PDF" : "Preview"}</span>
           : <Segmented value={mode} onChange={setMode} options={[{ value: "doc", label: "Document" }, { value: "pdf", label: "Original PDF" }]} />}
         {mode === "doc" && <>
-          <Select className="h-8 w-24 text-[13px]" value={zoomMode}
+          <Select className="h-8 w-24 text-[0.8125rem]" value={zoomMode}
             onChange={(e) => { setZoomMode(e.target.value); try { localStorage.setItem(ZOOM_KEY, e.target.value); } catch { /* */ } }}>
             <option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
           </Select>
-          <span className="ml-auto text-[12px] text-ink-faint">{pages}</span>
+          <span className="ml-auto text-[0.75rem] text-ink-faint">{pages}</span>
         </>}
       </div>
       <div ref={pane} className="min-h-0 flex-1 overflow-auto">

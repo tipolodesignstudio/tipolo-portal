@@ -35,7 +35,7 @@ const ago = (d: string | null) => (d ? <span className="text-ink-soft">{relTime(
 function editCol<T>(onEdit: (r: T) => void): ColumnDef<T, unknown> {
   return {
     id: "edit", header: "", enableSorting: false, meta: { className: "w-16 text-right" },
-    cell: ({ row }) => <button type="button" onClick={() => onEdit(row.original)} className="rounded-md px-2 py-1 text-[12.5px] text-ink-soft hover:bg-bg-alt hover:text-ink">Edit</button>,
+    cell: ({ row }) => <button type="button" onClick={() => onEdit(row.original)} className="rounded-md px-2 py-1 text-[0.78125rem] text-ink-soft hover:bg-bg-alt hover:text-ink">Edit</button>,
   };
 }
 
@@ -75,7 +75,7 @@ export function ClientsList() {
   const shownPeople = people.filter((p) => (archived || !archivedIds.has(p.client_id)) && has(p.name, p.email, p.title, p.client?.name));
 
   const companyCols: ColumnDef<Company, unknown>[] = [
-    { id: "name", header: "Company", accessorFn: (c) => c.name, meta: { className: "max-w-0 w-[30%]" },
+    { id: "name", header: "Company", accessorFn: (c) => c.name, meta: { className: "min-w-40 max-w-0 w-[30%]" },
       cell: ({ row: { original: c } }) => <span className={cn(cut, "font-medium")}>{c.name}{c.status === "archived" && <Badge className="ml-2">archived</Badge>}</span> },
     { id: "status", header: "Status", accessorFn: (c) => CLIENT_STATUSES.indexOf(c.client_status as never), meta: { className: "w-28" },
       cell: ({ row: { original: c } }) => <Badge tone={STATUS_TONE[c.client_status]}>{c.client_status}</Badge> },
@@ -90,13 +90,13 @@ export function ClientsList() {
     editCol<Company>((c) => setEditing({ kind: "company", record: c })),
   ];
   const personCols: ColumnDef<Person, unknown>[] = [
-    { id: "name", header: "Name", accessorFn: (p) => p.name, meta: { className: "max-w-0 w-[22%]" },
+    { id: "name", header: "Name", accessorFn: (p) => p.name, meta: { className: "min-w-40 max-w-0 w-[22%]" },
       cell: ({ row: { original: p } }) => <span className={cn(cut, "font-medium")}>{p.name}</span> },
-    { id: "title", header: "Job title", accessorFn: (p) => p.title ?? "", meta: { className: "max-w-0 w-[16%]" },
+    { id: "title", header: "Job title", accessorFn: (p) => p.title ?? "", meta: { className: "min-w-40 max-w-0 w-[16%]" },
       cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "company", header: "Company", accessorFn: (p) => p.client?.name ?? "", meta: { className: "max-w-0 w-[20%]" },
+    { id: "company", header: "Company", accessorFn: (p) => p.client?.name ?? "", meta: { className: "min-w-40 max-w-0 w-[20%]" },
       cell: ({ getValue }) => <span className={cut}>{getValue() as string}</span> },
-    { id: "email", header: "Email", accessorFn: (p) => p.email ?? "", meta: { className: "max-w-0 w-[22%]" },
+    { id: "email", header: "Email", accessorFn: (p) => p.email ?? "", meta: { className: "min-w-40 max-w-0 w-[22%]" },
       cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
     { id: "phone", header: "Phone", accessorFn: (p) => p.phone ?? "", meta: { className: "w-32" },
       cell: ({ getValue }) => <span className={cn(cut, "max-w-[8rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
@@ -123,7 +123,7 @@ export function ClientsList() {
 
       <div className="flex flex-wrap gap-1 border-b border-border">
         {([["companies", "Companies"], ["people", "People"]] as const).map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[13.5px]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
+          <button key={id} onClick={() => setTab(id)} className={cn("-mb-px border-b-2 px-3 py-2 text-[0.84375rem]", tab === id ? "border-accent font-medium" : "border-transparent text-ink-soft hover:text-ink")}>{label}</button>
         ))}
       </div>
 
@@ -188,7 +188,7 @@ export function NewCompany({ onClose, onCreated }: { onClose: () => void; onCrea
         <Field label={individual ? "Client's name" : "Company name"}><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Checkbox label="An individual, not a business" checked={individual} onChange={(e) => setIndividual(e.target.checked)} />
         <Field label="Street address"><AddressInput value={addr.street} onChange={(v) => setAddr((a) => ({ ...a, street: v }))} onPick={setAddr} placeholder="Start typing an address" /></Field>
-        <div className="grid grid-cols-[1fr_80px_100px] gap-3">
+        <div className="grid grid-cols-[1fr_5rem_6.25rem] gap-3">
           <Field label="City"><Input value={addr.city} onChange={(e) => setAddr((a) => ({ ...a, city: e.target.value }))} /></Field>
           <Field label="Prov."><Input value={addr.province} onChange={(e) => setAddr((a) => ({ ...a, province: e.target.value }))} /></Field>
           <Field label="Postal code"><Input value={addr.postal_code} onChange={(e) => setAddr((a) => ({ ...a, postal_code: e.target.value }))} /></Field>

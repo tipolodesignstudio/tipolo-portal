@@ -33,10 +33,10 @@ export function RecipientPanel({ proposal, editable, heading }: { proposal: Prop
   return (
     <div className="mb-4 rounded-md border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
-        <div className="text-[11px] font-medium uppercase tracking-wide text-ink-faint">{heading}</div>
+        <div className="text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">{heading}</div>
         {editable && c && <Button variant="ghost" size="sm" onClick={() => setEditing(true)}><Pencil />Edit details</Button>}
       </div>
-      <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-1.5 text-[13px]">
+      <dl className="grid grid-cols-[8.125rem_1fr] gap-x-3 gap-y-1.5 text-[0.8125rem]">
         {lines.map((l) => (
           <React.Fragment key={l.k}>
             <dt className="text-ink-faint">{l.k}</dt>
@@ -45,7 +45,7 @@ export function RecipientPanel({ proposal, editable, heading }: { proposal: Prop
         ))}
       </dl>
       {missing > 0 && (
-        <p className="mt-2 text-[12px] text-ink-faint">
+        <p className="mt-2 text-[0.75rem] text-ink-faint">
           {missing} line{missing === 1 ? "" : "s"} missing — left out of the letter until filled in.
         </p>
       )}
@@ -111,17 +111,17 @@ export function RevisionsPanel({ proposalId }: { proposalId: string }) {
 
   return (
     <div className="rounded-md border border-border bg-card p-4">
-      <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-faint">Revision history</div>
+      <div className="mb-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">Revision history</div>
       {isLoading ? <p className="text-sm text-ink-faint">Loading…</p> : revisions.length === 0 ? (
         <p className="text-sm text-ink-faint">Nothing logged yet.</p>
       ) : (
         <ul className="divide-y divide-border/60">
           {revisions.map((r) => (
             <li key={r.id} className="flex items-center gap-2 py-1.5">
-              <input type="date" defaultValue={r.revised_on ?? ""} className="h-8 w-36 rounded border border-transparent px-2 text-[13px] hover:border-border focus:border-accent/50 focus:outline-none"
+              <input type="date" defaultValue={r.revised_on ?? ""} className="h-8 w-36 rounded border border-transparent px-2 text-[0.8125rem] hover:border-border focus:border-accent/50 focus:outline-none"
                      onBlur={(e) => commit(r.id, "revised_on", e.target.value, r.revised_on)} />
               <input defaultValue={r.note ?? ""} placeholder="Fee schedule revised after the client call"
-                     className="h-8 flex-1 rounded border border-transparent px-2 text-[13px] hover:border-border focus:border-accent/50 focus:outline-none"
+                     className="h-8 flex-1 rounded border border-transparent px-2 text-[0.8125rem] hover:border-border focus:border-accent/50 focus:outline-none"
                      onBlur={(e) => commit(r.id, "note", e.target.value, r.note)}
                      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
               <button type="button" title="Delete" className="grid size-7 place-items-center rounded text-ink-faint hover:bg-bg-alt hover:text-bad"
@@ -137,7 +137,7 @@ export function RevisionsPanel({ proposalId }: { proposalId: string }) {
               onClick={() => m.add.mutate(undefined, { onError: (e) => toast.error(e.message) })}>
         <Plus />Add revision
       </Button>
-      <p className="mt-1 text-[12px] text-ink-faint">Kept beside the proposal, not printed on it. Entries save as you leave the field.</p>
+      <p className="mt-1 text-[0.75rem] text-ink-faint">Kept beside the proposal, not printed on it. Entries save as you leave the field.</p>
     </div>
   );
 }

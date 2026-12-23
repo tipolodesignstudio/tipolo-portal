@@ -87,14 +87,14 @@ export function FromDrive() {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/invoices" className="inline-flex items-center gap-1 text-[13px] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Invoices</Link>
+        <Link to="/invoices" className="inline-flex items-center gap-1 text-[0.8125rem] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Invoices</Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl">Invoices from Google Drive</h1>
             <p className="mt-1 text-sm text-ink-soft">Finds the PDFs in each project's Invoice folder and matches them by invoice number. Nothing in Drive is changed.</p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-[13px] text-ink-soft">From job number</label>
+            <label className="text-[0.8125rem] text-ink-soft">From job number</label>
             <Input className="w-24" value={from} onChange={(e) => { setFrom(e.target.value); try { localStorage.setItem(FROM_KEY, e.target.value); } catch { /* */ } }} />
             <Button onClick={run} disabled={!!setup || scanning}><FolderSearch />{scanning ? "Reading Drive…" : "Scan Drive"}</Button>
           </div>
@@ -108,7 +108,7 @@ export function FromDrive() {
       ) : (
         <section className="rounded-lg border border-border bg-card">
           <div className="flex items-center justify-between px-5 py-4">
-            <h2 className="text-[15px]">Projects <span className="text-ink-faint">· 06_Projects</span></h2>
+            <h2 className="text-[0.9375rem]">Projects <span className="text-ink-faint">· 06_Projects</span></h2>
             <span className="text-sm text-ink-faint">{missing} invoice{missing === 1 ? "" : "s"} not in the portal</span>
           </div>
           {scan.length === 0 ? <p className="px-5 pb-5 text-sm text-ink-faint">Nothing numbered {from} or higher.</p> : (
@@ -120,28 +120,28 @@ export function FromDrive() {
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="w-14 tabular-nums text-ink-faint">{f.number}</span>
                       <div className="min-w-0 flex-1 truncate">{f.title}</div>
-                      {project ? <Link to="/projects/$id" params={{ id: project.id }} className="text-[13px] text-accent hover:underline">{project.title}</Link>
+                      {project ? <Link to="/projects/$id" params={{ id: project.id }} className="text-[0.8125rem] text-accent hover:underline">{project.title}</Link>
                         : <Badge tone="amber">no project in the portal</Badge>}
                     </div>
-                    {f.invoices.length === 0 ? <p className="mt-1 pl-[68px] text-[12.5px] text-ink-faint">No invoices filed yet.</p> : (
-                      <ul className="mt-2 space-y-1.5 pl-[68px]">
+                    {f.invoices.length === 0 ? <p className="mt-1 pl-[4.25rem] text-[0.78125rem] text-ink-faint">No invoices filed yet.</p> : (
+                      <ul className="mt-2 space-y-1.5 pl-[4.25rem]">
                         {f.invoices.map((filed) => {
                           const here = k.invoices.find((x) => x.number === filed.number);
                           return (
                             <li key={filed.file.id} className="flex flex-wrap items-center gap-3">
                               <span className="w-24 tabular-nums">{filed.number}{filed.rev ? <span className="text-ink-faint"> r{filed.rev}</span> : null}</span>
-                              <a href={filed.file.webViewLink} target="_blank" rel="noreferrer" className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[12.5px] text-ink-faint hover:text-ink">
+                              <a href={filed.file.webViewLink} target="_blank" rel="noreferrer" className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[0.78125rem] text-ink-faint hover:text-ink">
                                 {filed.file.name}<ExternalLink className="size-3 shrink-0" />
                               </a>
                               {here ? (
                                 <>
                                   {here.source_drive_id === filed.file.id ? <Badge tone="green">linked</Badge>
                                     : <Button size="sm" variant="outline" disabled={busy === filed.file.id} onClick={() => link(here, filed)}>{here.source_drive_id ? "Link this revision" : "Link PDF"}</Button>}
-                                  <Link to="/invoices/$id" params={{ id: here.id }} className="text-[13px] text-accent hover:underline">Open</Link>
+                                  <Link to="/invoices/$id" params={{ id: here.id }} className="text-[0.8125rem] text-accent hover:underline">Open</Link>
                                 </>
                               ) : project ? (
                                 <Button size="sm" disabled={busy === filed.file.id} onClick={() => open(project, filed)}>{busy === filed.file.id ? "Reading…" : "Import"}</Button>
-                              ) : <span className="text-[12.5px] text-ink-faint">Convert its proposal to a project first</span>}
+                              ) : <span className="text-[0.78125rem] text-ink-faint">Convert its proposal to a project first</span>}
                             </li>
                           );
                         })}
@@ -208,12 +208,12 @@ function ImportInvoice({ project, filed, file, read, methods, taken, onClose, on
     <Dialog open wide onOpenChange={(v) => !v && onClose()} title={`Import ${filed.number}`}
       description={`${project.number} · ${project.title}`}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={go} disabled={busy}>{busy ? "Importing…" : "Import invoice"}</Button></>}>
-      <div className="grid gap-5 md:grid-cols-[1fr_300px]">
+      <div className="grid gap-5 md:grid-cols-[1fr_18.75rem]">
         <iframe src={url} title={filed.file.name} className="h-[60vh] w-full rounded-md border border-border bg-bg-alt" />
         <div className="space-y-3">
-          {read.warnings.map((w) => <div key={w} className="rounded-md bg-warn-bg px-3 py-2 text-[13px] text-warn">{w}</div>)}
+          {read.warnings.map((w) => <div key={w} className="rounded-md bg-warn-bg px-3 py-2 text-[0.8125rem] text-warn">{w}</div>)}
           <Field label="Invoice number"><Input value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
-          {taken.includes(number.trim()) && <p className="-mt-2 text-[12.5px] text-bad">{number.trim()} is already in the portal.</p>}
+          {taken.includes(number.trim()) && <p className="-mt-2 text-[0.78125rem] text-bad">{number.trim()} is already in the portal.</p>}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Issued"><Input type="date" value={issue} onChange={(e) => setIssue(e.target.value)} /></Field>
             <Field label="Due"><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
@@ -223,7 +223,7 @@ function ImportInvoice({ project, filed, file, read, methods, taken, onClose, on
           </Field>
           <Segmented value={status} onChange={setStatus} options={[{ value: "sent", label: "Unpaid" }, { value: "paid", label: "Paid" }]} />
           {status === "paid" && (match ? (
-            <div className="rounded-md border border-border px-3 py-2 text-[13px]">
+            <div className="rounded-md border border-border px-3 py-2 text-[0.8125rem]">
               <Checkbox checked={useIncome} onChange={(e) => setUseIncome(e.target.checked)}
                 label={`Use the income already entered: ${money(match.amount)} on ${date(match.income_date)}${match.description ? ` (${match.description})` : ""}`} />
             </div>
@@ -232,7 +232,7 @@ function ImportInvoice({ project, filed, file, read, methods, taken, onClose, on
             <>
               <Field label="Paid on"><Input type="date" value={paid} onChange={(e) => setPaid(e.target.value)} /></Field>
               {methods.length > 0 && <Field label="Paid by"><Select value={method} onChange={(e) => setMethod(e.target.value)}>{methods.map((m) => <option key={m}>{m}</option>)}</Select></Field>}
-              <p className="text-[12.5px] text-ink-faint">Adds the payment to Income & Expenses.</p>
+              <p className="text-[0.78125rem] text-ink-faint">Adds the payment to Income & Expenses.</p>
             </>
           )}
         </div>

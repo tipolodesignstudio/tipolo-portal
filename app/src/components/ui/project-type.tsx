@@ -7,7 +7,7 @@ export function TypeIcon({ type, className }: { type: Pick<ProjectType, "letter"
   if (!type) return null;
   return (
     <span title={type.name} style={{ backgroundColor: type.color }}
-      className={cn("inline-grid size-6 shrink-0 place-items-center rounded-md text-[11px] font-semibold leading-none text-white", className)}>
+      className={cn("inline-grid size-6 shrink-0 place-items-center rounded-md text-[0.6875rem] font-semibold leading-none text-white", className)}>
       {type.letter}
     </span>
   );
@@ -18,7 +18,7 @@ export function ProjectTypeLabel({ value, iconOnly }: { value: string | null | u
   const { get } = useProjectTypes();
   const t = get(value);
   if (!t) return <span className="text-ink-faint">{value || "—"}</span>;
-  return <span className="inline-flex items-center gap-2"><TypeIcon type={t} />{!iconOnly && <span className="text-[13px] text-ink-soft">{t.name}</span>}</span>;
+  return <span className="inline-flex items-center gap-2"><TypeIcon type={t} />{!iconOnly && <span className="text-[0.8125rem] text-ink-soft">{t.name}</span>}</span>;
 }
 
 /* the picker: active types, plus the current one if it's been archived */

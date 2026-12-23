@@ -66,18 +66,18 @@ export function Mileage() {
   };
 
   const columns: ColumnDef<Trip, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (t) => t.trip_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px]">{date(getValue() as string)}</span> },
+    { id: "date", header: "Date", accessorFn: (t) => t.trip_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
     { id: "who", header: "", enableSorting: false, meta: { className: "w-8" }, cell: ({ row: { original: t } }) => {
       const p = t.created_by ? staff.get(t.created_by) : undefined;
       return p ? <span title={p.name}><StaffAvatar person={p} /></span> : null;
     } },
-    { id: "desc", header: "Purpose", accessorFn: (t) => t.description ?? "", cell: ({ row: { original: t } }) => <div>{t.description || "—"}{enteredLater(t) && <div className="text-[12px] text-ink-faint">Entered {date(enteredLater(t))}</div>}</div> },
+    { id: "desc", header: "Purpose", accessorFn: (t) => t.description ?? "", cell: ({ row: { original: t } }) => <div>{t.description || "—"}{enteredLater(t) && <div className="text-[0.75rem] text-ink-faint">Entered {date(enteredLater(t))}</div>}</div> },
     { id: "route", header: "Route", accessorFn: (t) => `${t.trip_from ?? ""} ${t.trip_to ?? ""}`, cell: ({ row: { original: t } }) => (
-      <span className="text-[13px] text-ink-soft" title={[t.trip_from, t.trip_to].filter(Boolean).join(" → ")}>
+      <span className="text-[0.8125rem] text-ink-soft" title={[t.trip_from, t.trip_to].filter(Boolean).join(" → ")}>
         {t.trip_from || t.trip_to ? `${place(t.trip_from) || "?"} → ${place(t.trip_to) || "?"}${t.round_trip ? " ↺" : ""}` : "—"}
       </span>
     ) },
-    { id: "project", header: "Client / Project", accessorFn: (t) => t.project?.title ?? "", cell: ({ row: { original: t } }) => <span className="text-[13px] text-ink-soft">{t.project ? [t.project.number, t.project.title].filter(Boolean).join(" · ") : "—"}</span> },
+    { id: "project", header: "Client / Project", accessorFn: (t) => t.project?.title ?? "", cell: ({ row: { original: t } }) => <span className="text-[0.8125rem] text-ink-soft">{t.project ? [t.project.number, t.project.title].filter(Boolean).join(" · ") : "—"}</span> },
     { id: "km", header: "Distance", accessorFn: (t) => Number(t.km), meta: { align: "right" }, cell: ({ getValue }) => <span className="whitespace-nowrap tabular-nums">{km(getValue() as number)}</span> },
     { id: "del", header: "", enableSorting: false, meta: { className: "w-10" }, cell: ({ row: { original: t } }) => <button title="Delete" onClick={(e) => { e.stopPropagation(); remove(t); }} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
   ];
@@ -130,29 +130,29 @@ function Share({ year, log }: { year: number; log: Log }) {
   const last = log.readings.at(-1);
   const due = localISO().startsWith(String(year)) && readingDue(log.readings);
 
-  const stat = "text-[12px] font-medium uppercase tracking-wide text-ink-faint";
-  const link = "text-[12.5px] text-accent hover:underline";
+  const stat = "text-[0.75rem] font-medium uppercase tracking-wide text-ink-faint";
+  const link = "text-[0.78125rem] text-accent hover:underline";
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Card className="p-4">
         <div className={stat}>Business km</div>
         <div className="mt-1 text-2xl tabular-nums">{km(k.business)}</div>
-        <div className="mt-1 text-[12.5px] text-ink-faint">{k.from && k.to ? `${date(k.from.read_on)} to ${date(k.to.read_on)}` : `Logged in ${year}`}{k.later > 0 && `, plus ${km(k.later)} since`}</div>
+        <div className="mt-1 text-[0.78125rem] text-ink-faint">{k.from && k.to ? `${date(k.from.read_on)} to ${date(k.to.read_on)}` : `Logged in ${year}`}{k.later > 0 && `, plus ${km(k.later)} since`}</div>
       </Card>
       <Card className="p-4">
         <div className="flex items-center justify-between"><div className={stat}>Odometer</div><button className={link} onClick={() => setOpen("readings")}>Add reading</button></div>
         <div className="mt-1 text-2xl tabular-nums">{last ? km(Number(last.km)) : "—"}</div>
-        <div className={cn("mt-1 text-[12.5px]", due ? "text-warn" : "text-ink-faint")}>{last ? `Read ${date(last.read_on)}` : "No readings yet"}{due && ". This month's is due"}</div>
+        <div className={cn("mt-1 text-[0.78125rem]", due ? "text-warn" : "text-ink-faint")}>{last ? `Read ${date(last.read_on)}` : "No readings yet"}{due && ". This month's is due"}</div>
       </Card>
       <Card className="p-4">
         <div className="flex items-center justify-between"><div className={stat}>Business use</div><button className={link} onClick={() => setOpen("report")}>Report</button></div>
         <div className="mt-1 text-2xl tabular-nums">{k.share != null ? `${(k.share * 100).toFixed(1)}%` : "—"}</div>
-        <div className="mt-1 text-[12.5px] text-ink-faint">{k.driven != null ? `${km(k.business)} of ${km(k.driven)}` : "Needs two odometer readings"}</div>
+        <div className="mt-1 text-[0.78125rem] text-ink-faint">{k.driven != null ? `${km(k.business)} of ${km(k.driven)}` : "Needs two odometer readings"}</div>
       </Card>
       <Card className="p-4">
         <div className="flex items-center justify-between"><div className={stat}>Car costs to claim</div><button className={link} onClick={() => setOpen("categories")}>Categories</button></div>
         <div className="mt-1 text-2xl tabular-nums">{money(share + direct)}</div>
-        <div className="mt-1 text-[12.5px] text-ink-faint">{k.share != null ? `${money(share)} of ${money(shared)} shared` : `Share of ${money(shared)} not known yet`}, and {money(direct)} parking in full</div>
+        <div className="mt-1 text-[0.78125rem] text-ink-faint">{k.share != null ? `${money(share)} of ${money(shared)} shared` : `Share of ${money(shared)} not known yet`}, and {money(direct)} parking in full</div>
       </Card>
       {open === "categories" && <VehicleCategories onClose={() => setOpen(null)} onChanged={() => qc.invalidateQueries({ queryKey: booksKeys.categories })} />}
       {open === "readings" && <ReadingsDialog readings={log.readings} onClose={() => setOpen(null)} />}
@@ -170,11 +170,11 @@ function VehicleCategories({ onClose, onChanged }: { onClose: () => void; onChan
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()} title="Vehicle cost categories"
       footer={<Button onClick={onClose}>Done</Button>}>
-      <p className="mb-3 text-[13px] text-ink-soft">Expenses in these categories, such as business parking, count in full. Costs that are only partly business go in Shared costs.</p>
+      <p className="mb-3 text-[0.8125rem] text-ink-soft">Expenses in these categories, such as business parking, count in full. Costs that are only partly business go in Shared costs.</p>
       <div className="grid max-h-[60vh] gap-1.5 overflow-y-auto sm:grid-cols-2">
         {categories.map((c) => (
           <Checkbox key={c.id} checked={!!c.vehicle} onChange={(e) => toggle(c.id, e.target.checked)}
-            label={<span>{c.name}{c.code && <span className="ml-1.5 text-[12px] tabular-nums text-ink-faint">{c.code}</span>}</span>} />
+            label={<span>{c.name}{c.code && <span className="ml-1.5 text-[0.75rem] tabular-nums text-ink-faint">{c.code}</span>}</span>} />
         ))}
       </div>
     </Dialog>

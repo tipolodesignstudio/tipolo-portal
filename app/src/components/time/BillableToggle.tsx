@@ -14,7 +14,7 @@ export function BillableToggle({ entry, projectBillable = true, className }: {
   return (
     <button type="button" disabled={locked || m.save.isPending} onClick={flip}
       title={!projectBillable ? "The project isn't billable" : entry.invoice_id ? "Already on an invoice" : entry.billable ? "Make non-billable" : "Make billable"}
-      className={cn("shrink-0 rounded-md border px-1.5 py-px text-[11.5px] transition-colors",
+      className={cn("shrink-0 rounded-md border px-1.5 py-px text-[0.71875rem] transition-colors",
         entry.billable ? "border-ok/30 bg-ok/10 text-ok" : "border-border bg-bg-alt text-ink-faint",
         !locked && "hover:border-ink-faint", locked && "cursor-default opacity-70", className)}>
       {entry.billable ? "Billable" : "Non-billable"}

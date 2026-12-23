@@ -26,27 +26,27 @@ export function VersionsPanel({ proposal: p, settings }: { proposal: Proposal; s
 
   return (
     <div className="rounded-md border border-border bg-card p-4">
-      <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-faint">Versions</div>
+      <div className="mb-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">Versions</div>
       <ul className="divide-y divide-border/60">
         {working && (
-          <li className="flex items-center gap-3 py-2 text-[13px]">
+          <li className="flex items-center gap-3 py-2 text-[0.8125rem]">
             <span className="w-8 font-medium tabular-nums">v{current}</span>
             <span className="text-ink-soft">{versions.length ? "Being revised, not sent yet" : "Draft, not sent yet"}</span>
           </li>
         )}
         {isLoading ? <li className="py-2 text-sm text-ink-faint">Loading…</li> : versions.map((v) => (
-          <li key={v.id} className="flex items-center gap-3 py-1.5 text-[13px]">
+          <li key={v.id} className="flex items-center gap-3 py-1.5 text-[0.8125rem]">
             <span className="w-8 font-medium tabular-nums">v{v.version}</span>
             <span className="w-28 shrink-0 whitespace-nowrap text-ink-soft" title="Went to the client">{v.sent_on ? date(v.sent_on) : "—"}</span>
             <input key={v.note ?? ""} defaultValue={v.note ?? ""} placeholder="What changed"
-              className="h-8 min-w-0 flex-1 rounded border border-transparent px-2 text-[13px] hover:border-border focus:border-accent/50 focus:outline-none"
+              className="h-8 min-w-0 flex-1 rounded border border-transparent px-2 text-[0.8125rem] hover:border-border focus:border-accent/50 focus:outline-none"
               onBlur={(e) => note(v, e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
             <Button variant="ghost" size="sm" onClick={() => setViewing(v)}><Eye />View</Button>
           </li>
         ))}
       </ul>
       {!isLoading && !versions.length && !working && <p className="text-sm text-ink-faint">No versions yet.</p>}
-      <p className="mt-2 text-[12px] text-ink-faint">A copy is kept each time the proposal goes to the client. Revising it after that starts the next version.</p>
+      <p className="mt-2 text-[0.75rem] text-ink-faint">A copy is kept each time the proposal goes to the client. Revising it after that starts the next version.</p>
       {viewing && <VersionView proposal={p} version={viewing} settings={settings} onClose={() => setViewing(null)} />}
     </div>
   );

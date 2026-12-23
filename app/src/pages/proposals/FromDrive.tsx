@@ -89,14 +89,14 @@ export function FromDrive() {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/proposals" className="inline-flex items-center gap-1 text-[13px] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
+        <Link to="/proposals" className="inline-flex items-center gap-1 text-[0.8125rem] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl">Import from Google Drive</h1>
             <p className="mt-1 text-sm text-ink-soft">Lines 05_Proposals and 06_Projects up against the portal by job number. Nothing in Drive is changed.</p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-[13px] text-ink-soft">From job number</label>
+            <label className="text-[0.8125rem] text-ink-soft">From job number</label>
             <Input className="w-24" value={from} onChange={(e) => { setFrom(e.target.value); try { localStorage.setItem(FROM_KEY, e.target.value); } catch { /* */ } }} />
             <Button onClick={run} disabled={!!setup || scanning}><FolderSearch />{scanning ? "Reading Drive…" : "Scan Drive"}</Button>
           </div>
@@ -111,7 +111,7 @@ export function FromDrive() {
         <>
           <section className="rounded-lg border border-border bg-card">
             <div className="flex items-center justify-between px-5 py-4">
-              <h2 className="text-[15px]">Proposals <span className="text-ink-faint">· 05_Proposals</span></h2>
+              <h2 className="text-[0.9375rem]">Proposals <span className="text-ink-faint">· 05_Proposals</span></h2>
               <span className="text-sm text-ink-faint">{scan.proposals.filter((p) => !hasProposal(p.number)).length} not in the portal</span>
             </div>
             {scan.proposals.length === 0 ? <p className="px-5 pb-5 text-sm text-ink-faint">Nothing numbered {from} or higher.</p> : (
@@ -123,9 +123,9 @@ export function FromDrive() {
                       <span className="w-14 tabular-nums text-ink-faint">{p.number}</span>
                       <div className="min-w-0 flex-1">
                         <div className="truncate">{p.title}</div>
-                        <div className="truncate text-[12.5px] text-ink-faint">{p.pdf ? p.pdf.name : "No proposal PDF in this folder"}</div>
+                        <div className="truncate text-[0.78125rem] text-ink-faint">{p.pdf ? p.pdf.name : "No proposal PDF in this folder"}</div>
                       </div>
-                      {here ? <Link to="/proposals/$id" params={{ id: here.id }} className="text-[13px] text-accent hover:underline">{here.title}</Link>
+                      {here ? <Link to="/proposals/$id" params={{ id: here.id }} className="text-[0.8125rem] text-accent hover:underline">{here.title}</Link>
                         : p.pdf ? <Button size="sm" onClick={() => open(p)} disabled={reading === p.number}>{reading === p.number ? "Reading…" : "Import"}</Button>
                         : <Badge tone="red">no PDF</Badge>}
                     </li>
@@ -137,8 +137,8 @@ export function FromDrive() {
 
           <section className="rounded-lg border border-border bg-card">
             <div className="px-5 py-4">
-              <h2 className="text-[15px]">Projects <span className="text-ink-faint">· 06_Projects</span></h2>
-              <p className="mt-1 text-[13px] text-ink-soft">A project is created by accepting its proposal and converting it, so these are shown to check against, not imported.</p>
+              <h2 className="text-[0.9375rem]">Projects <span className="text-ink-faint">· 06_Projects</span></h2>
+              <p className="mt-1 text-[0.8125rem] text-ink-soft">A project is created by accepting its proposal and converting it, so these are shown to check against, not imported.</p>
             </div>
             {scan.projects.length === 0 ? <p className="px-5 pb-5 text-sm text-ink-faint">Nothing numbered {from} or higher.</p> : (
               <ul className="divide-y divide-border/70 border-t border-border/70">
@@ -157,7 +157,7 @@ export function FromDrive() {
                           ))}
                         </div>
                       </div>
-                      {here ? <Link to="/projects/$id" params={{ id: here.id }} className="text-[13px] text-accent hover:underline">{here.title}</Link> : <Badge tone="amber">not yet</Badge>}
+                      {here ? <Link to="/projects/$id" params={{ id: here.id }} className="text-[0.8125rem] text-accent hover:underline">{here.title}</Link> : <Badge tone="amber">not yet</Badge>}
                     </li>
                   );
                 })}

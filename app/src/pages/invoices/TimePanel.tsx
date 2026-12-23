@@ -49,7 +49,7 @@ export function TimePanel({ inv, issueDate, onLines, inLines = [] }: {
 
   return (
     <div className={cn("rounded-md border bg-card", waiting.length ? "border-warn/40" : "border-border")}>
-      <button className="flex w-full items-center gap-2 px-4 py-3 text-left text-[13px]" onClick={() => setOpen(!open)}>
+      <button className="flex w-full items-center gap-2 px-4 py-3 text-left text-[0.8125rem]" onClick={() => setOpen(!open)}>
         <Clock className="size-4 text-ink-faint" />
         <span className="flex-1">
           {waiting.length
@@ -68,7 +68,7 @@ export function TimePanel({ inv, issueDate, onLines, inLines = [] }: {
               <ul className="max-h-64 space-y-1 overflow-y-auto">
                 {waiting.map((e) => (
                   <li key={e.id}>
-                    <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+                    <label className="flex cursor-pointer items-center gap-2 text-[0.8125rem]">
                       <input type="checkbox" className="accent-accent" checked={sel.has(e.id)} onChange={() => toggle(e.id)} />
                       <span className="w-20 shrink-0 tabular-nums text-ink-faint">{date(e.entry_date)}</span>
                       <span className="min-w-0 flex-1 truncate">{e.description || "—"}</span>
@@ -79,21 +79,21 @@ export function TimePanel({ inv, issueDate, onLines, inLines = [] }: {
                 ))}
               </ul>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-auto text-[12.5px] text-ink-soft">{chosen.length} selected · {minutesToHM(mins(chosen))} · {money(value(chosen))}</span>
+                <span className="mr-auto text-[0.78125rem] text-ink-soft">{chosen.length} selected · {minutesToHM(mins(chosen))} · {money(value(chosen))}</span>
                 {onLines && <Button size="sm" variant="outline" disabled={!chosen.length || busy}
                   onClick={() => { onLines(timeLines(chosen, inv.project?.title ?? "Project")); setPicked(null); toast.success("Added as hourly lines — save to keep them"); }}>Bill as hourly line</Button>}
                 <Button size="sm" disabled={!chosen.length || busy}
                   onClick={() => run(() => coverTime(inv.id, chosen.map((e) => e.id)), `${minutesToHM(mins(chosen))} posted to this invoice`)}>Post to this invoice</Button>
               </div>
-              <p className="text-[12px] text-ink-faint">
+              <p className="text-[0.75rem] text-ink-faint">
                 {onLines ? <><strong>Bill as hourly line</strong> charges the hours at their rates. Whatever isn't billed as a line is settled by this invoice's fee when it's finalized — no extra charge.</>
                   : <><strong>Post to this invoice</strong> marks the hours as billed by it, at no extra charge.</>}
               </p>
             </>
           )}
-          {later.length > 0 && <p className="text-[12px] text-ink-faint">{minutesToHM(mins(later))} more is logged after this invoice's date, so it's left for the next one.</p>}
+          {later.length > 0 && <p className="text-[0.75rem] text-ink-faint">{minutesToHM(mins(later))} more is logged after this invoice's date, so it's left for the next one.</p>}
           {covered.length > 0 && (
-            <div className="flex items-center gap-2 border-t border-border/70 pt-3 text-[13px]">
+            <div className="flex items-center gap-2 border-t border-border/70 pt-3 text-[0.8125rem]">
               <span className="flex-1 text-ink-soft">{covered.length} entr{covered.length === 1 ? "y" : "ies"} ({minutesToHM(mins(covered))}) posted to this invoice.</span>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => releaseTime(covered.map((e) => e.id)), "Released back to unbilled")}>Release</Button>
             </div>

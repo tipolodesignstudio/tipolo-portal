@@ -32,18 +32,18 @@ const columns: ColumnDef<Invoice, unknown>[] = [
     cell: ({ row: { original: i } }) => (
       <div>
         <div className="font-medium">{i.project?.title ?? "—"}</div>
-        <div className="mt-0.5 text-[12.5px] text-ink-faint">{i.project?.client?.name ?? ""}</div>
+        <div className="mt-0.5 text-[0.78125rem] text-ink-faint">{i.project?.client?.name ?? ""}</div>
       </div>
     ),
   },
   { id: "issued", header: "Issued", accessorFn: (i) => i.issue_date ?? "", meta: { className: "w-28" },
-    cell: ({ getValue }) => <span className="text-[13px] text-ink-soft">{date(getValue() as string) || "—"}</span> },
+    cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{date(getValue() as string) || "—"}</span> },
   { id: "due", header: "Due", accessorFn: (i) => i.due_date ?? "", meta: { className: "w-28" },
-    cell: ({ row: { original: i } }) => <span className={effectiveStatus(i) === "overdue" ? "text-[13px] text-bad" : "text-[13px] text-ink-soft"}>{date(i.due_date) || "—"}</span> },
+    cell: ({ row: { original: i } }) => <span className={effectiveStatus(i) === "overdue" ? "text-[0.8125rem] text-bad" : "text-[0.8125rem] text-ink-soft"}>{date(i.due_date) || "—"}</span> },
   { id: "total", header: "Total", accessorFn: (i) => Number(i.total) || 0, meta: { align: "right", className: "w-32" },
     cell: ({ getValue }) => money(getValue() as number) },
   { id: "status", header: "Status", accessorFn: (i) => effectiveStatus(i), meta: { className: "w-32" },
-    cell: ({ row: { original: i } }) => <div><PaymentStatus inv={i} />{i.status === "paid" && i.paid_date && <div className="mt-0.5 text-[11.5px] text-ink-faint">{date(i.paid_date)}</div>}</div> },
+    cell: ({ row: { original: i } }) => <div><PaymentStatus inv={i} />{i.status === "paid" && i.paid_date && <div className="mt-0.5 text-[0.71875rem] text-ink-faint">{date(i.paid_date)}</div>}</div> },
 ];
 
 export function InvoicesList() {
@@ -79,9 +79,9 @@ export function InvoicesList() {
           [`Paid in ${thisYear}`, money(sum(paidYear)), `${paidYear.length} invoice${paidYear.length === 1 ? "" : "s"}`, ""],
         ].map(([k, v, d, tone]) => (
           <div key={k} className="rounded-lg border border-border bg-card px-5 py-4">
-            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
+            <div className="text-[0.75rem] font-medium text-ink-faint">{k}</div>
             <div className={`mt-1 font-heading text-2xl tabular-nums ${tone}`}>{v}</div>
-            <div className="text-[12.5px] text-ink-soft">{d}</div>
+            <div className="text-[0.78125rem] text-ink-soft">{d}</div>
           </div>
         ))}
       </div>

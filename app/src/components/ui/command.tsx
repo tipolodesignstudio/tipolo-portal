@@ -16,7 +16,7 @@ export function CommandDialog({ open, onOpenChange, children, shouldFilter = tru
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/25 backdrop-blur-[2px]" />
         <Dialog.Content
-          className="fixed left-1/2 top-[14vh] z-50 w-[min(620px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-card shadow-2xl"
+          className="fixed left-1/2 top-[14vh] z-50 w-[min(38.75rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-card shadow-2xl"
           aria-describedby={undefined}
         >
           <Dialog.Title className="sr-only">Search the portal</Dialog.Title>
@@ -32,13 +32,13 @@ export const CommandInput = (props: React.ComponentProps<typeof Cmdk.Input>) => 
     <Search className="size-4 text-ink-faint" />
     <Cmdk.Input
       {...props}
-      className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-faint"
+      className="h-12 w-full bg-transparent text-[0.9375rem] outline-none placeholder:text-ink-faint"
     />
   </div>
 );
 
 export const CommandList = ({ className, ...props }: React.ComponentProps<typeof Cmdk.List>) => (
-  <Cmdk.List className={cn("max-h-[360px] overflow-y-auto p-2", className)} {...props} />
+  <Cmdk.List className={cn("max-h-[22.5rem] overflow-y-auto p-2", className)} {...props} />
 );
 
 export const CommandEmpty = (props: React.ComponentProps<typeof Cmdk.Empty>) => (
@@ -49,7 +49,7 @@ export const CommandGroup = ({ className, ...props }: React.ComponentProps<typeo
   <Cmdk.Group
     className={cn(
       "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2",
-      "[&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium",
+      "[&_[cmdk-group-heading]]:text-[0.6875rem] [&_[cmdk-group-heading]]:font-medium",
       "[&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-ink-faint",
       className,
     )}

@@ -6,5 +6,5 @@ export const Card = ({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 );
 
 export const CardTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h2 className={cn("text-[14px] font-medium text-ink", className)} {...props} />
+  <h2 className={cn("text-[0.875rem] font-medium text-ink", className)} {...props} />
 );

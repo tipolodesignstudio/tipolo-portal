@@ -70,7 +70,7 @@ export function Login() {
           {busy ? "One moment…" : mode === "forgot" ? "Email me a reset link" : "Sign in"}
         </Button>
         <button type="button" onClick={() => { setMode(mode === "forgot" ? "signin" : "forgot"); setError(""); }}
-                className="block w-full text-center text-[13px] text-ink-faint hover:text-ink">
+                className="block w-full text-center text-[0.8125rem] text-ink-faint hover:text-ink">
           {mode === "forgot" ? "Back to sign in" : "Forgot your password?"}
         </button>
       </form>

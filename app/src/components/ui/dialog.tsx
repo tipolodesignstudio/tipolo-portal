@@ -20,7 +20,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         <D.Content
           aria-describedby={description ? undefined : undefined}
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100vh-48px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col",
+            "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100vh-3rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col",
             "rounded-lg border border-border bg-card shadow-2xl",
             size === "xl" ? "max-w-4xl" : wide ? "max-w-2xl" : "max-w-lg",
           )}

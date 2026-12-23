@@ -110,8 +110,8 @@ function Timesheets({ people, sheets, admin }: { people: Employee[]; sheets: Tim
   const columns: ColumnDef<Timesheet, unknown>[] = [
     { id: "date", header: "Date", accessorFn: (t) => t.work_date, meta: { className: "w-32" }, footer: "Total", cell: ({ getValue }) => <span className="whitespace-nowrap">{date(getValue() as string)}</span> },
     ...(admin ? [{ id: "who", header: "Employee", accessorFn: (t) => names.get(t.employee_id) ?? "" } satisfies ColumnDef<Timesheet, unknown>] : []),
-    { id: "tasks", header: "Tasks", accessorFn: (t) => t.tasks, cell: ({ row: { original: t } }) => <div className="whitespace-pre-line">{t.tasks}{t.review_note && <div className="text-[12px] text-bad">Returned: {t.review_note}</div>}</div> },
-    { id: "period", header: "Pay period", accessorFn: (t) => periodOf(t.work_date).start, cell: ({ row: { original: t } }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{periodLabel(periodOf(t.work_date))}</span> },
+    { id: "tasks", header: "Tasks", accessorFn: (t) => t.tasks, cell: ({ row: { original: t } }) => <div className="whitespace-pre-line">{t.tasks}{t.review_note && <div className="text-[0.75rem] text-bad">Returned: {t.review_note}</div>}</div> },
+    { id: "period", header: "Pay period", accessorFn: (t) => periodOf(t.work_date).start, cell: ({ row: { original: t } }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{periodLabel(periodOf(t.work_date))}</span> },
     { id: "hours", header: "Hours", accessorFn: (t) => Number(t.hours), meta: { align: "right" }, footer: () => hoursLabel(total(rows)), cell: ({ getValue }) => hoursLabel(getValue() as number) },
     { id: "state", header: "Status", accessorFn: stateOf, cell: ({ getValue }) => { const s = STATES[getValue() as State]; return <Badge tone={s.tone}>{s.label}</Badge>; } },
     ...(admin ? [{ id: "act", header: "", enableSorting: false, cell: ({ row: { original: t } }) => (
@@ -200,7 +200,7 @@ function People({ people }: { people: Employee[] }) {
   const [editing, setEditing] = React.useState<Employee | null>(null);
   const claim = (n: number | null) => (n == null ? <span className="text-ink-faint">Basic</span> : money(n));
   const columns: ColumnDef<Employee, unknown>[] = [
-    { id: "name", header: "Name", accessorFn: (p) => p.full_name, cell: ({ row: { original: p } }) => <div><div>{p.full_name}</div><div className="text-[12px] text-ink-faint">{p.job_title}</div></div> },
+    { id: "name", header: "Name", accessorFn: (p) => p.full_name, cell: ({ row: { original: p } }) => <div><div>{p.full_name}</div><div className="text-[0.75rem] text-ink-faint">{p.job_title}</div></div> },
     { id: "start", header: "Started", accessorFn: (p) => p.start_date, cell: ({ row: { original: p } }) => <span className="whitespace-nowrap">{date(p.start_date)}{p.end_date && <span className="text-ink-faint"> to {date(p.end_date)}</span>}</span> },
     { id: "rate", header: "Hourly rate", accessorFn: (p) => p.hourly_rate, meta: { align: "right" }, cell: ({ getValue }) => money(getValue() as number) },
     { id: "vac", header: "Vacation pay", accessorFn: (p) => p.vacation_pct, meta: { align: "right" }, cell: ({ getValue }) => `${getValue()}%` },

@@ -14,12 +14,12 @@ import { ProjectTypeLabel, ProjectTypeSelect } from "@/components/ui/project-typ
 
 /* Billed against budget, as a bar: how far through its fee a project is. */
 export function BudgetBar({ billed, budget, className }: { billed: number; budget: number | null; className?: string }) {
-  if (!budget) return <span className="text-[12.5px] text-ink-faint">{billed ? `${money(billed)} billed` : "No budget"}</span>;
+  if (!budget) return <span className="text-[0.78125rem] text-ink-faint">{billed ? `${money(billed)} billed` : "No budget"}</span>;
   const pct = Math.min(100, (billed / budget) * 100);
   const over = billed > budget + 0.5;
   return (
     <div className={cn("min-w-32", className)}>
-      <div className="flex justify-between text-[12px] tabular-nums">
+      <div className="flex justify-between text-[0.75rem] tabular-nums">
         <span className={over ? "text-bad" : "text-ink-soft"}>{money(billed)}</span>
         <span className="text-ink-faint">of {money(budget)}</span>
       </div>
@@ -41,9 +41,9 @@ function PhaseBar({ p }: { p: ProjectRow }) {
   const finished = done === total;
   return (
     <div className="w-28" title={`${finished ? "" : `${current} · `}${done} of ${total} ${from === "tasks" ? "tasks" : "phases"} done`}>
-      <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+      <div className="flex items-baseline justify-between gap-2 text-[0.78125rem]">
         <span className={cn("truncate", finished ? "text-ink-faint" : "text-ink")}>{finished ? "All done" : current}</span>
-        <span className="shrink-0 tabular-nums text-[11.5px] text-ink-faint">{done}/{total}</span>
+        <span className="shrink-0 tabular-nums text-[0.71875rem] text-ink-faint">{done}/{total}</span>
       </div>
       <div className="mt-1 flex h-1.5 gap-0.5">
         {total <= 12
@@ -62,7 +62,7 @@ function BudgetLine({ label, spent, budget, title }: { label: string; spent: num
   const over = spent > budget + 0.5;
   return (
     <div title={title}>
-      <div className="flex items-baseline justify-between gap-2 text-[11.5px] tabular-nums">
+      <div className="flex items-baseline justify-between gap-2 text-[0.71875rem] tabular-nums">
         <span className="truncate text-ink-faint">{label}</span>
         <span className={cn("shrink-0", over ? "font-medium text-bad" : "text-ink-soft")}>{Math.round((spent / budget) * 100)}%</span>
       </div>
@@ -81,13 +81,13 @@ function HealthBar({ p }: { p: ProjectRow }) {
   const phaseLine = phase?.budget
     ? <BudgetLine label="Phase" spent={phase.accrued} budget={phase.budget} title={`${phase.label}: ${money(phase.accrued)} logged of its ${money(phase.budget)} fee`} />
     : null;
-  if (!budget && !phaseLine) return <span className="text-[12.5px] text-ink-faint" title={detail}>{accrued ? `${money(accrued)} accrued` : "No budget"}</span>;
+  if (!budget && !phaseLine) return <span className="text-[0.78125rem] text-ink-faint" title={detail}>{accrued ? `${money(accrued)} accrued` : "No budget"}</span>;
   return (
     <div className="min-w-28 space-y-1.5">
       {phaseLine}
       {budget
         ? <BudgetLine label={phaseLine ? "Overall" : money(accrued)} spent={accrued} budget={budget} title={`${detail}, against a ${money(budget)} budget`} />
-        : <div className="text-[11.5px] text-ink-faint">No overall budget</div>}
+        : <div className="text-[0.71875rem] text-ink-faint">No overall budget</div>}
     </div>
   );
 }
@@ -102,7 +102,7 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
   },
   { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span>,
     footer: ({ table }) => { const n = all(table).length; return <span className="text-ink-soft">{n} project{n === 1 ? "" : "s"}</span>; } },
-  { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[13px] text-ink-soft">{getValue() as string}</span> : none) },
+  { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[0.8125rem] text-ink-soft">{getValue() as string}</span> : none) },
   { id: "scope", header: "Type", accessorFn: (p) => p.scope ?? "", meta: { className: "w-14" }, cell: ({ getValue }) => <ProjectTypeLabel iconOnly value={getValue() as string} /> },
   { id: "status", header: "Status", accessorFn: (p) => PROJECT_STATUSES.indexOf(p.status as never), meta: { className: "w-24" },
     cell: ({ row: { original: p } }) => <StatusBadge status={p.status} /> },
@@ -121,7 +121,7 @@ const columns: ColumnDef<ProjectRow, unknown>[] = [
     cell: ({ row: { original: p } }) => {
       if (!p.due_date) return none;
       const late = OPEN.has(p.status) && p.due_date < localISO();
-      return <span className={cn("whitespace-nowrap text-[13px]", late ? "text-bad" : "text-ink-soft")} title={late ? "Past the projected completion" : undefined}>{date(p.due_date)}</span>;
+      return <span className={cn("whitespace-nowrap text-[0.8125rem]", late ? "text-bad" : "text-ink-soft")} title={late ? "Past the projected completion" : undefined}>{date(p.due_date)}</span>;
     },
   },
   {
@@ -198,7 +198,7 @@ function NextDue({ p }: { p: ProjectRow }) {
   return (
     <div title={`Due ${date(due)}`}>
       <div className={cn("tabular-nums", days < 0 && "text-bad")}>{money(next)}</div>
-      <div className={cn("flex items-center justify-end gap-1 whitespace-nowrap text-[11.5px]", tone)}>
+      <div className={cn("flex items-center justify-end gap-1 whitespace-nowrap text-[0.71875rem]", tone)}>
         {days <= SOON && <span className={cn("size-1.5 rounded-full", days < 0 ? "bg-bad" : "bg-warn")} />}{label}
       </div>
     </div>

@@ -31,10 +31,24 @@
   --font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-brand: "Fredoka", ui-rounded, system-ui, sans-serif;   /* the wordmark only */
 
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 10px;
+  --radius-sm: 0.3125rem;
+  --radius-md: 0.4375rem;
+  --radius-lg: 0.625rem;
+
+  /* Media queries ignore the html font size below, so the breakpoints grow with it here. */
+  --breakpoint-sm: 48rem;
+  --breakpoint-md: 57.6rem;
+  --breakpoint-lg: 76.8rem;
+  --breakpoint-xl: 96rem;
+  --breakpoint-2xl: 115.2rem;
 }
+
+/* a laptop-height window: the sidebar closes up so all of it still fits */
+@custom-variant short (@media (max-height: 60rem));
+
+/* The size of the whole portal. Sizes are in rem, so this one number scales all of it,
+   except the proposal and invoice sheets, which are real paper sizes. */
+html { font-size: 120%; }
 
 html, body, #root { height: 100%; }
 body {
@@ -44,5 +58,5 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3 { font-family: var(--font-heading); font-weight: 500; letter-spacing: -0.01em; }
-body { font-size: 14px; }
+body { font-size: 0.875rem; }
 ::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }

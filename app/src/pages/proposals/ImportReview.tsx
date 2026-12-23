@@ -146,16 +146,16 @@ export function ImportReview({ file, parsed, pageCount, number, onCreated, foote
       </div>
 
       <div className="rounded-md border border-border bg-card p-4">
-        <div className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-faint">
+        <div className="mb-2 flex items-center gap-2 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">
           Fee schedule <Confidence v={parsed.conf.line_items} />
         </div>
         <FeeEditor items={items} editable onChange={setItems} />
         {parsed.subtotal > 0 && Math.abs(parsed.subtotal - total) > 0.02 && (
-          <p className="mt-2 text-[12.5px] text-warn">The document's own total is {money(parsed.subtotal)} — check the lines above.</p>
+          <p className="mt-2 text-[0.78125rem] text-warn">The document's own total is {money(parsed.subtotal)} — check the lines above.</p>
         )}
       </div>
 
-      <p className="rounded-md bg-bg-alt px-4 py-3 text-[13px] text-ink-soft">
+      <p className="rounded-md bg-bg-alt px-4 py-3 text-[0.8125rem] text-ink-soft">
         <strong className="text-ink">The PDF is the proposal.</strong> It's attached as the document and shown as it is;
         only the client and the fees above come into the portal.
       </p>

@@ -64,7 +64,7 @@ export function BlockList({ part, blocks, setBlocks, items, setItems, editable, 
                 : b.kind === "schedule" ? <ScheduleEditor block={b} editable={editable} onChange={onChange} />
                 : b.kind === "optional-fees" ? <OptionalEditor block={b} editable={editable} onChange={onChange} />
                 : b.kind === "fees" ? <FeeEditor items={items} editable={editable} onChange={fees} />
-                : b.kind === "signature" ? <p className="text-[13px] text-ink-faint">Signs off the agreement. Printed from your business name — nothing to edit.</p>
+                : b.kind === "signature" ? <p className="text-[0.8125rem] text-ink-faint">Signs off the agreement. Printed from your business name — nothing to edit.</p>
                 : <TextBlock block={b} editable={editable} active={active === i} onChange={onChange} />}
             </BlockFrame>
           );
@@ -73,7 +73,7 @@ export function BlockList({ part, blocks, setBlocks, items, setItems, editable, 
       {editable && (
         <div className="mt-4 flex flex-wrap items-center gap-3 px-1">
           <Button variant="subtle" size="sm" onClick={add}><Plus />Add a block</Button>
-          <span className="text-[12px] text-ink-faint">Tokens: {TOKEN_HELP.slice(0, 4).map((t) => <code key={t} className="mr-1 rounded bg-bg-alt px-1">{t}</code>)}</span>
+          <span className="text-[0.75rem] text-ink-faint">Tokens: {TOKEN_HELP.slice(0, 4).map((t) => <code key={t} className="mr-1 rounded bg-bg-alt px-1">{t}</code>)}</span>
         </div>
       )}
     </>

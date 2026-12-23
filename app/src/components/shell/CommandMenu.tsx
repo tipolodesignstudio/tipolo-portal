@@ -47,7 +47,7 @@ export function CommandMenu({ open, onOpenChange, onAction }: {
   open: boolean; onOpenChange: (v: boolean) => void; onAction: (a: CommandAction) => void;
 }) {
   const navigate = useNavigate();
-  const menu = useNav();
+  const menu = useNav().flatMap((g) => g.items);
   const [term, setTerm] = React.useState("");
   const [debounced, setDebounced] = React.useState("");
 
@@ -119,7 +119,7 @@ export function CommandMenu({ open, onOpenChange, onAction }: {
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} shouldFilter={false}>
       <CommandInput value={term} onValueChange={setTerm} placeholder="Search or type a command…" />
-      <CommandList className="max-h-[440px]">
+      <CommandList className="max-h-[27.5rem]">
         {searching && !isFetching && !found && !actions.length && !pages.length && <CommandEmpty>Nothing matches “{term}”.</CommandEmpty>}
         {groups.map(([g, hits]) => hits.length > 0 && <CommandGroup key={g} heading={g}>{hits.map((h) => item(h, g))}</CommandGroup>)}
         {actions.length > 0 && <CommandGroup heading="Actions">{actions.map((h) => item(h, "action"))}</CommandGroup>}

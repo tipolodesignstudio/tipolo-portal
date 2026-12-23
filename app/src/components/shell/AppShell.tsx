@@ -4,6 +4,7 @@ import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-r
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useNav, usePayrollRole } from "@/lib/data/payroll";
+import type { NavItem } from "@/lib/nav";
 import { vehicleLogQuery } from "@/lib/data/trips";
 import { openWeeks } from "@/lib/vehicle";
 import { cn } from "@/lib/utils";
@@ -58,12 +59,23 @@ export function AppShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const item = "flex items-center gap-2.5 rounded-md px-2.5 py-[5px] text-[13px] transition-colors [&_svg]:text-ink-faint";
+  const item = "flex items-center gap-2.5 rounded-md px-2.5 py-[0.3125rem] md:short:py-0.5 text-[0.8125rem] transition-colors [&_svg]:text-ink-faint";
+
+  const link = (n: NavItem) => (
+    <Link key={n.label} to={n.to} title={collapsed ? n.label : undefined} className={cn(item, collapsed && "justify-center px-0", "text-ink-soft hover:bg-card hover:text-ink")}
+          activeProps={{ className: "bg-card text-ink font-medium shadow-[0_0_0_1px_var(--color-border)] [&_svg]:!text-ink" }}
+          activeOptions={{ exact: n.to === "/" }}>
+      <span className="relative"><n.icon className="size-4 shrink-0" />
+        {collapsed && badges[n.to] > 0 && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-bad" />}</span>
+      {!collapsed && n.label}
+      {!collapsed && badges[n.to] > 0 && <span className="ml-auto rounded-full bg-bad px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-white">{badges[n.to]}</span>}
+    </Link>
+  );
 
   return (
     <div className="flex min-h-full">
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-bg-alt py-4 transition-[width] duration-150 md:flex", collapsed ? "w-14 px-2" : "w-56 px-2.5")}>
-        <div className={cn("mb-5 flex items-start", collapsed ? "flex-col items-center gap-3" : "justify-between pl-2.5")}>
+        <div className={cn("mb-5 flex items-start short:mb-3", collapsed ? "flex-col items-center gap-3" : "justify-between pl-2.5")}>
           {collapsed
             ? <img src={`${import.meta.env.BASE_URL}tipolo-mark.png`} alt="Tipolo" className="size-6 mix-blend-multiply" />
             : <img src={`${import.meta.env.BASE_URL}tipolo-logo.png`} alt="Tipolo Design Studio" className="h-10 w-auto mix-blend-multiply" />}
@@ -80,31 +92,30 @@ export function AppShell() {
         ) : (
           <button
             onClick={() => setSearchOpen(true)}
-            className="mb-4 flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-[13px] text-ink-faint hover:text-ink"
+            className="mb-4 flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-[0.8125rem] text-ink-faint hover:text-ink"
           >
             <Search className="size-3.5" />
             Search
-            <kbd className="ml-auto rounded border border-border bg-bg px-1.5 text-[11px]">{isMac ? "⌘" : "Ctrl"} K</kbd>
+            <kbd className="ml-auto rounded border border-border bg-bg px-1.5 text-[0.6875rem]">{isMac ? "⌘" : "Ctrl"} K</kbd>
           </button>
         )}
 
         <Timer compact={collapsed} listen />
 
-        <nav className="flex flex-col gap-0.5">
-          {nav.map((n) => (
-            <Link key={n.label} to={n.to} title={collapsed ? n.label : undefined} className={cn(item, collapsed && "justify-center px-0", "text-ink-soft hover:bg-card hover:text-ink")}
-                  activeProps={{ className: "bg-card text-ink font-medium shadow-[0_0_0_1px_var(--color-border)] [&_svg]:!text-ink" }}
-                  activeOptions={{ exact: n.to === "/" }}>
-              <span className="relative"><n.icon className="size-4 shrink-0" />
-                {collapsed && badges[n.to] > 0 && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-bad" />}</span>
-              {!collapsed && n.label}
-              {!collapsed && badges[n.to] > 0 && <span className="ml-auto rounded-full bg-bad px-1.5 text-[11px] font-medium leading-[18px] text-white">{badges[n.to]}</span>}
-            </Link>
+        {/* the groups scroll on a short window; Settings and the account stay in view */}
+        <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 py-px">
+          {nav.slice(0, -1).map((g, i) => (
+            <React.Fragment key={i}>
+              {g.label && (collapsed ? <div className="mx-2 my-1.5 border-t short:my-1 border-border" />
+                : <div className="px-2.5 pb-0.5 pt-2.5 short:pt-1 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">{g.label}</div>)}
+              {g.items.map(link)}
+            </React.Fragment>
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-border pt-3">
-          {!collapsed && <div className="truncate px-2.5 text-[12px] text-ink-faint">{session?.user.email}</div>}
+        <div className="mt-2 border-t border-border pt-2">
+          <div className="mb-2 short:mb-0">{nav[nav.length - 1].items.map(link)}</div>
+          {!collapsed && <div className="truncate px-2.5 text-[0.75rem] text-ink-faint short:hidden">{session?.user.email}</div>}
           <Button variant="ghost" size="sm" title={collapsed ? "Sign out" : undefined} className={cn("mt-1 w-full", collapsed ? "justify-center px-0" : "justify-start")} onClick={() => supabase.auth.signOut()}>
             <LogOut />{!collapsed && "Sign out"}
           </Button>
@@ -124,19 +135,25 @@ export function AppShell() {
           {menuOpen && <div className="px-3"><Timer /></div>}
           {menuOpen && (
             // any choice in the menu closes it
-            <nav className="grid grid-cols-2 gap-1 px-3 pb-3" onClick={() => setMenuOpen(false)}>
-              {nav.map((n) => (
-                <Link key={n.label} to={n.to} className={cn(item, "text-ink-soft hover:bg-card")}
-                      activeProps={{ className: "bg-card text-ink font-medium" }} activeOptions={{ exact: n.to === "/" }}>
-                  <n.icon className="size-4" />{n.label}
-                </Link>
+            <nav className="space-y-2 px-3 pb-3" onClick={() => setMenuOpen(false)}>
+              {nav.map((g, i) => (
+                <div key={i} className="grid grid-cols-2 gap-1">
+                  {g.label && <div className="col-span-2 px-2.5 text-[0.6875rem] font-medium uppercase tracking-wide text-ink-faint">{g.label}</div>}
+                  {g.items.map((n) => (
+                    <Link key={n.label} to={n.to} className={cn(item, "text-ink-soft hover:bg-card")}
+                          activeProps={{ className: "bg-card text-ink font-medium" }} activeOptions={{ exact: n.to === "/" }}>
+                      <n.icon className="size-4" />{n.label}
+                      {badges[n.to] > 0 && <span className="ml-auto rounded-full bg-bad px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-white">{badges[n.to]}</span>}
+                    </Link>
+                  ))}
+                  {i === nav.length - 1 && <button onClick={() => supabase.auth.signOut()} className={cn(item, "text-ink-soft hover:bg-card")}><LogOut className="size-4" />Sign out</button>}
+                </div>
               ))}
-              <button onClick={() => supabase.auth.signOut()} className={cn(item, "text-ink-soft hover:bg-card")}><LogOut className="size-4" />Sign out</button>
             </nav>
           )}
         </div>
         {fullBleed ? <Outlet /> : (
-          <div className={cn("mx-auto px-4 py-6 md:px-8 md:py-7", wide ? "max-w-none" : "max-w-[1600px]")}>
+          <div className={cn("mx-auto px-4 py-6 md:px-8 md:py-7", wide ? "max-w-none" : "max-w-[100rem]")}>
             <Outlet />
           </div>
         )}

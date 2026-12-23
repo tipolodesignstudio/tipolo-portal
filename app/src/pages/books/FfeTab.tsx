@@ -44,12 +44,12 @@ export function FfeTab() {
   };
 
   const columns: ColumnDef<FfeItem, unknown>[] = [
-    { id: "name", header: "Item", accessorFn: (i) => i.name, footer: "Total", cell: ({ row: { original: i } }) => <span className={cn(!isClass(i.cls) && "text-ink-faint")}>{i.name}{i.sold && <span className="ml-1.5 text-[12px] text-ink-faint">sold {date(i.sold)}</span>}</span> },
-    { id: "acquired", header: "Acquired", accessorFn: (i) => i.acquired, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px]">{date(getValue() as string)}</span> },
+    { id: "name", header: "Item", accessorFn: (i) => i.name, footer: "Total", cell: ({ row: { original: i } }) => <span className={cn(!isClass(i.cls) && "text-ink-faint")}>{i.name}{i.sold && <span className="ml-1.5 text-[0.75rem] text-ink-faint">sold {date(i.sold)}</span>}</span> },
+    { id: "acquired", header: "Acquired", accessorFn: (i) => i.acquired, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
     { id: "class", header: "CCA class", accessorFn: (i) => i.cls, meta: { className: "w-64" }, cell: ({ row: { original: i } }) => (
-      <Select className="h-8 text-[13px]" value={i.cls} aria-label={`CCA class for ${i.name}`} onChange={(e) => run(() => saveFfe(i, { cca_class: e.target.value }))}><ClassOptions /></Select>
+      <Select className="h-8 text-[0.8125rem]" value={i.cls} aria-label={`CCA class for ${i.name}`} onChange={(e) => run(() => saveFfe(i, { cca_class: e.target.value }))}><ClassOptions /></Select>
     ) },
-    { id: "rule", header: "First year", accessorFn: firstYearLabel, meta: { className: "w-32" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[13px] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "rule", header: "First year", accessorFn: firstYearLabel, meta: { className: "w-32" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
     { id: "cost", header: "Cost", accessorFn: (i) => i.cost, meta: { align: "right" }, footer: () => money(sum(counted, (i) => i.cost)), cell: ({ getValue }) => money(getValue() as number) },
     { id: "use", header: "Business use", accessorFn: (i) => i.businessPct, meta: { align: "right" }, cell: ({ getValue }) => `${getValue()}%` },
     { id: "cca", header: `CCA ${year}`, accessorFn: (i) => byItem.get(i.id)?.cca ?? 0, meta: { align: "right" }, footer: () => money(sum(classes, (c) => c.claimed)),
@@ -67,7 +67,7 @@ export function FfeTab() {
         <Select className="w-28" value={String(year)} aria-label="Year" onChange={(e) => setYear(Number(e.target.value))}>
           {years.map((y) => <option key={y}>{y}</option>)}
         </Select>
-        <label className="flex items-center gap-2 text-[13px] text-ink-soft">Business started
+        <label className="flex items-center gap-2 text-[0.8125rem] text-ink-soft">Business started
           <Input key={start ?? ""} type="date" className="h-9 w-40" defaultValue={start ?? ""}
             onBlur={(e) => { const v = e.target.value || null; if (v !== start) run(() => saveBusinessStart(v)); }} />
         </label>
@@ -81,15 +81,15 @@ export function FfeTab() {
           ["Left to claim", money(sum(classes, (c) => c.closing)), `from ${year + 1} on`],
         ].map(([k, v, d]) => (
           <div key={k} className="rounded-lg border border-border bg-card px-4 py-3">
-            <div className="text-[12px] font-medium text-ink-faint">{k}</div>
+            <div className="text-[0.75rem] font-medium text-ink-faint">{k}</div>
             <div className="mt-1 font-heading text-xl tabular-nums">{v}</div>
-            <div className="text-[12px] text-ink-soft">{d}</div>
+            <div className="text-[0.75rem] text-ink-soft">{d}</div>
           </div>
         ))}
       </div>
       {recapture > 0 && <p className="text-sm text-warn">{money(recapture)} of recapture in {year}: sold for more than was left in the class, so it's added to income.</p>}
 
-      <DataTable name="ffe" dense data={shown} columns={columns} initialSort={[{ id: "acquired", desc: false }]} onRowClick={setEditing}
+      <DataTable name="ffe" dense data={shown} columns={columns} initialSort={[{ id: "acquired", desc: true }]} onRowClick={setEditing}
         empty={<EmptyState title={`No FF&E in ${year}`}>Expenses in Furniture, Fixtures &amp; Equipment show up here.</EmptyState>} />
 
       {classes.length > 0 && <ClassTable year={year} classes={classes} onClaim={(cls, v) => run(() => saveClaim(year, cls, v))} />}
@@ -109,8 +109,8 @@ function ClassTable({ year, classes, onClaim }: { year: number; classes: ClassYe
   const sales = classes.some((c) => c.sales), ended = classes.some((c) => c.terminal);
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full min-w-[760px] text-sm">
-        <thead><tr className="border-b border-border bg-bg/60 text-[12px] font-medium text-ink-faint">
+      <table className="w-full min-w-[47.5rem] text-sm">
+        <thead><tr className="border-b border-border bg-bg/60 text-[0.75rem] font-medium text-ink-faint">
           <th className="px-4 py-2.5 text-left font-medium">Class</th><th className={th}>Rate</th><th className={th}>Start of {year}</th><th className={th}>Added</th>
           {sales && <th className={th}>Sold</th>}<th className={th}>Most you can claim</th><th className={cn(th, "w-36")}>Claimed</th>
           {ended && <th className={th}>Terminal loss</th>}<th className={th}>End of {year}</th>

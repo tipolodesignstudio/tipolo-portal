@@ -41,7 +41,7 @@ export function EmailsToAnswer({ invoices }: { invoices: Invoice[] }) {
   return (
     <div className="divide-y divide-border rounded-lg border border-warn/40 bg-card">
       {stopped && (
-        <p className="px-4 py-3 text-[13px] text-warn">
+        <p className="px-4 py-3 text-[0.8125rem] text-warn">
           Sent mail hasn't been checked for over a day, so emailed invoices aren't being marked. <Link to="/settings" className="underline">Set it up again in Settings, under Gmail.</Link>
         </p>
       )}
@@ -50,7 +50,7 @@ export function EmailsToAnswer({ invoices }: { invoices: Invoice[] }) {
         return (
           <div key={e.message_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
             <Mail className="size-4 shrink-0 text-warn" />
-            <div className="min-w-0 flex-1 basis-72 text-[13px]">
+            <div className="min-w-0 flex-1 basis-72 text-[0.8125rem]">
               <div className="font-medium">Was an invoice in this email? <a href={gmailLink(e.message_id)} target="_blank" rel="noreferrer" className="font-normal text-accent hover:underline">{e.subject || "No subject"}</a></div>
               <div className="text-ink-soft">To {e.recipients.join(", ")} on {date(e.sent_at)}{e.files.length > 0 && ` with ${e.files.join(", ")}`}. {WHY[e.reason ?? ""]?.(e)}</div>
             </div>
