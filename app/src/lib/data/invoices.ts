@@ -6,7 +6,7 @@ import { localISO } from "@/lib/format";
 import type { Block } from "@/lib/doc";
 import { newLineId, type ProgressLine } from "@/lib/invoice-doc";
 
-export type InvoiceProject = Pick<Tables<"projects">, "id" | "number" | "title" | "scope"> & {
+export type InvoiceProject = Pick<Tables<"projects">, "id" | "number" | "title"> & {
   contact: { name: string; title: string | null; email: string | null; phone: string | null } | null;
   client: (Pick<Tables<"clients">, "id" | "name" | "is_individual" | "email" | "phone" | "street" | "city" | "province" | "postal_code"> & {
     contacts: { id: string; name: string; title: string | null; email: string | null; phone: string | null; is_primary: boolean }[];
@@ -20,7 +20,7 @@ export type Invoice = Omit<Tables<"invoices">, "sections" | "progress_lines" | "
 };
 
 const SELECT =
-  "*, project:projects(id, number, title, scope, contact:contact_id(name, title, email, phone), " +
+  "*, project:projects(id, number, title, contact:contact_id(name, title, email, phone), " +
   "client:clients(id, name, is_individual, email, phone, street, city, province, postal_code, " +
   "contacts:client_contacts(id, name, title, email, phone, is_primary)))";
 

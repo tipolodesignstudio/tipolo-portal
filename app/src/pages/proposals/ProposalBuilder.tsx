@@ -33,7 +33,6 @@ import { BlockList } from "./builder/BlockList";
 import { RecipientPanel } from "./builder/Panels";
 import { VersionsPanel } from "./builder/Versions";
 import { Preview } from "./builder/Preview";
-import { ProjectTypeSelect } from "@/components/ui/project-type";
 
 type Tab = Part | "versions" | "client" | "feesheet";
 const SPLIT_KEY = "tipolo.builder.split";
@@ -65,7 +64,6 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   const [blocks, setBlocks] = React.useState<Block[]>(() => normaliseSections(p.sections ?? []));
   const [items, setItems] = React.useState<LineItem[]>(() => (p.line_items ?? []).map((li) => ({ ...li })));
   const [title, setTitle] = React.useState(p.title ?? "");
-  const [scope, setScope] = React.useState(p.project_scope ?? "other");
   const [tab, setTab] = React.useState<Tab>(pdfBacked ? "client" : "cover");
   const [dirty, setDirty] = React.useState(false);
   const [mobileView, setMobileView] = React.useState<"edit" | "preview">("edit");
@@ -73,16 +71,16 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   const [templating, setTemplating] = React.useState(false);
   const { data: versions = [] } = useQuery(versionsQuery(p.id));
 
-  const live = React.useMemo(() => ({ ...p, title, project_scope: scope, sections: blocks, line_items: items }),
-    [p, title, scope, blocks, items]);
+  const live = React.useMemo(() => ({ ...p, title, sections: blocks, line_items: items }),
+    [p, title, blocks, items]);
   const touched = () => setDirty(true);
 
   /* ---- saving ---- */
-  // The title and scope can change at any stage; the content only while it's a draft.
+  // The title can change at any stage; the content only while it's a draft.
   const persist = React.useCallback(() => save.mutateAsync({ id: p.id, patch: editable && !pdfBacked ? {
-    title: title.trim() || p.title, project_scope: scope, sections: blocks, line_items: items,
+    title: title.trim() || p.title, sections: blocks, line_items: items,
     subtotal: Math.round(items.reduce((s, li) => s + lineAmount(li), 0) * 100) / 100,
-  } : { title: title.trim() || p.title, project_scope: scope } }), [save, p.id, p.title, title, scope, blocks, items, editable, pdfBacked]);
+  } : { title: title.trim() || p.title } }), [save, p.id, p.title, title, blocks, items, editable, pdfBacked]);
 
   const doSave = React.useCallback(async () => {
     if (!dirty) return;
@@ -289,14 +287,11 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       <div ref={split} className="flex min-h-0 flex-1" style={{ ["--edit-w" as string]: editW } as React.CSSProperties}>
         <div className={cn("min-h-0 overflow-y-auto md:w-[var(--edit-w)] md:shrink-0", mobileView === "edit" ? "w-full" : "hidden md:block")}>
           <div className="space-y-4 p-5">
-            {/* title and scope */}
+            {/* title and dates */}
             {(
-              <div className="grid grid-cols-[1fr_9.375rem] gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_9.375rem_9.375rem]">
-                <Field label="Project title" className="sm:col-span-2 xl:col-span-1">
+              <div className="grid gap-3 sm:grid-cols-[1fr_9.375rem]">
+                <Field label="Project title">
                   <Input value={title} onChange={(e) => { setTitle(e.target.value); touched(); }} />
-                </Field>
-                <Field label="Project type">
-                  <ProjectTypeSelect value={scope} onChange={(v) => { setScope(v); touched(); }} />
                 </Field>
                 <Field label="Valid until" className="hidden sm:block">
                   <div className="flex h-9 items-center text-sm text-ink-soft">{p.valid_until ? date(p.valid_until) : "1 year after sent"}</div>

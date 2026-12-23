@@ -19,7 +19,6 @@ const META = {
   accepted: { label: "Accepted", tone: "green" },
   declined: { label: "Declined", tone: "red" },
 };
-const SCOPES = ["landscape", "multimedia", "other"];
 
 export async function render(root, ctx) {
   ctx.setCrumbs?.("Proposals");
@@ -116,8 +115,6 @@ export async function newProposalFlow(ctx, presetClientId = "") {
       ${field("title", "Project title", "", { required: true, ph: "Front garden redesign" })}
       ${select("client_id", "Client", presetClientId || clients[0].id,
         clients.map((c) => ({ value: c.id, label: c.name })), { required: true })}
-      ${select("project_scope", "Scope", "landscape",
-        SCOPES.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) })))}
       ${select("template_id", "Template", "",
         [{ value: "", label: "Tipolo standard proposal" },
          { value: "__blank__", label: "Blank — start from nothing" },
@@ -140,7 +137,7 @@ export async function newProposalFlow(ctx, presetClientId = "") {
       } else if (templateId !== "__blank__") {
         const tpl = await getTemplate(templateId);
         const draft = {
-          title: f.get("title"), project_scope: f.get("project_scope"),
+          title: f.get("title"),
           line_items: tpl.default_line_items || [],
         };
         const map = buildTokenMap({ client, proposal: draft, settings });
@@ -154,7 +151,6 @@ export async function newProposalFlow(ctx, presetClientId = "") {
         template_id: templateId && templateId !== "__blank__" ? templateId : null,
         client_id: clientId,
         title: f.get("title"),
-        project_scope: f.get("project_scope"),
         sections,
         line_items: lineItems,
         subtotal: Math.round(subtotal * 100) / 100,

@@ -14,14 +14,13 @@ const isFolder = (f) => f.mimeType === FOLDER;
 const isPdf = (f) => /\.pdf$/i.test(f.name);
 
 // "26102 Connect LA Website" / "26102_M ConnectLA Website" / "22051_L Bayside"
-// -> { number: "26102", scope: "multimedia"|"landscape"|null, title: "Connect LA Website" }
+// -> { number: "26102", title: "Connect LA Website" }
 export function readFolderName(name) {
-  const m = /^(\d{4,5})[\s_-]*([ML])?[\s_-]+(.*)$/.exec(String(name).trim());
+  const m = /^(\d{4,5})[\s_-]*[ML]?[\s_-]+(.*)$/.exec(String(name).trim());
   if (!m) return null;
   return {
     number: m[1],
-    scope: m[2] === "M" ? "multimedia" : m[2] === "L" ? "landscape" : null,
-    title: m[3].trim(),
+    title: m[2].trim(),
   };
 }
 
@@ -70,7 +69,7 @@ export async function scanProposals(folderId, { from } = {}) {
   return out.sort((a, b) => b.number.localeCompare(a.number));
 }
 
-// [{ number, scope, title, folder, invoices: [{ file, number }] }]
+// [{ number, title, folder, invoices: [{ file, number }] }]
 export async function scanProjects(folderId, { from } = {}) {
   const kids = await drive.listChildren(folderId);
   const out = [];

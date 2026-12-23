@@ -25,11 +25,6 @@ import { field, select, row } from "../components/form.js";
 import { toastOk, toastErr } from "../components/toast.js";
 
 const FROM_KEY = "tipolo.driveImport.from";
-const SCOPES = [
-  { value: "landscape", label: "Landscape" },
-  { value: "multimedia", label: "Multimedia" },
-  { value: "other", label: "Other" },
-];
 
 export async function render(root, ctx) {
   ctx.setCrumbs?.("Proposals / From Drive");
@@ -149,7 +144,7 @@ export async function render(root, ctx) {
             ${projects.map((p) => `
               <tr>
                 <td class="nowrap">${escapeHtml(p.number)}</td>
-                <td>${escapeHtml(p.title)}${p.scope ? ` <span class="badge grey">${p.scope}</span>` : ""}</td>
+                <td>${escapeHtml(p.title)}</td>
                 <td class="muted">${p.invoices.length
                   ? p.invoices.map((inv) => {
                       const hit = known.invoices.find((k) => k.number === inv.number);
@@ -188,7 +183,6 @@ export async function render(root, ctx) {
     btn.disabled = false; btn.textContent = label;
 
     draft.title = draft.title || entry.title;
-    draft.project_scope = draft.project_scope || entry.scope || "other";
     const created = await reviewAndCreate(entry, draft, file);
     if (created) {
       // keep the studio's counter ahead of what has just been imported
@@ -219,10 +213,7 @@ export async function render(root, ctx) {
       body: `<form class="form-grid">
         <div class="faint" style="font-size:.85rem">Attaching <strong>${escapeHtml(file.name)}</strong> from Drive.</div>
         ${(draft.warnings || []).map((w) => `<div class="alert info">${escapeHtml(w)}</div>`).join("")}
-        ${row(
-          field("title", "Project title", draft.title, { required: true }),
-          select("project_scope", "Scope", draft.project_scope || "other", SCOPES),
-        )}
+        ${field("title", "Project title", draft.title, { required: true })}
         ${select("client_id", "Client", draft.client_id || "",
           [{ value: "", label: draft.client_name ? `＋ new client: ${draft.client_name}` : "＋ new client" },
            ...clients.map((c) => ({ value: c.id, label: c.name }))])}
@@ -279,7 +270,6 @@ export async function render(root, ctx) {
           number: entry.number,          // the folder's number, not a freshly drawn one
           client_id: clientId,
           title,
-          project_scope: f.get("project_scope") || "other",
           doc_mode: "pdf",
           sections: [],
           line_items: draft.line_items.filter((li) => (li.description || "").trim()),

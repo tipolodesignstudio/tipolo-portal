@@ -6,13 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Checkbox, Field, Select, Textarea } from "@/components/ui/fields";
 import { STATUS } from "@/lib/format";
 import { PROJECT_STATUSES, useUpdateProject, type Project } from "@/lib/data/projects";
-import { ProjectTypeSelect } from "@/components/ui/project-type";
 
 /* Edit a project. New ones come only from converting a proposal. */
 export function ProjectDialog({ project: p, onClose }: { project: Project; onClose: () => void }) {
   const update = useUpdateProject();
   const [f, setF] = React.useState({
-    title: p.title ?? "", scope: p.scope ?? "other", status: p.status ?? "lead", contact_id: p.contact_id ?? "",
+    title: p.title ?? "", status: p.status ?? "lead", contact_id: p.contact_id ?? "",
     billable: p.billable ?? true, hourly_rate: p.hourly_rate != null ? String(p.hourly_rate) : "", budget: p.budget != null ? String(p.budget) : "",
     start_date: p.start_date ?? "", due_date: p.due_date ?? "", description: p.description ?? "",
   });
@@ -26,7 +25,7 @@ export function ProjectDialog({ project: p, onClose }: { project: Project; onClo
     if (!f.title.trim()) return toast.error("A project needs a title.");
     try {
       await update.mutateAsync({ id: p.id, patch: {
-        title: f.title.trim(), scope: f.scope, status: f.status, contact_id: f.contact_id || null,
+        title: f.title.trim(), status: f.status, contact_id: f.contact_id || null,
         billable: f.billable, hourly_rate: num(f.hourly_rate), budget: num(f.budget),
         start_date: f.start_date || null, due_date: f.due_date || null, description: f.description.trim() || null,
       } });
@@ -40,9 +39,6 @@ export function ProjectDialog({ project: p, onClose }: { project: Project; onClo
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={() => save()} disabled={update.isPending}>{update.isPending ? "Saving…" : "Save"}</Button></>}>
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <Field label="Title" className="sm:col-span-2"><Input value={f.title} onChange={set("title")} /></Field>
-        <Field label="Project type">
-          <ProjectTypeSelect value={f.scope} onChange={(v) => setF((x) => ({ ...x, scope: v }))} />
-        </Field>
         <Field label="Status">
           <Select value={f.status} onChange={set("status")}>{PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}</Select>
         </Field>

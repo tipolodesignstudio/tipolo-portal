@@ -12,7 +12,6 @@ import { lineAmount, type LineItem } from "@/lib/doc";
 import { matchClient, type ParsedProposal } from "@/lib/pdf-import";
 import { createProposal, proposalKeys, reserveJobNumber, saveTemplate, uploadProposalSource } from "@/lib/data/proposals";
 import { FeeEditor } from "./builder/BlockEditors";
-import { ProjectTypeSelect } from "@/components/ui/project-type";
 
 const NEW = "__new__";
 
@@ -47,7 +46,6 @@ export function ImportReview({ file, parsed, pageCount, number, onCreated, foote
   const qc = useQueryClient();
   const { data: clients = [] } = useQuery(importClientsQuery);
   const [title, setTitle] = React.useState(parsed.title);
-  const [scope, setScope] = React.useState(parsed.project_scope || "other");
   const [clientId, setClientId] = React.useState(parsed.client_id || NEW);
   const [newName, setNewName] = React.useState(parsed.client_name);
   const [items, setItems] = React.useState<LineItem[]>(() => parsed.line_items.map((li) => ({ ...li })));
@@ -73,7 +71,7 @@ export function ImportReview({ file, parsed, pageCount, number, onCreated, foote
       const path = await uploadProposalSource(file);
       const p = await createProposal({
         ...(number ? { number } : {}),
-        client_id: cid, title: title.trim(), project_scope: scope, doc_mode: "pdf",
+        client_id: cid, title: title.trim(), doc_mode: "pdf",
         sections: [], line_items: items.filter((li) => (li.description || "").trim()),
         subtotal: Math.round(total * 100) / 100, status: "draft", source_pdf_path: path,
       });
@@ -122,11 +120,6 @@ export function ImportReview({ file, parsed, pageCount, number, onCreated, foote
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Project title *">
           <div className="flex items-center gap-2"><Input value={title} onChange={(e) => setTitle(e.target.value)} /><Confidence v={parsed.conf.title} /></div>
-        </Field>
-        <Field label="Project type">
-          <div className="flex items-center gap-2">
-            <ProjectTypeSelect value={scope} onChange={setScope} /><Confidence v={parsed.conf.project_scope} />
-          </div>
         </Field>
         <Field label="Client *" hint={parsed.client_name
           ? `The document says “${parsed.client_name}”${parsed.client_id ? " — matched." : near ? ` — closest existing client is ${near.name}.` : "."}`

@@ -155,7 +155,7 @@ export const clientWorkQuery = (id: string) => queryOptions({
     const [proposals, projects] = await Promise.all([
       supabase.from("proposals").select("id, number, title, subtotal, status, created_at")
         .eq("client_id", id).order("created_at", { ascending: false }),
-      supabase.from("projects").select("id, number, title, scope, status, due_date, budget")
+      supabase.from("projects").select("id, number, title, status, due_date, budget")
         .eq("client_id", id).order("updated_at", { ascending: false }),
     ]);
     return { proposals: unwrap(proposals), projects: unwrap(projects) };

@@ -260,10 +260,9 @@ const PROJECT_SELECT =
   "contacts:client_contacts(id, name, title, email, phone, is_primary)), " +
   "contact:contact_id(id, name, title, email, phone)";
 
-export async function listProjects({ search = "", status = "", scope = "", clientId = "" } = {}) {
+export async function listProjects({ search = "", status = "", clientId = "" } = {}) {
   let q = supabase.from("projects").select(PROJECT_SELECT).order("updated_at", { ascending: false });
   if (status && status !== "all") q = q.eq("status", status);
-  if (scope && scope !== "all") q = q.eq("scope", scope);
   if (clientId) q = q.eq("client_id", clientId);
   if (search.trim()) {
     const s = `%${search.trim()}%`;
@@ -391,7 +390,7 @@ export async function getDashboardStats() {
 
 /* ---------------- time entries ---------------- */
 
-const TE_SELECT = "*, project:projects(id, title, scope, client:clients(id, name))";
+const TE_SELECT = "*, project:projects(id, title, client:clients(id, name))";
 
 export async function listTimeEntries({ from, to, projectId = "", billable = "", billed = "" } = {}) {
   let q = supabase.from("time_entries").select(TE_SELECT).order("entry_date", { ascending: false });
@@ -429,7 +428,7 @@ export async function deleteTimeEntry(id) {
 export async function listActiveProjectsLite() {
   return unwrap(
     await supabase.from("projects")
-      .select("id, title, scope, hourly_rate, client:clients(id, name, default_rate)")
+      .select("id, title, hourly_rate, client:clients(id, name, default_rate)")
       .not("status", "in", "(archived,complete)")
       .order("title")
   );
@@ -439,7 +438,7 @@ export async function listActiveProjectsLite() {
 // One invoice = one project. Client is reached through the project.
 
 const INVOICE_SELECT =
-  "*, project:projects(id, number, title, scope, contact:contact_id(name, title, email, phone), " +
+  "*, project:projects(id, number, title, contact:contact_id(name, title, email, phone), " +
   "client:clients(id, name, is_individual, email, street, city, province, postal_code, " +
   "contacts:client_contacts(name, title, email, phone, is_primary)))";
 
@@ -918,7 +917,6 @@ export async function convertProposal(proposal, { status = "lead", start_date = 
     number: proposal.number,               // trigger skips because it's set
     client_id: proposal.client_id,
     title: proposal.title,
-    scope: proposal.project_scope,
     status,
     start_date,
     due_date,

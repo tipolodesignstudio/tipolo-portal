@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { PROJECT_STATUSES, projectsQuery, type ProjectRow } from "@/lib/data/projects";
 import { proposalsQuery, type Proposal } from "@/lib/data/proposals";
 import { NewProposalDialog } from "@/pages/proposals/NewProposalDialog";
-import { ProjectTypeLabel, ProjectTypeSelect } from "@/components/ui/project-type";
 
 /* Billed against budget, as a bar: how far through its fee a project is. */
 export function BudgetBar({ billed, budget, className }: { billed: number; budget: number | null; className?: string }) {
@@ -45,14 +44,13 @@ const NO_ROLLUP: ProjectRow["rollup"] = {
   progress: { done: 0, total: 0, current: null, from: null }, owing: { amount: 0, count: 0, due: null, next: 0 }, phase: null,
 };
 const asRow = (p: Proposal) => ({
-  id: p.id, number: p.number, title: p.title, client: p.client, scope: p.project_scope, status: p.status, due_date: null, rollup: NO_ROLLUP, proposal: p,
+  id: p.id, number: p.number, title: p.title, client: p.client, status: p.status, due_date: null, rollup: NO_ROLLUP, proposal: p,
 }) as unknown as Row;
 
-function proposalRows(list: Proposal[], f: { search: string; status: string; scope: string }) {
+function proposalRows(list: Proposal[], f: { search: string; status: string }) {
   const term = f.search.trim().toLowerCase();
   return list.filter((p) => !p.converted_project_id
     && (!f.status || (f.status === "open" ? p.status !== "declined" : p.status === f.status))
-    && (!f.scope || p.project_scope === f.scope)
     && (!term || `${p.number ?? ""} ${p.title}`.toLowerCase().includes(term))).map(asRow);
 }
 
@@ -129,7 +127,6 @@ const columns: ColumnDef<Row, unknown>[] = [
   { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span>,
     footer: ({ table }) => { return <span className="text-ink-soft">{counted(table.getCoreRowModel().rows.map((r) => r.original))}</span>; } },
   { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[0.8125rem] text-ink-soft">{getValue() as string}</span> : none) },
-  { id: "scope", header: "Type", accessorFn: (p) => p.scope ?? "", meta: { className: "w-14" }, cell: ({ getValue }) => <ProjectTypeLabel iconOnly value={getValue() as string} /> },
   { id: "status", header: "Status", accessorFn: (p) => STATUS_ORDER.indexOf(p.status), meta: { className: "w-28" },
     cell: ({ row: { original: p } }) => <StatusBadge proposal={!!p.proposal} status={p.status} /> },
   {
@@ -239,7 +236,7 @@ function NextDue({ p }: { p: ProjectRow }) {
 
 export function ProjectsList() {
   const navigate = useNavigate();
-  const [f, setF] = React.useState({ search: "", status: "", scope: "" });
+  const [f, setF] = React.useState({ search: "", status: "" });
   const [search, setSearch] = React.useState("");
   React.useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, search })), 220); return () => clearTimeout(t); }, [search]);
   const [creating, setCreating] = React.useState(false);
@@ -281,7 +278,6 @@ export function ProjectsList() {
           <optgroup label="Proposals">{PROPOSAL_STATUSES.map((s) => <option key={s} value={s}>{PROPOSAL_LABELS[s]}</option>)}</optgroup>
           <optgroup label="Projects">{PROJECT_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}</optgroup>
         </Select>
-        <ProjectTypeSelect className="w-44" all="All project types" value={f.scope} onChange={(v) => setF((x) => ({ ...x, scope: v }))} />
       </div>
 
       {error ? <EmptyState title="Couldn't load projects">{(error as Error).message}</EmptyState>

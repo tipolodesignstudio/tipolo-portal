@@ -1425,36 +1425,6 @@ export type Database = {
         }
         Relationships: []
       }
-      project_types: {
-        Row: {
-          key: string
-          name: string
-          letter: string
-          color: string
-          position: number
-          archived: boolean
-          created_at: string
-        }
-        Insert: {
-          key: string
-          name: string
-          letter: string
-          color?: string
-          position?: number
-          archived?: boolean
-          created_at?: string
-        }
-        Update: {
-          key?: string
-          name?: string
-          letter?: string
-          color?: string
-          position?: number
-          archived?: boolean
-          created_at?: string
-        }
-        Relationships: []
-      }
       projects: {
         Row: {
           billable: boolean
@@ -1470,7 +1440,6 @@ export type Database = {
           id: string
           next_invoice_seq: number
           number: string | null
-          scope: string
           source_pdf_path: string | null
           start_date: string | null
           status: string
@@ -1492,7 +1461,6 @@ export type Database = {
           id?: string
           next_invoice_seq?: number
           number?: string | null
-          scope?: string
           source_pdf_path?: string | null
           start_date?: string | null
           status?: string
@@ -1514,7 +1482,6 @@ export type Database = {
           id?: string
           next_invoice_seq?: number
           number?: string | null
-          scope?: string
           source_pdf_path?: string | null
           start_date?: string | null
           status?: string
@@ -1661,7 +1628,6 @@ export type Database = {
           id: string
           line_items: Json
           number: string | null
-          project_scope: string
           sections: Json
           sent_date: string | null
           source_pdf_path: string | null
@@ -1684,7 +1650,6 @@ export type Database = {
           id?: string
           line_items?: Json
           number?: string | null
-          project_scope?: string
           sections?: Json
           sent_date?: string | null
           source_pdf_path?: string | null
@@ -1707,7 +1672,6 @@ export type Database = {
           id?: string
           line_items?: Json
           number?: string | null
-          project_scope?: string
           sections?: Json
           sent_date?: string | null
           source_pdf_path?: string | null

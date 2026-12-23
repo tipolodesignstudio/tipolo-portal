@@ -28,7 +28,6 @@ import { ProjectDialog } from "./ProjectDialog";
 import { NewInvoiceDialog } from "@/pages/invoices/InvoicesList";
 import { ExpenseDialog } from "@/pages/books/Dialogs";
 import { useQueryClient } from "@tanstack/react-query";
-import { ProjectTypeLabel } from "@/components/ui/project-type";
 
 const TABS = ["overview", "time", "expenses", "invoices", "proposals"] as const;
 type Tab = (typeof TABS)[number];
@@ -266,7 +265,6 @@ function Overview({ p, rate }: { p: Project; rate: number | null }) {
         <dl className="mt-3 space-y-3 text-sm">
           {([
             ["Contact", contact ? `${contact.name}${contact.title ? ` · ${contact.title}` : ""}${p.contact ? "" : " (client's primary)"}` : "—"],
-            ["Project type", <ProjectTypeLabel value={p.scope} />],
             ["Start", p.start_date ? date(p.start_date) : "—"],
             ["Due", p.due_date ? date(p.due_date) : "—"],
             ["Billing", p.billable === false ? "Not billable" : "Billable"],
