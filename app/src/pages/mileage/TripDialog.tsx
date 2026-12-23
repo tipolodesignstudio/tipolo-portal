@@ -15,7 +15,8 @@ import { localISO } from "@/lib/format";
 type Place = { text: string; at?: { lat: number; lon: number } };
 const num = (v: string) => Number(v) || 0;
 
-export function TripDialog({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => void; onSaved?: () => void }) {
+// start: what a new trip begins with, such as a usual trip being repeated
+export function TripDialog({ trip, start, onClose, onSaved }: { trip?: Trip; start?: Partial<Trip>; onClose: () => void; onSaved?: () => void }) {
   const t = trip;
   const qc = useQueryClient();
   const { data: projects = [] } = useQuery(pickerProjectsQuery);
@@ -23,13 +24,13 @@ export function TripDialog({ trip, onClose, onSaved }: { trip?: Trip; onClose: (
   const geoKey = (settings as { geoapify_key?: string | null } | undefined)?.geoapify_key?.trim() || "";
   const home = (settings as { address?: string | null } | undefined)?.address ?? "";
 
-  const [f, setF] = React.useState({ trip_date: t?.trip_date ?? localISO(), project_id: t?.project_id ?? "", description: t?.description ?? "" });
+  const [f, setF] = React.useState({ trip_date: t?.trip_date ?? start?.trip_date ?? localISO(), project_id: t?.project_id ?? start?.project_id ?? "", description: t?.description ?? start?.description ?? "" });
   // a new trip starts from the studio
-  const [fromState, setFrom] = React.useState<Place | null>(t ? { text: t.trip_from ?? "" } : null);
+  const [fromState, setFrom] = React.useState<Place | null>(t ? { text: t.trip_from ?? "" } : start?.trip_from ? { text: start.trip_from } : null);
   const from: Place = fromState ?? { text: home };
-  const [to, setTo] = React.useState<Place>({ text: t?.trip_to ?? "" });
-  const [round, setRound] = React.useState(t?.round_trip ?? false);
-  const [km, setKm] = React.useState(t ? String(Number(t.km)) : "");
+  const [to, setTo] = React.useState<Place>({ text: t?.trip_to ?? start?.trip_to ?? "" });
+  const [round, setRound] = React.useState(t?.round_trip ?? start?.round_trip ?? false);
+  const [km, setKm] = React.useState(t ? String(Number(t.km)) : start?.km ? String(Number(start.km)) : "");
   const [oneWay, setOneWay] = React.useState<number | null>(null);
   const [routing, setRouting] = React.useState(false);
   const [busy, setBusy] = React.useState(false);

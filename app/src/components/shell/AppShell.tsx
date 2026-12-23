@@ -3,7 +3,9 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import { useNav } from "@/lib/data/payroll";
+import { useNav, usePayrollRole } from "@/lib/data/payroll";
+import { vehicleLogQuery } from "@/lib/data/trips";
+import { openWeeks } from "@/lib/vehicle";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CommandMenu, type CommandAction } from "./CommandMenu";
@@ -33,6 +35,10 @@ export function AppShell() {
   // my tasks due today or overdue, beside Tasks in the menu
   const { data: openTasks = [] } = useQuery({ ...openTasksQuery, enabled: !!session });
   const dueNow = openTasks.filter((t) => (!t.assigned_to || t.assigned_to === session?.user.id) && ["Overdue", "Today"].includes(groupOf(t.due_date))).length;
+  // and weeks without an answer in the vehicle log, beside Mileage (not for employees: it's the studio's car)
+  const role = usePayrollRole();
+  const { data: log } = useQuery({ ...vehicleLogQuery, enabled: !!session && !role.isLoading && (role.admin || !role.employeeId) });
+  const badges: Record<string, number> = { "/tasks": dueNow, "/mileage": log ? openWeeks(log.trips, log.readings, log.none).length : 0 };
   const toggle = () => setCollapsed((v) => { try { localStorage.setItem("tipolo.sidebar", v ? "open" : "collapsed"); } catch { /* */ } return !v; });
   const fullBleed = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.fullBleed) });
   const wide = useRouterState({ select: (s) => s.matches.some((m) => m.staticData?.wide) });
@@ -90,9 +96,9 @@ export function AppShell() {
                   activeProps={{ className: "bg-card text-ink font-medium shadow-[0_0_0_1px_var(--color-border)] [&_svg]:!text-ink" }}
                   activeOptions={{ exact: n.to === "/" }}>
               <span className="relative"><n.icon className="size-4 shrink-0" />
-                {collapsed && n.to === "/tasks" && dueNow > 0 && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-bad" />}</span>
+                {collapsed && badges[n.to] > 0 && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-bad" />}</span>
               {!collapsed && n.label}
-              {!collapsed && n.to === "/tasks" && dueNow > 0 && <span className="ml-auto rounded-full bg-bad px-1.5 text-[11px] font-medium leading-[18px] text-white">{dueNow}</span>}
+              {!collapsed && badges[n.to] > 0 && <span className="ml-auto rounded-full bg-bad px-1.5 text-[11px] font-medium leading-[18px] text-white">{badges[n.to]}</span>}
             </Link>
           ))}
         </nav>

@@ -117,18 +117,24 @@ const db: Record<string, Row[]> = {
     { id: "sc3", charged_date: "2026-11-10", payee: "Sample Motors", cost: "Car lease", due: "2026-11-15", base_amount: 300, fee: 5.25, source: "Tipolo Credit Card", confirmed: true, share_rule: "vehicle", share_pct: null, notes: null },
     { id: "sc4", charged_date: "2026-11-27", payee: "Sample Rentals", cost: "Parking stall", due: "2026-12-01", base_amount: 80, fee: 1.4, source: "Tipolo Credit Card", confirmed: true, share_rule: "none", share_pct: null, notes: null },
     { id: "sc5", charged_date: null, payee: "Sample Insurance", cost: "Car insurance", due: "2026-12", base_amount: 200, fee: 3.5, source: null, confirmed: false, share_rule: "vehicle", share_pct: null, notes: null },
+    { id: "sc6", charged_date: "2026-10-23", payee: "Sample Fuel", cost: "Gas", due: null, base_amount: 60, fee: 0, source: "Personal Credit Card", confirmed: true, share_rule: "vehicle", share_pct: null, notes: null },
   ] as Row[],
   trips: [
     { id: "tr1", trip_date: "2026-10-02", description: "Site visit", project_id: "p1", trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Coquitlam Centre, Coquitlam, BC", round_trip: true, km: 12, created_by: "u-mock", created_at: ago(20) },
     { id: "tr2", trip_date: "2026-11-14", description: "Supplier pickup", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Home Depot, Burnaby, BC", round_trip: false, km: 18, created_by: "u-mock", created_at: ago(9) },
     { id: "tr3", trip_date: "2026-11-20", description: "Plant nursery", project_id: null, trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Maple Ridge, BC", round_trip: true, km: 54, created_by: "u-other", created_at: ago(5) },
+    { id: "tr4", trip_date: "2026-10-16", description: "Site visit", project_id: "p1", trip_from: "308-3131 Saint Johns St, Port Moody, BC", trip_to: "Coquitlam Centre, Coquitlam, BC", round_trip: true, km: 12, created_by: "u-mock", created_at: "2026-10-16T20:00:00Z" },
   ],
   project_types: [
     { id: "landscape", key: "landscape", name: "Landscape", letter: "L", color: "#2F6F4E", position: 1, archived: false, created_at: ago(400) },
     { id: "multimedia", key: "multimedia", name: "Multimedia", letter: "M", color: "#B4532A", position: 2, archived: false, created_at: ago(400) },
     { id: "other", key: "other", name: "Others", letter: "O", color: "#6B7280", position: 3, archived: false, created_at: ago(400) },
   ],
-  odometer_readings: [{ id: "od2026", year: 2026, start_km: 48210, end_km: null }],
+  vehicle_readings: [
+    { id: "vr1", read_on: "2026-10-01", km: 48210, note: "Service order", created_at: ago(80) },
+    { id: "vr2", read_on: "2026-12-01", km: 49210, note: null, created_at: ago(20) },
+  ],
+  driving_weeks: [],
   expense_categories: [
     { id: "ec-tr", name: "Transportation", code: "6-4050", sort_order: 11, vehicle: true },
     { id: "ec-pl", name: "Permits & Licenses", sort_order: 1 }, { id: "ec-eq", name: "Equipment & Tools", sort_order: 4, capital: true },

@@ -15,9 +15,10 @@ import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import { date, money } from "@/lib/format";
 import { booksStateQuery, categoriesQuery } from "@/lib/data/books";
-import { kilometresQuery, type Kilometres } from "@/lib/data/trips";
+import { vehicleLogQuery } from "@/lib/data/trips";
+import { kilometresIn, openWeeks, type Kilometres } from "@/lib/vehicle";
 import {
-  costTotal, costYear, deleteSharedCost, saveSharedCost, shareOf, sharePct, sharedCostsQuery,
+  costTotal, costYear, deleteSharedCost, postVehicleShare, saveSharedCost, shareDate, shareNote, shareOf, sharePct, sharedCostsQuery,
   type SharedCost,
 } from "@/lib/data/shared";
 import { ExpenseDialog, listOr, useMethod } from "./Dialogs";
@@ -35,19 +36,35 @@ const missing = (c: SharedCost, km: Kilometres | undefined) => {
 
 export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onAdded: () => void; onChanged: () => void }) {
   const { data: costs = [], isLoading, error } = useQuery(sharedCostsQuery);
-  const { data: kms = {}, error: kmError } = useQuery(kilometresQuery);
+  const { data: log, error: kmError } = useQuery(vehicleLogQuery);
   const { data: categories = [] } = useQuery(categoriesQuery);
   const [thisYear] = React.useState(() => new Date().getFullYear());
   const [year, setYear] = React.useState(thisYear);
+  const confirm = useConfirm();
+  const [busy, setBusy] = React.useState(false);
   const [editing, setEditing] = React.useState<SharedCost | null>(null);
   const [posting, setPosting] = React.useState<SharedCost | null>(null);
 
-  const km = kms[year];
+  const km = React.useMemo(() => (log ? kilometresIn(year, log.trips, log.readings) : undefined), [log, year]);
   const years = [...new Set([thisYear, ...costs.map(costYear)])].sort((a, b) => b - a);
   const shown = costs.filter((c) => costYear(c) === year);
   const confirmed = shown.filter((c) => c.confirmed);
   const waiting = confirmed.filter((c) => shareOf(c, km) == null);
   const vehiclePct = sharePct({ share_rule: "vehicle", share_pct: null }, km);
+
+  // the car's payments whose expense is missing, or no longer matches the kilometres
+  const carDue = confirmed.filter((c) => c.share_rule === "vehicle" && !!missing(c, km));
+  const postCar = async () => {
+    const open = openWeeks(log!.trips, log!.readings, log!.none).filter((w) => w.end >= `${year}-01-01` && w.start <= `${year}-12-31`).length;
+    const total = sum(confirmed.filter((c) => c.share_rule === "vehicle"), (c) => shareOf(c, km) ?? 0);
+    if (!(await confirm({ title: "Car share in Expenses", confirm: "Update Expenses",
+      message: <>{open > 0 && <strong>{open} {open === 1 ? "week has" : "weeks have"} no answer on Mileage yet, so this share may be too low. </strong>}
+        Set the business share of {year}'s car payments in Expenses to {money(total)}, at {Math.round(vehiclePct! * 10) / 10}%? You can run this again whenever the kilometres change.</> }))) return;
+    setBusy(true);
+    try { await postVehicleShare(carDue, km!, categories.find((c) => c.vehicle)?.id ?? null); toast.success("Expenses updated"); }
+    catch (e) { toast.error((e as Error).message); }
+    await onChanged(); setBusy(false);
+  };
 
   const right = { align: "right" as const };
   const columns: ColumnDef<SharedCost, unknown>[] = [
@@ -83,9 +100,9 @@ export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onA
 
   const prefill = posting && {
     description: `${posting.cost}: business share`, amount: missing(posting, km)!,
-    expense_date: posting.due?.length === 10 ? posting.due : posting.charged_date!, shared_cost_id: posting.id,
-    category_id: posting.share_rule === "home" ? categories.find((c) => c.code === "6-7010")?.id : undefined,
-    notes: `${Math.round(sharePct(posting, km)! * 100) / 100}% of ${money(costTotal(posting))} paid to ${posting.payee}. Full payment is in Shared costs.`,
+    expense_date: shareDate(posting), shared_cost_id: posting.id,
+    category_id: posting.share_rule === "home" ? categories.find((c) => c.code === "6-7010")?.id : posting.share_rule === "vehicle" ? categories.find((c) => c.vehicle)?.id : undefined,
+    notes: shareNote(posting, km),
   };
 
   return (
@@ -94,10 +111,11 @@ export function SharedTab({ adding, onAdded, onChanged }: { adding: boolean; onA
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Select className="w-28" value={String(year)} aria-label="Year" onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</Select>
         <span className="text-[13px] text-ink-soft">
-          {vehiclePct == null ? "The vehicle share needs both of the year's odometer readings. "
+          {vehiclePct == null ? "The vehicle share needs two odometer readings. "
             : <>Vehicle share <strong className="font-medium text-ink">{Math.round(vehiclePct * 10) / 10}%</strong>: {km!.business.toLocaleString("en-CA")} business km of {km!.driven!.toLocaleString("en-CA")} driven. </>}
           <Link to="/mileage" className="text-accent hover:underline">From Mileage</Link>
         </span>
+        {carDue.length > 0 && <Button size="sm" variant="outline" className="ml-auto" disabled={busy} onClick={postCar}>{busy ? "Updating…" : "Update car share in Expenses"}</Button>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
