@@ -1162,6 +1162,63 @@ export type Database = {
           },
         ]
       }
+      gmail_check: {
+        Row: {
+          checked_at: string | null
+          created_at: string
+          key_hash: string
+          only_row: boolean
+        }
+        Insert: {
+          checked_at?: string | null
+          created_at?: string
+          key_hash: string
+          only_row?: boolean
+        }
+        Update: {
+          checked_at?: string | null
+          created_at?: string
+          key_hash?: string
+          only_row?: boolean
+        }
+        Relationships: []
+      }
+      invoice_emails: {
+        Row: {
+          created_at: string
+          files: string[]
+          message_id: string
+          numbers: string[]
+          reason: string | null
+          recipients: string[]
+          sent_at: string
+          state: string
+          subject: string
+        }
+        Insert: {
+          created_at?: string
+          files?: string[]
+          message_id: string
+          numbers?: string[]
+          reason?: string | null
+          recipients?: string[]
+          sent_at: string
+          state: string
+          subject?: string
+        }
+        Update: {
+          created_at?: string
+          files?: string[]
+          message_id?: string
+          numbers?: string[]
+          reason?: string | null
+          recipients?: string[]
+          sent_at?: string
+          state?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       invoices: {
         Row: {
           apply_taxes: boolean
@@ -1181,6 +1238,7 @@ export type Database = {
           project_id: string
           sections: Json
           sent_date: string | null
+          sent_email_id: string | null
           source_drive_id: string | null
           source_drive_url: string | null
           source_name: string | null
@@ -1209,6 +1267,7 @@ export type Database = {
           project_id: string
           sections?: Json
           sent_date?: string | null
+          sent_email_id?: string | null
           source_drive_id?: string | null
           source_drive_url?: string | null
           source_name?: string | null
@@ -1237,6 +1296,7 @@ export type Database = {
           project_id?: string
           sections?: Json
           sent_date?: string | null
+          sent_email_id?: string | null
           source_drive_id?: string | null
           source_drive_url?: string | null
           source_name?: string | null
@@ -1833,10 +1893,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answer_invoice_email: { Args: { p_message: string; p_invoice: string }; Returns: undefined }
       ensure_internal_project: { Args: never; Returns: string }
       next_invoice_number: { Args: { p_project_id: string }; Returns: string }
       next_job_number: { Args: never; Returns: string }
       record_pay_run: { Args: { p_start: string; p_end: string; p_pay_date: string; p_items: Json }; Returns: string }
+      start_gmail_check: { Args: never; Returns: string }
+      stop_gmail_check: { Args: never; Returns: undefined }
       undo_pay_run: { Args: { p_run: string }; Returns: undefined }
     }
     Enums: {

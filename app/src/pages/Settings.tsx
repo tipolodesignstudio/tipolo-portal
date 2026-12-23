@@ -13,6 +13,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
 import { money } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
+import { GmailTab } from "@/pages/settings/GmailTab";
 import {
   categoryCreate, categoryDelete, categoryDescribe, categoryList, categoryRecode, categoryRename, categoryReorder, createTier, deleteTier, saveSettings, setDefaultTier,
   settingsQuery, updateTier, uploadBranding, type Settings as S,
@@ -25,7 +26,7 @@ import {
   createProjectType, deleteProjectType, projectTypeKeys, projectTypesQuery, reorderProjectTypes, updateProjectType, type ProjectType,
 } from "@/lib/data/projectTypes";
 
-const TABS = [["business", "Business"], ["rates", "Rates & taxes"], ["numbering", "Numbering"], ["lists", "Categories & lists"], ["drive", "Google Drive"]] as const;
+const TABS = [["business", "Business"], ["rates", "Rates & taxes"], ["numbering", "Numbering"], ["lists", "Categories & lists"], ["drive", "Google Drive"], ["gmail", "Gmail"]] as const;
 type Tab = (typeof TABS)[number][0];
 const TAB_KEY = "tipolo.settings.tab";
 
@@ -64,6 +65,7 @@ export function Settings() {
             {tab === "numbering" && <Numbering s={s} />}
             {tab === "lists" && <Lists />}
             {tab === "drive" && <DriveTab />}
+            {tab === "gmail" && <GmailTab />}
           </div>
         )}
     </div>

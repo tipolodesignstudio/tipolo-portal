@@ -32,6 +32,7 @@ import {
 import type { Block } from "@/lib/doc";
 import { BlockFrame, TextBlock } from "@/pages/proposals/builder/BlockEditors";
 import { Preview } from "@/pages/proposals/builder/Preview";
+import { invoiceEmailQuery, gmailLink } from "@/lib/data/invoice-emails";
 import { TimePanel } from "./TimePanel";
 import { PaymentStatus } from "./PaymentStatus";
 
@@ -171,6 +172,7 @@ function Builder({ inv, settings, previous }: { inv: Invoice; settings: { tax_li
             <span className="tabular-nums">{inv.number ?? "Draft"}</span>
             <span className="tabular-nums text-ink-soft">{money(totals.total)}</span>
             <PaymentStatus inv={inv} />
+            <SentFromGmail inv={inv} />
           </h1>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -435,6 +437,9 @@ function PdfInvoice({ inv, settings }: { inv: Invoice; settings: { income_paymen
     if (!(await confirm({ title: "Reopen", confirm: "Reopen", message: "Reopen this invoice? It goes back to unpaid, and its income entry is removed." }))) return;
     save.mutate({ id: inv.id, patch: { status: "sent", paid_date: null } }, { onSuccess: () => toast.success("Reopened"), onError: (e) => toast.error(e.message) });
   };
+  const setSent = (sent: boolean) => save.mutate(
+    { id: inv.id, patch: sent ? { status: "sent", sent_date: localISO() } : { status: "draft", sent_date: null } },
+    { onSuccess: () => toast.success(sent ? "Marked sent" : "Back to draft"), onError: (e) => toast.error(e.message) });
   const remove = async () => {
     if (!(await confirm({ title: "Remove invoice", confirm: "Remove", danger: true,
       message: `Remove ${inv.number} from the portal? The PDF stays in Google Drive${paid ? ", and its income entry is removed" : ""}.` }))) return;
@@ -459,11 +464,14 @@ function PdfInvoice({ inv, settings }: { inv: Invoice; settings: { income_paymen
             <span className="tabular-nums">{inv.number}</span>
             <span className="tabular-nums text-ink-soft">{money(inv.total)}</span>
             <PaymentStatus inv={inv} />
+            <SentFromGmail inv={inv} />
           </h1>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {inv.source_drive_url && <Button variant="outline" size="sm" asChild><a href={inv.source_drive_url} target="_blank" rel="noreferrer"><ExternalLink />Open in Drive</a></Button>}
-          {inv.status === "sent" && <Button size="sm" onClick={() => setPaying(true)}><CheckCircle2 />Mark paid</Button>}
+          {inv.status === "draft" && <Button size="sm" onClick={() => setSent(true)}><Send />Mark sent</Button>}
+          {inv.status === "sent" && <><Button size="sm" onClick={() => setPaying(true)}><CheckCircle2 />Mark paid</Button>
+            <Button variant="ghost" size="sm" onClick={() => setSent(false)}>Back to draft</Button></>}
           {paid && <Button variant="outline" size="sm" onClick={reopen}>Reopen</Button>}
           <Button variant="ghost" size="icon" title="Remove invoice" onClick={remove}><Trash2 /></Button>
         </div>
@@ -506,4 +514,12 @@ function PaidDialog({ inv, methods, onClose }: { inv: Invoice; methods: string[]
       </div>
     </Dialog>
   );
+}
+
+/* An invoice that marked itself sent links to the email that carried it. */
+function SentFromGmail({ inv }: { inv: Invoice }) {
+  const { data: mail } = useQuery(invoiceEmailQuery(inv.sent_email_id));
+  if (!mail || inv.status === "draft") return null;
+  return <a href={gmailLink(mail.message_id)} target="_blank" rel="noreferrer" title={`To ${mail.recipients.join(", ")}`}
+    className="text-[12.5px] text-accent hover:underline">emailed {date(mail.sent_at)}</a>;
 }
