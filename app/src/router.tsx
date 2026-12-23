@@ -1,8 +1,7 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/shell/AppShell";
 import { ClientRedirect, ClientsList, validateClientsSearch } from "@/pages/clients/ClientsList";
 import { Pipeline, validatePipelineSearch } from "@/pages/pipeline/Pipeline";
-import { ProposalsList } from "@/pages/proposals/ProposalsList";
 import { ProjectsList } from "@/pages/projects/ProjectsList";
 import { ProjectDetail } from "@/pages/projects/ProjectDetail";
 import { Timesheets } from "@/pages/Timesheets";
@@ -43,7 +42,8 @@ const clients = createRoute({ getParentRoute: () => root, path: "/clients", comp
 const client = createRoute({ getParentRoute: () => root, path: "/clients/$id", component: ClientRedirect });
 const tasks = createRoute({ getParentRoute: () => root, path: "/tasks", component: Tasks, staticData: { wide: true } });
 const pipeline = createRoute({ getParentRoute: () => root, path: "/pipeline", component: Pipeline, validateSearch: validatePipelineSearch, staticData: { wide: true } });
-const proposals = createRoute({ getParentRoute: () => root, path: "/proposals", component: ProposalsList, staticData: { wide: true } });
+// proposals are listed with the projects; old links to their own list still work
+const proposals = createRoute({ getParentRoute: () => root, path: "/proposals", beforeLoad: () => { throw redirect({ to: "/projects" }); } });
 // the builder uses the whole window, beside the sidebar
 const projects = createRoute({ getParentRoute: () => root, path: "/projects", component: ProjectsList, staticData: { wide: true } });
 const project = createRoute({

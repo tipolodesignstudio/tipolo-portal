@@ -86,12 +86,21 @@ export const revisionsQuery = (proposalId: string) => queryOptions({
     .eq("proposal_id", proposalId).order("revised_on", { ascending: false }).order("created_at", { ascending: false })),
 });
 
-/* Each version the client was sent, frozen when it went to them (see 0047). */
+/* The kept versions: each one the client was sent, frozen when it went to them (0047), and
+   any draft kept along the way. */
 export const versionsQuery = (proposalId: string) => queryOptions({
   queryKey: proposalKeys.versions(proposalId),
   queryFn: async () => unwrap(await supabase.from("proposal_versions").select("*")
     .eq("proposal_id", proposalId).order("version", { ascending: false })) as Version[],
 });
+/* A draft that never went to the client, kept as its own version: a copy is saved and the
+   proposal moves on to the next number. */
+export async function keepDraft(id: string) {
+  const row = unwrap(await supabase.from("proposals").select("*").eq("id", id).single());
+  unwrap(await supabase.from("proposal_versions")
+    .upsert({ proposal_id: id, version: row.version, snapshot: row as unknown as Json, sent_on: null }, { onConflict: "proposal_id,version" }).select("id"));
+  unwrap(await supabase.from("proposals").update({ version: row.version + 1 }).eq("id", id).select("id"));
+}
 export async function saveVersionNote(id: string, note: string) {
   unwrap(await supabase.from("proposal_versions").update({ note: note.trim() || null }).eq("id", id).select("id"));
 }

@@ -1,15 +1,23 @@
-// Every version of the proposal the client was sent. The database freezes a copy each
-// time the proposal goes to the client; revising it afterwards starts the next version.
+// Every version of a proposal: the ones the client was sent, which the database freezes as
+// they go out, the drafts kept along the way, and the draft being worked on now.
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { date } from "@/lib/format";
+import { date, money } from "@/lib/format";
 import { printProposal } from "@/lib/doc";
 import { proposalKeys, saveVersionNote, versionsQuery, type Proposal, type Version } from "@/lib/data/proposals";
 import { Preview } from "./Preview";
+
+/* The latest version carries the client's answer; the ones before it were replaced. */
+function standing(p: Proposal, v: Version) {
+  if ((v.snapshot as { status?: string }).status === "draft" && !v.sent_on) return <Badge>Kept draft</Badge>;
+  if (v.version === p.version && p.status !== "draft") return <StatusBadge proposal status={p.status} />;
+  return <Badge>Replaced</Badge>;
+}
 
 export function VersionsPanel({ proposal: p, settings }: { proposal: Proposal; settings: object }) {
   const { data: versions = [], isLoading } = useQuery(versionsQuery(p.id));
@@ -31,22 +39,28 @@ export function VersionsPanel({ proposal: p, settings }: { proposal: Proposal; s
         {working && (
           <li className="flex items-center gap-3 py-2 text-[0.8125rem]">
             <span className="w-8 font-medium tabular-nums">v{current}</span>
-            <span className="text-ink-soft">{versions.length ? "Being revised, not sent yet" : "Draft, not sent yet"}</span>
+            <span className="w-28 shrink-0"><StatusBadge status="draft" /></span>
+            <span className="text-ink-soft">Not sent yet</span>
+            <span className="ml-auto w-24 shrink-0 text-right tabular-nums text-ink-soft">{money(p.subtotal)}</span>
+            {/* lines up with View */}
+            <span className="w-16" />
           </li>
         )}
         {isLoading ? <li className="py-2 text-sm text-ink-faint">Loading…</li> : versions.map((v) => (
-          <li key={v.id} className="flex items-center gap-3 py-1.5 text-[0.8125rem]">
+          <li key={v.id} className="flex flex-wrap items-center gap-x-3 py-1.5 text-[0.8125rem]">
             <span className="w-8 font-medium tabular-nums">v{v.version}</span>
-            <span className="w-28 shrink-0 whitespace-nowrap text-ink-soft" title="Went to the client">{v.sent_on ? date(v.sent_on) : "—"}</span>
-            <input key={v.note ?? ""} defaultValue={v.note ?? ""} placeholder="What changed"
-              className="h-8 min-w-0 flex-1 rounded border border-transparent px-2 text-[0.8125rem] hover:border-border focus:border-accent/50 focus:outline-none"
-              onBlur={(e) => note(v, e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+            <span className="w-28 shrink-0">{standing(p, v)}</span>
+            <span className="hidden w-24 shrink-0 whitespace-nowrap text-ink-soft sm:block" title={v.sent_on ? "Went to the client" : "Kept"}>{date(v.sent_on ?? v.created_at)}</span>
+            <span className="ml-auto w-24 shrink-0 text-right tabular-nums text-ink-soft">{money(Number((v.snapshot as { subtotal?: number }).subtotal) || 0)}</span>
             <Button variant="ghost" size="sm" onClick={() => setViewing(v)}><Eye />View</Button>
+            <input key={v.note ?? ""} defaultValue={v.note ?? ""} placeholder="What changed"
+              className="ml-9 h-7 min-w-0 flex-[1_0_calc(100%-2.25rem)] rounded border border-transparent px-2 text-ink-soft text-[0.8125rem] hover:border-border focus:border-accent/50 focus:outline-none"
+              onBlur={(e) => note(v, e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
           </li>
         ))}
       </ul>
       {!isLoading && !versions.length && !working && <p className="text-sm text-ink-faint">No versions yet.</p>}
-      <p className="mt-2 text-[0.75rem] text-ink-faint">A copy is kept each time the proposal goes to the client. Revising it after that starts the next version.</p>
+      <p className="mt-2 text-[0.75rem] text-ink-faint">A copy is kept each time the proposal goes to the client, and when you keep a draft or replace its PDF. Changes after that go into the next version.</p>
       {viewing && <VersionView proposal={p} version={viewing} settings={settings} onClose={() => setViewing(null)} />}
     </div>
   );
@@ -59,7 +73,7 @@ function VersionView({ proposal, version, settings, onClose }: { proposal: Propo
   return (
     <Dialog open size="xl" onOpenChange={(v) => !v && onClose()}
       title={`${proposal.number ?? ""} v${version.version}`.trim()}
-      description={version.sent_on ? `As it went to the client on ${date(version.sent_on)}` : undefined}
+      description={version.sent_on ? `As it went to the client on ${date(version.sent_on)}` : `Draft kept on ${date(version.created_at)}`}
       footer={<>
         {!pdf && <Button variant="outline" onClick={() => printProposal(doc, settings)}><FileDown />Save as PDF</Button>}
         <Button onClick={onClose}>Close</Button>

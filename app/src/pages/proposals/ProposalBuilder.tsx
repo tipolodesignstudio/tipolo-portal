@@ -20,7 +20,7 @@ import { cn, uiScale } from "@/lib/utils";
 import { date, localISO } from "@/lib/format";
 import { settingsQuery } from "@/lib/data/settings";
 import {
-  deleteProposal, proposalKeys, proposalQuery, saveTemplate, versionsQuery, sourceName, sourceUrl,
+  deleteProposal, keepDraft, proposalKeys, proposalQuery, saveTemplate, versionsQuery, sourceName, sourceUrl,
   statusPatch, updateProposal, uploadProposalSource, useUpdateProposal,
   type Proposal, type ProposalStatus,
 } from "@/lib/data/proposals";
@@ -45,7 +45,7 @@ export function ProposalBuilder() {
   if (isLoading) return <div className="m-8 h-[70vh] animate-pulse rounded-lg bg-card" />;
   if (error || !p) {
     return <div className="p-8"><EmptyState title="Proposal not found">
-      {(error as Error)?.message} <Link to="/proposals" className="text-accent underline">Back to proposals</Link>
+      {(error as Error)?.message} <Link to="/projects" className="text-accent underline">Back to projects</Link>
     </EmptyState></div>;
   }
   // keyed on the id so moving to another proposal starts a fresh draft
@@ -118,6 +118,16 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
     } catch (e) { toast.error((e as Error).message); }
   };
 
+  // keep the draft as it stands and carry on as the next version
+  const keep = async () => {
+    try {
+      if (dirty) { await persist(); setDirty(false); }
+      await keepDraft(p.id);
+      await qc.invalidateQueries({ queryKey: proposalKeys.all });
+      toast.success(`Version ${p.version ?? 1} kept. You're now on version ${(p.version ?? 1) + 1}.`);
+    } catch (e) { toast.error((e as Error).message); }
+  };
+
   const remove = async () => {
     const ok = await confirm({ title: "Delete proposal", danger: true, confirm: "Delete",
       message: p.converted_project_id ? `Delete proposal ${p.number}? Its project stays, but the link is lost.`
@@ -128,7 +138,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       await deleteProposal(p.id);
       qc.invalidateQueries({ queryKey: proposalKeys.all });
       toast.success("Deleted");
-      navigate({ to: "/proposals" });
+      navigate({ to: "/projects" });
     } catch (e) { toast.error((e as Error).message); }
   };
 
@@ -139,7 +149,8 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
   };
 
   /* an imported proposal's next version is a new PDF: a sent or declined one goes back to
-     draft (which starts the next version) with the new file; a draft just swaps its file.
+     draft (which starts the next version) with the new file. Replacing a draft's file keeps
+     the draft it had as its own version.
      Each upload is its own file, so earlier versions keep theirs. */
   const [uploading, setUploading] = React.useState(false);
   const uploadVersion = async (f: File) => {
@@ -149,11 +160,12 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       if (dirty) { await persist(); setDirty(false); }
       const path = await uploadProposalSource(f);          // first, so a failed upload changes nothing
       if (revising) await save.mutateAsync({ id: p.id, patch: statusPatch("draft") });
+      else if (p.source_pdf_path) await keepDraft(p.id);
       const next = await updateProposal(p.id, { source_pdf_path: path });
       qc.setQueryData(proposalKeys.one(p.id), next);
       qc.invalidateQueries({ queryKey: proposalKeys.versions(p.id) });
       qc.invalidateQueries({ queryKey: proposalKeys.all });
-      toast.success(revising ? `Version ${next.version ?? (p.version ?? 1) + 1} uploaded. Mark it as in with client when it goes out.` : p.source_pdf_path ? "PDF replaced" : "PDF attached");
+      toast.success(revising ? `Version ${next.version ?? (p.version ?? 1) + 1} uploaded. Mark it as in with client when it goes out.` : p.source_pdf_path ? `PDF replaced, version ${p.version ?? 1} kept` : "PDF attached");
     } catch (e) { toast.error((e as Error).message); }
     finally { setUploading(false); }
   };
@@ -210,7 +222,8 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-5 py-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 text-[0.78125rem] text-ink-faint">
-            <Link to="/proposals" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
+            <Link to="/projects" className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="size-3.5" />Projects</Link>
+            {p.converted_project && <>·<Link to="/projects/$id" params={{ id: p.converted_project.id }} search={{ tab: "proposals" }} className="hover:text-ink">{p.converted_project.number}</Link></>}
             {p.client && <>·<Link to="/clients/$id" params={{ id: p.client.id }} className="hover:text-ink">{p.client.name}</Link></>}
             {p.source_pdf_path && <>·<button onClick={openSource} className="inline-flex items-center gap-1 hover:text-ink">{sourceName(p.source_pdf_path)}<ExternalLink className="size-3" /></button></>}
             ·<label className={cn("inline-flex items-center gap-1", s === "draft" && p.deadline && p.deadline < localISO() && "text-bad")} title="When it's due to the client">
@@ -233,6 +246,7 @@ function Builder({ proposal: p, settings }: { proposal: Proposal; settings: obje
           {pdfBacked
             ? <Button variant="outline" size="sm" onClick={openSource} disabled={!p.source_pdf_path}><ExternalLink />Open PDF</Button>
             : <Button variant="outline" size="sm" onClick={() => printProposal(live, settings)}><FileDown />Save as PDF</Button>}
+          {s === "draft" && !pdfBacked && <Button variant="ghost" size="sm" title={`Keep this draft as version ${p.version ?? 1} and carry on as version ${(p.version ?? 1) + 1}`} onClick={keep} disabled={save.isPending}>Keep as v{p.version ?? 1}</Button>}
           {s === "draft" && <Button size="sm" onClick={() => setStatus("sent")}>Mark as in with client</Button>}
           {s === "sent" && <>
             <Button size="sm" onClick={() => setStatus("accepted")}><Check />Accepted</Button>

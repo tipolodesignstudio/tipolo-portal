@@ -56,7 +56,7 @@ export function TemplatesList() {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/proposals" className="inline-flex items-center gap-1 text-[0.8125rem] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Proposals</Link>
+        <Link to="/projects" className="inline-flex items-center gap-1 text-[0.8125rem] text-ink-faint hover:text-ink"><ArrowLeft className="size-3.5" />Projects</Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl">Proposal templates</h1>
