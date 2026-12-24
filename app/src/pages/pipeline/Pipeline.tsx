@@ -114,13 +114,14 @@ export function Pipeline() {
       {error ? <EmptyState title="Couldn't load the pipeline">{error.message}</EmptyState>
         : loading ? <div className="h-96 animate-pulse rounded-lg border border-border bg-card" />
         : (
-          <div className="-mx-1 overflow-x-auto pb-2">
-            <div className="grid min-w-[54rem] grid-cols-6 gap-3 px-1">
+          // six stages side by side when there's room, otherwise in rows of three, two or one
+          <div className="@container pb-2">
+            <div className="grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2 @min-[42rem]:grid-cols-3 @min-[62rem]:grid-cols-6">
               {/* stages grouped: a lead becomes a proposal, a proposal becomes a project */}
               {([["Proposal", "col-span-2"], ["Project", "col-span-3"]] as const).map(([label, span]) => (
-                <div key={label} className={cn("border-b-2 border-ink/15 pb-1 text-[0.71875rem] font-medium uppercase tracking-wide text-ink-faint", span)}>{label}</div>
+                <div key={label} className={cn("hidden border-b-2 border-ink/15 pb-1 @min-[62rem]:block text-[0.71875rem] font-medium uppercase tracking-wide text-ink-faint", span)}>{label}</div>
               ))}
-              <div />
+              <div className="hidden @min-[62rem]:block" />
               {BOARD.map((col) => {
                 const list = shown.filter((c) => c.col === col);
                 const total = list.reduce((s, c) => s + (Number(c.value) || 0), 0);
@@ -128,7 +129,7 @@ export function Pipeline() {
                   <div key={col}
                     onDragOver={(e) => { e.preventDefault(); setOver(col); }} onDragLeave={() => setOver((o) => (o === col ? null : o))}
                     onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData("text/card"), col); }}
-                    className={cn("flex min-h-[calc(100vh-14.5rem)] flex-col rounded-lg border transition-colors", over === col ? "border-accent bg-accent/5" : cn("border-border", TONE_BG[stageTone(col)]))}>
+                    className={cn("flex min-h-28 flex-col @min-[62rem]:min-h-[calc(100vh-14.5rem)] rounded-lg border transition-colors", over === col ? "border-accent bg-accent/5" : cn("border-border", TONE_BG[stageTone(col)]))}>
                     <div className="flex flex-wrap items-baseline gap-x-2 px-3 pb-2 pt-3">
                       <span className="flex min-w-0 items-baseline gap-2 text-[0.8125rem] font-medium">
                         <span className={cn("size-2 shrink-0 -translate-y-px rounded-full", TONE_DOT[stageTone(col)])} />{LABEL[col] ?? col}

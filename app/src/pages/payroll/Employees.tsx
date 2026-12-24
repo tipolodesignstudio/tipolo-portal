@@ -86,6 +86,9 @@ function EmployeeView({ id }: { id: string }) {
 
 /* ---------------- timesheets ---------------- */
 
+// what a narrow window has no column for, above the tasks
+const under = (v: (string | false | undefined)[]) => { const t = v.filter(Boolean).join(" · "); return t && <div className="text-[0.75rem] text-ink-faint">{t}</div>; };
+
 function Timesheets({ people, sheets, admin }: { people: Employee[]; sheets: Timesheet[]; admin: boolean }) {
   const qc = useQueryClient();
   const { session } = useAuth();
@@ -108,14 +111,14 @@ function Timesheets({ people, sheets, admin }: { people: Employee[]; sheets: Tim
   };
 
   const columns: ColumnDef<Timesheet, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (t) => t.work_date, meta: { className: "w-32" }, footer: "Total", cell: ({ getValue }) => <span className="whitespace-nowrap">{date(getValue() as string)}</span> },
-    ...(admin ? [{ id: "who", header: "Employee", accessorFn: (t) => names.get(t.employee_id) ?? "" } satisfies ColumnDef<Timesheet, unknown>] : []),
-    { id: "tasks", header: "Tasks", accessorFn: (t) => t.tasks, cell: ({ row: { original: t } }) => <div className="whitespace-pre-line">{t.tasks}{t.review_note && <div className="text-[0.75rem] text-bad">Returned: {t.review_note}</div>}</div> },
-    { id: "period", header: "Pay period", accessorFn: (t) => periodOf(t.work_date).start, cell: ({ row: { original: t } }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{periodLabel(periodOf(t.work_date))}</span> },
+    { id: "date", header: "Date", accessorFn: (t) => t.work_date, meta: { drop: 4, moved: true, className: "w-32" }, footer: "Total", cell: ({ getValue }) => <span className="whitespace-nowrap">{date(getValue() as string)}</span> },
+    ...(admin ? [{ id: "who", header: "Employee", meta: { drop: 2, moved: true }, accessorFn: (t) => names.get(t.employee_id) ?? "" } satisfies ColumnDef<Timesheet, unknown>] : []),
+    { id: "tasks", header: "Tasks", meta: { className: "sm:min-w-40" }, accessorFn: (t) => t.tasks, cell: ({ row: { original: t }, table }) => <div className="whitespace-pre-line">{under([!table.getColumn("date")?.getIsVisible() && date(t.work_date), admin && !table.getColumn("who")?.getIsVisible() && names.get(t.employee_id)])}{t.tasks}{t.review_note && <div className="text-[0.75rem] text-bad">Returned: {t.review_note}</div>}</div> },
+    { id: "period", header: "Pay period", meta: { drop: 1 }, accessorFn: (t) => periodOf(t.work_date).start, cell: ({ row: { original: t } }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{periodLabel(periodOf(t.work_date))}</span> },
     { id: "hours", header: "Hours", accessorFn: (t) => Number(t.hours), meta: { align: "right" }, footer: () => hoursLabel(total(rows)), cell: ({ getValue }) => hoursLabel(getValue() as number) },
-    { id: "state", header: "Status", accessorFn: stateOf, cell: ({ getValue }) => { const s = STATES[getValue() as State]; return <Badge tone={s.tone}>{s.label}</Badge>; } },
+    { id: "state", header: "Status", meta: { drop: 3 }, accessorFn: stateOf, cell: ({ getValue }) => { const s = STATES[getValue() as State]; return <Badge tone={s.tone}>{s.label}</Badge>; } },
     ...(admin ? [{ id: "act", header: "", enableSorting: false, cell: ({ row: { original: t } }) => (
-      <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+      <div className="flex flex-wrap justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
         {t.status === "submitted" && <>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setReturning(t)}>Return</Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => review([t.id], "approved")}><Check />Approve</Button>
@@ -131,7 +134,7 @@ function Timesheets({ people, sheets, admin }: { people: Employee[]; sheets: Tim
         <span className="text-sm text-ink-soft">{hoursLabel(total(waiting))} waiting for approval · {hoursLabel(total(sheets.filter((t) => stateOf(t) === "approved")))} approved, to be paid</span>
         {admin && waiting.length > 1 && <Button size="sm" variant="outline" className="ml-auto" disabled={busy} onClick={() => review(waiting.map((t) => t.id), "approved")}><Check />Approve all {waiting.length}</Button>}
       </div>
-      <DataTable name={admin ? "employee-timesheets" : "my-timesheet"} dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]}
+      <DataTable fit name={admin ? "employee-timesheets" : "my-timesheet"} dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]}
         onRowClick={(t) => { if (t.status !== "approved") setEditing(t); }}
         empty={<EmptyState title="No hours to show">{people.length ? "Log the date, hours and tasks for each day worked." : "Add an employee under Profiles first."}</EmptyState>} />
       {editing && <HoursDialog entry={editing} people={people} onClose={() => setEditing(null)} />}
@@ -201,16 +204,16 @@ function People({ people }: { people: Employee[] }) {
   const claim = (n: number | null) => (n == null ? <span className="text-ink-faint">Basic</span> : money(n));
   const columns: ColumnDef<Employee, unknown>[] = [
     { id: "name", header: "Name", accessorFn: (p) => p.full_name, cell: ({ row: { original: p } }) => <div><div>{p.full_name}</div><div className="text-[0.75rem] text-ink-faint">{p.job_title}</div></div> },
-    { id: "start", header: "Started", accessorFn: (p) => p.start_date, cell: ({ row: { original: p } }) => <span className="whitespace-nowrap">{date(p.start_date)}{p.end_date && <span className="text-ink-faint"> to {date(p.end_date)}</span>}</span> },
+    { id: "start", header: "Started", meta: { drop: 6 }, accessorFn: (p) => p.start_date, cell: ({ row: { original: p } }) => <span className="whitespace-nowrap">{date(p.start_date)}{p.end_date && <span className="text-ink-faint"> to {date(p.end_date)}</span>}</span> },
     { id: "rate", header: "Hourly rate", accessorFn: (p) => p.hourly_rate, meta: { align: "right" }, cell: ({ getValue }) => money(getValue() as number) },
-    { id: "vac", header: "Vacation pay", accessorFn: (p) => p.vacation_pct, meta: { align: "right" }, cell: ({ getValue }) => `${getValue()}%` },
-    { id: "td1", header: "TD1 claim", accessorFn: (p) => p.td1_federal ?? -1, meta: { align: "right" }, cell: ({ row: { original: p } }) => claim(p.td1_federal) },
-    { id: "td1bc", header: "TD1BC claim", accessorFn: (p) => p.td1_bc ?? -1, meta: { align: "right" }, cell: ({ row: { original: p } }) => claim(p.td1_bc) },
-    { id: "ei", header: "EI", accessorFn: (p) => p.ei_insurable, cell: ({ getValue }) => (getValue() ? "On" : "Off") },
-    { id: "login", header: "Portal sign-in", accessorFn: (p) => !!p.user_id, cell: ({ getValue }) => (getValue() ? <Badge tone="green">Linked</Badge> : <Badge>Not linked</Badge>) },
+    { id: "vac", header: "Vacation pay", accessorFn: (p) => p.vacation_pct, meta: { drop: 3, align: "right" }, cell: ({ getValue }) => `${getValue()}%` },
+    { id: "td1", header: "TD1 claim", accessorFn: (p) => p.td1_federal ?? -1, meta: { drop: 2, align: "right" }, cell: ({ row: { original: p } }) => claim(p.td1_federal) },
+    { id: "td1bc", header: "TD1BC claim", accessorFn: (p) => p.td1_bc ?? -1, meta: { drop: 1, align: "right" }, cell: ({ row: { original: p } }) => claim(p.td1_bc) },
+    { id: "ei", header: "EI", meta: { drop: 4 }, accessorFn: (p) => p.ei_insurable, cell: ({ getValue }) => (getValue() ? "On" : "Off") },
+    { id: "login", header: "Portal sign-in", meta: { drop: 5 }, accessorFn: (p) => !!p.user_id, cell: ({ getValue }) => (getValue() ? <Badge tone="green">Linked</Badge> : <Badge>Not linked</Badge>) },
   ];
   return <>
-    <DataTable name="employees" dense data={people} columns={columns} initialSort={[{ id: "name", desc: false }]} onRowClick={setEditing}
+    <DataTable fit name="employees" dense data={people} columns={columns} initialSort={[{ id: "name", desc: false }]} onRowClick={setEditing}
       empty={<EmptyState title="No employees yet">Add the first one to start logging hours.</EmptyState>} />
     {editing && <EmployeeDialog employee={editing} onClose={() => setEditing(null)} />}
   </>;

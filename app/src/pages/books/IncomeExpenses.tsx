@@ -35,11 +35,11 @@ const blank = (n: number) => (n ? money(n) : <span className="text-ink-faint">�
 // a tax nobody paid in this list (often HST, in BC) leaves its column out
 function taxColumns<T extends Taxed>(rows: T[]): ColumnDef<T, unknown>[] {
   const used = (k: "gst" | "pst" | "hst") => rows.some((r) => Number(r[k]));
-  const num = (id: string, header: string, fn: (r: T) => number, show = blank): ColumnDef<T, unknown> =>
-    ({ id, header, accessorFn: fn, meta: { align: "right" }, cell: ({ getValue }) => <span className="whitespace-nowrap tabular-nums">{show(getValue() as number)}</span> });
+  const num = (id: string, header: string, fn: (r: T) => number, show = blank, drop?: number): ColumnDef<T, unknown> =>
+    ({ id, header, accessorFn: fn, meta: { align: "right", drop }, cell: ({ getValue }) => <span className="whitespace-nowrap tabular-nums">{show(getValue() as number)}</span> });
   return [
-    num("base", "Amount", base, (n) => money(n)),
-    ...(["gst", "pst", "hst"] as const).filter(used).map((k) => num(k, k.toUpperCase(), (r) => Number(r[k]) || 0)),
+    num("base", "Amount", base, (n) => money(n), 5),
+    ...(["gst", "pst", "hst"] as const).filter(used).map((k) => num(k, k.toUpperCase(), (r) => Number(r[k]) || 0, blank, k === "gst" ? 4 : 3)),
     num("amount", "Total", (r) => Number(r.amount) || 0, (n) => <strong className="font-medium">{money(n)}</strong>),
   ];
 }
@@ -140,9 +140,9 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
   const unbilled = rows.filter((e) => e.billable && !e.invoice_id).reduce((s, e) => s + Number(e.amount || 0) * (1 + (Number(e.markup_pct) || 0) / 100), 0);
 
   const columns: ColumnDef<Expense, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (e) => e.expense_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
+    { id: "date", header: "Date", accessorFn: (e) => e.expense_date, meta: { drop: 10, className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
     {
-      id: "desc", header: "Description", accessorFn: (e) => e.description ?? e.vendor ?? "",
+      id: "desc", header: "Description", accessorFn: (e) => e.description ?? e.vendor ?? "", meta: { className: "sm:min-w-36" },
       cell: ({ row: { original: e } }) => (
         <div className="flex items-center gap-2">
           <span>{e.description || e.vendor || "—"}</span>
@@ -150,16 +150,16 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
         </div>
       ),
     },
-    { id: "project", header: "Client / Project", accessorFn: (e) => e.project?.title ?? "", cell: ({ row: { original: e } }) => <span className="text-[0.8125rem] text-ink-soft">{e.project ? [e.project.number, e.project.title].filter(Boolean).join(" · ") : "—"}</span> },
-    { id: "category", header: "Category", accessorFn: (e) => e.category?.name ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    { id: "code", header: "Code", accessorFn: (e) => e.category?.code ?? "", meta: { className: "w-16" }, cell: ({ getValue }) => <span className="text-[0.8125rem] tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span> },
-    { id: "method", header: "Payment", accessorFn: (e) => e.payment_method ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "project", header: "Client / Project", meta: { drop: 8 }, accessorFn: (e) => e.project?.title ?? "", cell: ({ row: { original: e } }) => <span className="text-[0.8125rem] text-ink-soft">{e.project ? [e.project.number, e.project.title].filter(Boolean).join(" · ") : "—"}</span> },
+    { id: "category", header: "Category", meta: { drop: 7 }, accessorFn: (e) => e.category?.name ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "code", header: "Code", accessorFn: (e) => e.category?.code ?? "", meta: { drop: 1, className: "w-16" }, cell: ({ getValue }) => <span className="text-[0.8125rem] tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span> },
+    { id: "method", header: "Payment", meta: { drop: 2 }, accessorFn: (e) => e.payment_method ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
     ...taxColumns(rows),
     {
-      id: "billing", header: "Billing", accessorFn: (e) => (e.billable ? (e.invoice_id ? 2 : 1) : 0), 
+      id: "billing", header: "Billing", meta: { drop: 6 }, accessorFn: (e) => (e.billable ? (e.invoice_id ? 2 : 1) : 0), 
       cell: ({ row: { original: e } }) => e.billable ? <Badge tone={e.invoice_id ? "green" : "amber"}>{e.invoice_id ? "billed" : `billable${e.markup_pct ? ` +${e.markup_pct}%` : ""}`}</Badge> : <Badge>internal</Badge>,
     },
-    { id: "del", header: "", enableSorting: false, meta: { className: "w-10" }, cell: ({ row: { original: e } }) => <button title="Delete" onClick={() => remove(e)} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
+    { id: "del", header: "", enableSorting: false, meta: { drop: 9, className: "w-10" }, cell: ({ row: { original: e } }) => <button title="Delete" onClick={() => remove(e)} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
   ];
 
   return (
@@ -182,7 +182,7 @@ function ExpensesTab({ onChanged }: { onChanged: () => void }) {
       </div>
       {error ? <EmptyState title="Couldn't load expenses">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable name="expenses" dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
+        : <DataTable fit name="expenses" dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
             empty={<EmptyState title="No expenses">Log a cost and attach its receipt. It's filed in Google Drive and added to the Excel tracker.</EmptyState>} />}
       {editing && <ExpenseDialog expense={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </div>
@@ -201,14 +201,14 @@ function IncomeTab({ onChanged }: { onChanged: () => void }) {
     try { await deleteIncome(i.id); toast.success("Deleted"); onChanged(); } catch (e) { toast.error((e as Error).message); }
   };
   const columns: ColumnDef<Income, unknown>[] = [
-    { id: "date", header: "Date", accessorFn: (i) => i.income_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
+    { id: "date", header: "Date", accessorFn: (i) => i.income_date, meta: { drop: 10, className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
     { id: "client", header: "Client / Project", accessorFn: (i) => i.client?.name ?? "", cell: ({ row: { original: i } }) => (
       <div><div>{i.client?.name ?? i.project?.title ?? "—"}</div>{i.project && <div className="text-[0.75rem] text-ink-faint">{[i.project.number, i.project.title].filter(Boolean).join(" · ")}</div>}</div>) },
-    { id: "desc", header: "Description", accessorFn: (i) => i.description ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "desc", header: "Description", meta: { drop: 7 }, accessorFn: (i) => i.description ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
     ...taxColumns(rows),
-    { id: "method", header: "Payment", accessorFn: (i) => i.payment_method ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    { id: "invoice", header: "Invoice", accessorFn: (i) => i.invoice?.number ?? "", meta: { className: "w-28" }, cell: ({ getValue }) => <span className="tabular-nums text-[0.8125rem]">{(getValue() as string) || "—"}</span> },
-    { id: "del", header: "", enableSorting: false, meta: { className: "w-10" }, cell: ({ row: { original: i } }) => <button title="Delete" onClick={() => remove(i)} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
+    { id: "method", header: "Payment", meta: { drop: 2 }, accessorFn: (i) => i.payment_method ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "invoice", header: "Invoice", accessorFn: (i) => i.invoice?.number ?? "", meta: { drop: 6, className: "w-28" }, cell: ({ getValue }) => <span className="tabular-nums text-[0.8125rem]">{(getValue() as string) || "—"}</span> },
+    { id: "del", header: "", enableSorting: false, meta: { drop: 8, className: "w-10" }, cell: ({ row: { original: i } }) => <button title="Delete" onClick={() => remove(i)} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
   ];
   const total = rows.reduce((s, i) => s + Number(i.amount || 0), 0);
   return (
@@ -216,7 +216,7 @@ function IncomeTab({ onChanged }: { onChanged: () => void }) {
       <p className="text-sm text-ink-soft">{rows.length} payment{rows.length === 1 ? "" : "s"} · <strong className="text-ink">{money(total)}</strong><TaxTotals rows={rows} /></p>
       {error ? <EmptyState title="Couldn't load income">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-48 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable name="income" dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
+        : <DataTable fit name="income" dense data={rows} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
             empty={<EmptyState title="No income yet">Marking an invoice paid adds it here on its own. Log anything else with New income.</EmptyState>} />}
       {editing && <IncomeDialog income={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
     </div>
@@ -351,24 +351,25 @@ function FixedTab({ onChanged }: { onChanged: () => void }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-soft">What the studio spends in a year before any project. Changes save as you leave a field.</p>
-      <div className="overflow-x-auto rounded-lg border border-border bg-card">
-        <table className="w-full min-w-[42.5rem] text-sm">
-          <thead><tr className="border-b border-border bg-bg/60 text-[0.75rem] font-medium text-ink-faint">
+      {/* in a narrow window each cost takes two lines: item and amount, then category and notes */}
+      <div className="@container overflow-hidden rounded-lg border border-border bg-card">
+        <table className="w-full text-sm @max-[50rem]:block">
+          <thead className="@max-[50rem]:hidden"><tr className="border-b border-border bg-bg/60 text-[0.75rem] font-medium text-ink-faint">
             <th className="px-3 py-2.5 text-left font-medium">Cost item</th><th className="w-52 px-3 py-2.5 text-left font-medium">Category</th>
             <th className="w-32 px-3 py-2.5 text-right font-medium">Annual cost</th><th className="px-3 py-2.5 text-left font-medium">Notes</th><th className="w-10" />
           </tr></thead>
-          <tbody>
+          <tbody className="@max-[50rem]:block">
             {rows.map((r) => (
-              <tr key={r.id} className="border-b border-border/60 last:border-0">
+              <tr key={r.id} className="border-b border-border/60 last:border-0 @max-[50rem]:grid @max-[50rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] @max-[50rem]:py-1">
                 <td className="px-1"><Input className={cell} defaultValue={r.item} placeholder="Cost item" onBlur={(e) => commit(r, "item", e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></td>
-                <td className="px-1">
+                <td className="px-1 @max-[50rem]:order-3">
                   <select className={cell} defaultValue={r.category_id ?? ""} onChange={(e) => commit(r, "category_id", e.target.value)}>
                     <option value="">—</option>{categories.map((c) => <option key={c.id} value={c.id}>{categoryLabel(c)}</option>)}
                   </select>
                 </td>
                 <td className="px-1"><Input className={cn(cell, "text-right tabular-nums")} type="number" step="0.01" min="0" defaultValue={r.annual_cost ?? ""} onBlur={(e) => commit(r, "annual_cost", e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></td>
-                <td className="px-1"><Input className={cell} defaultValue={r.notes ?? ""} placeholder="Notes" onBlur={(e) => commit(r, "notes", e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></td>
-                <td className="text-center"><button title="Delete" className="text-ink-faint hover:text-bad" onClick={async () => {
+                <td className="px-1 @max-[50rem]:order-4 @max-[50rem]:col-span-2"><Input className={cell} defaultValue={r.notes ?? ""} placeholder="Notes" onBlur={(e) => commit(r, "notes", e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></td>
+                <td className="text-center @max-[50rem]:self-center"><button title="Delete" className="text-ink-faint hover:text-bad" onClick={async () => {
                   if (await confirm({ title: "Delete fixed cost", message: `Delete “${r.item || "this row"}”?`, confirm: "Delete", danger: true })) {
                     try { await deleteFixedCost(r.id); onChanged(); await refetch(); } catch (e) { toast.error((e as Error).message); }
                   }
@@ -376,7 +377,7 @@ function FixedTab({ onChanged }: { onChanged: () => void }) {
               </tr>
             ))}
           </tbody>
-          <tfoot><tr className="border-t border-border font-medium">
+          <tfoot className="@max-[50rem]:block"><tr className="border-t border-border font-medium @max-[50rem]:flex @max-[50rem]:flex-wrap">
             <td className="px-3 py-2.5" colSpan={2}>Total annual fixed costs</td>
             <td className="px-3 py-2.5 text-right tabular-nums">{money(total)}</td>
             <td className="px-3 py-2.5 text-[0.8125rem] font-normal text-ink-soft">{money(total / 12)} a month</td><td />

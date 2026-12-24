@@ -59,10 +59,10 @@ function PayRuns({ data }: { data: Data }) {
   const [open, setOpen] = React.useState<PayRun | null>(null);
   const columns: ColumnDef<PayRun, unknown>[] = [
     { id: "paid", header: "Payday", accessorFn: (r) => r.pay_date, cell: ({ getValue }) => date(getValue() as string) },
-    { id: "period", header: "Pay period", accessorFn: (r) => r.period_start, cell: ({ row: { original: r } }) => <span className="text-ink-soft">{runPeriod(r)}</span> },
-    ...([["hours", "Hours", (i) => i.hours, hoursLabel], ["gross", "Gross", (i) => i.gross, money], ["ded", "Deductions", deductionsOf, money], ["net", "Net pay", (i) => i.net, money], ["er", "Employer CPP and EI", employerOf, money]] as
-      [string, string, (i: PayItem) => number, (n: number) => string][]).map(([id, header, fn, show]): ColumnDef<PayRun, unknown> => ({
-        id, header, meta: right, accessorFn: (r) => sum(data.items.filter((i) => i.run_id === r.id), fn), cell: ({ getValue }) => show(getValue() as number) })),
+    { id: "period", header: "Pay period", meta: { drop: 5 }, accessorFn: (r) => r.period_start, cell: ({ row: { original: r } }) => <span className="text-ink-soft">{runPeriod(r)}</span> },
+    ...([["hours", "Hours", (i) => i.hours, hoursLabel, 2], ["gross", "Gross", (i) => i.gross, money, 4], ["ded", "Deductions", deductionsOf, money, 3], ["net", "Net pay", (i) => i.net, money], ["er", "Employer CPP and EI", employerOf, money, 1]] as
+      [string, string, (i: PayItem) => number, (n: number) => string, number?][]).map(([id, header, fn, show, drop]): ColumnDef<PayRun, unknown> => ({
+        id, header, meta: { ...right, drop }, accessorFn: (r) => sum(data.items.filter((i) => i.run_id === r.id), fn), cell: ({ getValue }) => show(getValue() as number) })),
   ];
   return (
     <div className="space-y-6">
@@ -72,7 +72,7 @@ function PayRuns({ data }: { data: Data }) {
         : <EmptyState title="No employees yet">Add one under Employees, then approve their hours to pay them.</EmptyState>}
       <div className="space-y-3">
         <h2 className="text-lg">Past pay runs</h2>
-        <DataTable name="pay-runs" dense data={data.runs} columns={columns} initialSort={[{ id: "paid", desc: true }]} onRowClick={setOpen}
+        <DataTable fit name="pay-runs" dense data={data.runs} columns={columns} initialSort={[{ id: "paid", desc: true }]} onRowClick={setOpen}
           empty={<EmptyState title="No pay runs yet">Each one appears here with its wage statements.</EmptyState>} />
       </div>
       {open && <RunDialog run={open} data={data} onClose={() => setOpen(null)} />}
@@ -143,14 +143,14 @@ function NextRun({ data }: { data: Data }) {
   const edit = (id: string, patch: Partial<{ amount: string; note: string }>) => setExtras((x) => ({ ...x, [id]: { ...(x[id] ?? { amount: "", note: "" }), ...patch } }));
   const columns: ColumnDef<(typeof lines)[number], unknown>[] = [
     { id: "name", header: "Employee", accessorFn: (l) => l.employee.full_name, footer: "Total" },
-    { id: "hours", header: "Hours", accessorFn: (l) => l.pay.hours, meta: right, footer: () => hoursLabel(sum(lines, (l) => l.pay.hours)), cell: ({ getValue }) => hoursLabel(getValue() as number) },
-    { id: "regular", header: "Wages", accessorFn: (l) => l.pay.regular, meta: right, footer: () => money(sum(lines, (l) => l.pay.regular)), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "vacation", header: "Vacation pay", accessorFn: (l) => l.pay.vacation, meta: right, footer: () => money(sum(lines, (l) => l.pay.vacation)), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "gross", header: "Gross", accessorFn: (l) => l.pay.gross, meta: right, footer: () => money(sum(lines, (l) => l.pay.gross)), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "fed", header: "Federal tax", accessorFn: (l) => round2(l.pay.federal_tax + l.pay.extra_tax), meta: right, footer: () => money(sum(lines, (l) => l.pay.federal_tax + l.pay.extra_tax)), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "bc", header: "BC tax", accessorFn: (l) => l.pay.bc_tax, meta: right, footer: () => money(sum(lines, (l) => l.pay.bc_tax)), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "cpp", header: "CPP", accessorFn: (l) => round2(l.pay.cpp + l.pay.cpp2), meta: right, footer: () => money(sum(lines, (l) => l.pay.cpp + l.pay.cpp2)), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "ei", header: "EI", accessorFn: (l) => l.pay.ei, meta: right, footer: () => money(sum(lines, (l) => l.pay.ei)), cell: ({ row: { original: l } }) => (l.employee.ei_insurable ? money(l.pay.ei) : <span className="text-ink-faint">Off</span>) },
+    { id: "hours", header: "Hours", accessorFn: (l) => l.pay.hours, meta: { ...right, drop: 7 }, footer: () => hoursLabel(sum(lines, (l) => l.pay.hours)), cell: ({ getValue }) => hoursLabel(getValue() as number) },
+    { id: "regular", header: "Wages", accessorFn: (l) => l.pay.regular, meta: { ...right, drop: 1 }, footer: () => money(sum(lines, (l) => l.pay.regular)), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "vacation", header: "Vacation pay", accessorFn: (l) => l.pay.vacation, meta: { ...right, drop: 2 }, footer: () => money(sum(lines, (l) => l.pay.vacation)), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "gross", header: "Gross", accessorFn: (l) => l.pay.gross, meta: { ...right, drop: 8 }, footer: () => money(sum(lines, (l) => l.pay.gross)), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "fed", header: "Federal tax", accessorFn: (l) => round2(l.pay.federal_tax + l.pay.extra_tax), meta: { ...right, drop: 6 }, footer: () => money(sum(lines, (l) => l.pay.federal_tax + l.pay.extra_tax)), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "bc", header: "BC tax", accessorFn: (l) => l.pay.bc_tax, meta: { ...right, drop: 5 }, footer: () => money(sum(lines, (l) => l.pay.bc_tax)), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "cpp", header: "CPP", accessorFn: (l) => round2(l.pay.cpp + l.pay.cpp2), meta: { ...right, drop: 4 }, footer: () => money(sum(lines, (l) => l.pay.cpp + l.pay.cpp2)), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "ei", header: "EI", accessorFn: (l) => l.pay.ei, meta: { ...right, drop: 3 }, footer: () => money(sum(lines, (l) => l.pay.ei)), cell: ({ row: { original: l } }) => (l.employee.ei_insurable ? money(l.pay.ei) : <span className="text-ink-faint">Off</span>) },
     { id: "net", header: "Net pay", accessorFn: (l) => l.pay.net, meta: right, footer: () => money(sum(lines, (l) => l.pay.net)), cell: ({ getValue }) => <strong className="font-medium">{money(getValue() as number)}</strong> },
   ];
 
@@ -168,7 +168,7 @@ function NextRun({ data }: { data: Data }) {
       {period.end > today && <Notice>This period runs to {date(period.end)}, so more hours may still come in.</Notice>}
       {waiting.length > 0 && <Notice>{hoursLabel(sum(waiting, (t) => t.hours))} up to {date(period.end)} are waiting for approval and aren't counted here. Approve them under Employees.</Notice>}
       {late.length > 0 && <Notice>Includes {hoursLabel(sum(late, (t) => t.hours))} worked before {date(period.start)} that weren't paid earlier.</Notice>}
-      <DataTable name="next-pay-run" dense data={lines} columns={columns} empty={<EmptyState title="Nobody to pay for this period" />} />
+      <DataTable fit name="next-pay-run" dense data={lines} columns={columns} empty={<EmptyState title="Nobody to pay for this period" />} />
       {lines.map((l) => (
         <div key={l.employee.id} className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-soft">
           <span>Other pay for {l.employee.full_name}, such as statutory holiday or overtime pay</span>
@@ -225,26 +225,27 @@ function Remittances({ data }: { data: Data }) {
     if (!(await confirm({ title: "Unmark as sent", confirm: "Unmark", message: `Mark ${monthLabel(m.month)} as not sent to the CRA yet? This only changes the portal's record.` }))) return;
     try { await deleteRemittance(m.month); await qc.invalidateQueries({ queryKey: payrollKeys.all }); } catch (e) { toast.error((e as Error).message); }
   };
-  const col = (id: string, header: string, fn: (i: PayItem) => number, strong = false): ColumnDef<Month, unknown> => ({
-    id, header, meta: right, accessorFn: (m) => sum(m.items, fn), cell: ({ getValue }) => (strong ? <strong className="font-medium">{money(getValue() as number)}</strong> : money(getValue() as number)) });
+  const col = (id: string, header: string, fn: (i: PayItem) => number, drop?: number, strong = false): ColumnDef<Month, unknown> => ({
+    id, header, meta: { ...right, drop, moved: strong }, accessorFn: (m) => sum(m.items, fn), cell: ({ getValue }) => (strong ? <strong className="font-medium">{money(getValue() as number)}</strong> : money(getValue() as number)) });
   const columns: ColumnDef<Month, unknown>[] = [
-    { id: "month", header: "Paydays in", accessorFn: (m) => m.month, cell: ({ getValue }) => monthLabel(getValue() as string) },
-    col("tax", "Income tax", taxOf), col("cpp", "Employee CPP", (i) => i.cpp + i.cpp2), col("cpper", "Employer CPP", (i) => i.cpp_employer + i.cpp2_employer),
-    col("ei", "Employee EI", (i) => i.ei), col("eier", "Employer EI", (i) => i.ei_employer), col("total", "Owed to the CRA", remittanceOf, true),
-    { id: "due", header: "Due", accessorFn: (m) => remittanceDue(m.month), cell: ({ getValue }) => <span className="whitespace-nowrap">{date(getValue() as string)}</span> },
+    { id: "month", header: "Paydays in", accessorFn: (m) => m.month, cell: ({ row: { original: m }, table }) => <>
+      {monthLabel(m.month)}{!table.getColumn("total")?.getIsVisible() && <div className="text-[0.75rem] text-ink-faint">{money(sum(m.items, remittanceOf))} owed</div>}</> },
+    col("tax", "Income tax", taxOf, 5), col("cpp", "Employee CPP", (i) => i.cpp + i.cpp2, 4), col("cpper", "Employer CPP", (i) => i.cpp_employer + i.cpp2_employer, 2),
+    col("ei", "Employee EI", (i) => i.ei, 3), col("eier", "Employer EI", (i) => i.ei_employer, 1), col("total", "Owed to the CRA", remittanceOf, 7, true),
+    { id: "due", header: "Due", meta: { drop: 6 }, accessorFn: (m) => remittanceDue(m.month), cell: ({ getValue }) => <span className="whitespace-nowrap">{date(getValue() as string)}</span> },
     { id: "status", header: "Status", accessorFn: (m) => (m.paid ? 2 : remittanceDue(m.month) < today ? 0 : 1), cell: ({ row: { original: m } }) => {
       if (m.paid) {
         const off = round2(sum(m.items, remittanceOf) - Number(m.paid.amount));
         return <button title={m.paid.confirmation ? `Confirmation ${m.paid.confirmation}. Click to unmark.` : "Click to unmark"} onClick={() => unmark(m)}><Badge tone={off ? "amber" : "green"}>{off ? `Sent ${money(m.paid.amount)}` : `Sent ${date(m.paid.paid_date)}`}</Badge></button>;
       }
       if (m.month === today.slice(0, 7)) return <Badge>Month not over</Badge>;
-      return <div className="flex items-center gap-2">{remittanceDue(m.month) < today ? <Badge tone="red">Overdue</Badge> : <Badge tone="amber">To send</Badge>}<Button size="sm" variant="outline" onClick={() => setPaying(m)}>Mark as sent</Button></div>;
+      return <div className="flex flex-wrap items-center gap-2">{remittanceDue(m.month) < today ? <Badge tone="red">Overdue</Badge> : <Badge tone="amber">To send</Badge>}<Button size="sm" variant="outline" onClick={() => setPaying(m)}>Mark as sent</Button></div>;
     } },
   ];
   return (
     <div className="space-y-4">
       <p className="max-w-3xl text-sm text-ink-soft">Tax, CPP and EI from a month's paydays, plus the employer's share, are due by the 15th of the next month. A month with nothing owing still needs a nil remittance report. Send both through the CRA's My Business Account, then mark them here.</p>
-      <DataTable name="remittances" dense data={months} columns={columns} initialSort={[{ id: "month", desc: true }]} empty={<EmptyState title="Nothing to send yet">Months show up here after the first pay run.</EmptyState>} />
+      <DataTable fit name="remittances" dense data={months} columns={columns} initialSort={[{ id: "month", desc: true }]} empty={<EmptyState title="Nothing to send yet">Months show up here after the first pay run.</EmptyState>} />
       {paying && <RemitDialog month={paying} onClose={() => setPaying(null)} />}
     </div>
   );
@@ -284,14 +285,14 @@ function T4({ data }: { data: Data }) {
   const rows = data.employees.map((employee) => ({ employee, items: items.filter((i) => i.employee_id === employee.id) })).filter((r) => r.items.length);
   type Row = (typeof rows)[number];
   // the CRA wants an unused box left blank, except 24 and 26, which show 0
-  const box = (id: string, header: string, fn: (i: PayItem) => number, zero = false): ColumnDef<Row, unknown> => ({
-    id, header, meta: right, accessorFn: (r) => sum(r.items, fn), footer: () => money(sum(items, fn)),
+  const box = (id: string, header: string, fn: (i: PayItem) => number, drop: number, zero = false): ColumnDef<Row, unknown> => ({
+    id, header, meta: { ...right, drop }, accessorFn: (r) => sum(r.items, fn), footer: () => money(sum(items, fn)),
     cell: ({ getValue }) => (getValue() || zero ? money(getValue() as number) : <span className="text-ink-faint">blank</span>) });
   const columns: ColumnDef<Row, unknown>[] = [
     { id: "name", header: "Employee", accessorFn: (r) => r.employee.full_name, footer: "T4 Summary" },
-    box("14", "14 Employment income", (i) => i.gross), box("16", "16 CPP", (i) => i.cpp), box("16a", "16A CPP2", (i) => i.cpp2), box("18", "18 EI", (i) => i.ei), box("22", "22 Income tax", taxOf),
-    box("24", "24 Insurable earnings", (i) => i.insurable, true), box("26", "26 Pensionable earnings", (i) => i.pensionable, true),
-    { id: "28", header: "28 Exempt", accessorFn: (r) => (r.items.every((i) => !i.ei_insurable) ? "X under EI" : ""), cell: ({ getValue }) => (getValue() as string) || <span className="text-ink-faint">blank</span> },
+    box("14", "14 Employment income", (i) => i.gross, 9), box("16", "16 CPP", (i) => i.cpp, 6), box("16a", "16A CPP2", (i) => i.cpp2, 1), box("18", "18 EI", (i) => i.ei, 5), box("22", "22 Income tax", taxOf, 7),
+    box("24", "24 Insurable earnings", (i) => i.insurable, 3, true), box("26", "26 Pensionable earnings", (i) => i.pensionable, 2, true),
+    { id: "28", header: "28 Exempt", meta: { drop: 4 }, accessorFn: (r) => (r.items.every((i) => !i.ei_insurable) ? "X under EI" : ""), cell: ({ getValue }) => (getValue() as string) || <span className="text-ink-faint">blank</span> },
   ];
   const owed = sum(items, remittanceOf), sent = sum(data.remittances.filter((r) => r.month.startsWith(year)), (r) => r.amount);
   return (
@@ -306,7 +307,7 @@ function T4({ data }: { data: Data }) {
         <Stat label="Owed to the CRA for the year" value={money(owed)} note="deductions plus the employer's share" />
         <Stat label="Sent to the CRA" value={money(sent)} note={owed === sent ? "matches what's owed" : `${money(Math.abs(owed - sent))} ${owed > sent ? "still to send" : "more than owed"}`} />
       </div>
-      <DataTable name="t4" dense data={rows} columns={columns} />
+      <DataTable fit name="t4" dense data={rows} columns={columns} />
     </div>
   );
 }

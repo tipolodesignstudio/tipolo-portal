@@ -3,16 +3,19 @@ import {
   flexRender, getCoreRowModel, getSortedRowModel, useReactTable,
   type ColumnDef, type SortingState,
 } from "@tanstack/react-table";
+import { flushSync } from "react-dom";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn, rem, uiScale } from "@/lib/utils";
 
 /* A sortable table. Click a header to sort; click a row to open it. Columns can set
    meta.className (applied to both header and cells) and meta.align = "right".
-   In a table that has `fit`, meta.from is how wide the table has to be, in rem, for the
-   column to show, so the table never scrolls sideways. */
-type Meta = { className?: string; align?: "right"; from?: number };
+   A table that has `fit` never scrolls sideways: while it's wider than the page it hides
+   the columns that have meta.drop, lowest first, and says so underneath. Set meta.moved on
+   a column whose value the page then shows somewhere else, so it isn't listed as hidden. */
+type Meta = { className?: string; align?: "right"; drop?: number; moved?: boolean };
 type Widths = Record<string, number>;
 type Saved = { w: Widths };
+const NARROW = 112;       // a dragged column isn't squeezed below this while another can be hidden
 
 /* Column widths you drag in the header row, remembered per table on this computer.
    Until one is dragged the table sizes itself; the first drag fixes every column at the
@@ -57,21 +60,24 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
   initialSort?: SortingState;
   empty?: React.ReactNode;
   dense?: boolean;   // tighter cells, for wide tables
-  fit?: boolean;     // always as wide as the page: drops columns by meta.from instead of scrolling
+  fit?: boolean;     // always as wide as the page: hides columns by meta.drop instead of scrolling
 }) {
   const [sorting, setSorting] = React.useState<SortingState>(initialSort ?? []);
   const [box, setBox] = React.useState<HTMLDivElement | null>(null);
-  const [room, setRoom] = React.useState(Infinity);          // the table's width in rem
+  const [room, setRoom] = React.useState(Infinity);          // the page's width for the table, before scaling
+  const [dropped, setDropped] = React.useState(0);
   React.useLayoutEffect(() => {
     if (!fit || !box) return;
-    const measure = () => setRoom(box.clientWidth / (16 * uiScale()));
+    const measure = () => setRoom(box.clientWidth / uiScale());
     measure();
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(() => flushSync(measure));
     ro.observe(box);
     return () => ro.disconnect();
   }, [fit, box]);
-  const columnVisibility = React.useMemo(() => Object.fromEntries(columns.filter((c) => c.id)
-    .map((c) => [c.id!, !fit || room >= ((c.meta as Meta | undefined)?.from ?? 0)])), [columns, fit, room]);
+  const metaOf = (c: ColumnDef<T, unknown>) => (c.meta ?? {}) as Meta;
+  const order = fit ? columns.filter((c) => metaOf(c).drop != null).sort((a, b) => metaOf(a).drop! - metaOf(b).drop!) : [];
+  const gone = order.slice(0, dropped);
+  const columnVisibility = Object.fromEntries(gone.map((c) => [c.id!, false]));
   const table = useReactTable({
     data, columns, state: { sorting, columnVisibility }, onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
@@ -83,15 +89,34 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
   const w = saved?.w ?? {};
   const fixed = !!saved && cols.every((c) => w[c.id]);
   const minWidth = fixed ? cols.reduce((n, c) => n + w[c.id], 0) : undefined;
-  // dragged wider than the page: shrink every column by the same proportion
-  const squeeze = fit && fixed && minWidth! / 16 > room;
+  // dragged wider than the page: shrink the wide columns first, and all of them once that isn't enough
+  const squeeze = fit && fixed && minWidth! > room;
+  const least = (c: { id: string }) => Math.min(w[c.id], NARROW);
+  const floor = squeeze ? cols.reduce((n, c) => n + least(c), 0) : 0;
+  const share = (c: { id: string }) => floor >= room ? least(c) / floor
+    : (least(c) + (w[c.id] - least(c)) * (room - floor) / (minWidth! - floor)) / room;
+
+  // start again from every column when the page, the rows or the widths change, then hide one at a time until it fits
+  const fitted = React.useRef<unknown[]>([]);
+  React.useLayoutEffect(() => {
+    if (!fit || !box) return;
+    const now = [room, data, saved];
+    if (now.some((v, i) => v !== fitted.current[i])) {
+      fitted.current = now;
+      if (dropped) { setDropped(0); return; }
+    }
+    if (dropped < order.length && (squeeze ? floor > room : box.scrollWidth > box.clientWidth + 1)) setDropped(dropped + 1);
+  });
 
   if (!data.length && empty) return <>{empty}</>;
 
+  const hidden = gone.filter((c) => !metaOf(c).moved && c.header).map((c) => String(c.header).replace(/\.$/, ""));
+
   return (
+    <div>
     <div ref={setBox} className="overflow-x-auto rounded-lg border border-border bg-card">
       <table ref={ref} className="w-full border-collapse text-sm" style={fixed ? { tableLayout: "fixed", minWidth: squeeze ? undefined : rem(minWidth!) } : undefined}>
-        {fixed && <colgroup>{cols.map((c) => <col key={c.id} style={{ width: squeeze ? `${(w[c.id] / minWidth!) * 100}%` : rem(w[c.id]) }} />)}<col style={squeeze ? { width: 0 } : undefined} /></colgroup>}
+        {fixed && <colgroup>{cols.map((c) => <col key={c.id} style={{ width: squeeze ? `${share(c) * 100}%` : rem(w[c.id]) }} />)}<col style={squeeze ? { width: 0 } : undefined} /></colgroup>}
         <thead>
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id} className="border-b border-border bg-card">
@@ -101,7 +126,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
                 return (
                   <th key={h.id} data-col={h.column.id}
                       className={cn("relative whitespace-nowrap py-2 text-left", fixed && "overflow-hidden text-ellipsis", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[0.75rem] font-medium text-ink-faint",
-                        meta.align === "right" && "text-right", meta.className)}>
+                        meta.align === "right" && "text-right", meta.className, fixed && "w-auto! min-w-0!")}   /* the dragged widths decide */>
                     {h.isPlaceholder ? null : h.column.getCanSort() ? (
                       <button type="button" onClick={h.column.getToggleSortingHandler()}
                               className={cn("inline-flex items-center gap-1 hover:text-ink", sorted && "text-ink")}>
@@ -132,7 +157,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
               {row.getVisibleCells().map((cell) => {
                 const meta = (cell.column.columnDef.meta ?? {}) as Meta;
                 return (
-                  <td key={cell.id} className={cn("align-top", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "text-right tabular-nums", meta.className)}>
+                  <td key={cell.id} className={cn("align-top", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "whitespace-nowrap text-right tabular-nums", meta.className)}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 );
@@ -148,7 +173,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
               {fg.headers.map((h) => {
                 const meta = (h.column.columnDef.meta ?? {}) as Meta;
                 return (
-                  <td key={h.id} className={cn("align-top text-[0.8125rem] font-medium", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "text-right tabular-nums", meta.className)}>
+                  <td key={h.id} className={cn("align-top text-[0.8125rem] font-medium", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "whitespace-nowrap text-right tabular-nums", meta.className)}>
                     {h.column.columnDef.footer ? flexRender(h.column.columnDef.footer, h.getContext()) : null}
                   </td>
                 );
@@ -158,6 +183,8 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
           </tfoot>
         ))}
       </table>
+    </div>
+    {hidden.length > 0 && <p className="mt-2 text-[0.75rem] text-ink-faint">Hidden to fit this window: {hidden.join(", ")}.</p>}
     </div>
   );
 }

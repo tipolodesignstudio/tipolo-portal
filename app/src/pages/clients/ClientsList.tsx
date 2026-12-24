@@ -36,7 +36,7 @@ const under = (v: (string | null | undefined | false)[]) => { const t = v.filter
 const ago = (d: string | null) => (d ? <span className="text-ink-soft">{relTime(d)}</span> : <span className="text-ink-faint">—</span>);
 function editCol<T>(onEdit: (r: T) => void): ColumnDef<T, unknown> {
   return {
-    id: "edit", header: "", enableSorting: false, meta: { className: "w-16 text-right", from: 24 },
+    id: "edit", header: "", enableSorting: false, meta: { className: "w-16 text-right", drop: 9 },
     cell: ({ row }) => <button type="button" onClick={() => onEdit(row.original)} className="rounded-md px-2 py-1 text-[0.78125rem] text-ink-soft hover:bg-bg-alt hover:text-ink">Edit</button>,
   };
 }
@@ -84,13 +84,13 @@ export function ClientsList() {
       </> },
     { id: "status", header: "Status", accessorFn: (c) => CLIENT_STATUSES.indexOf(c.client_status as never), meta: { className: "w-28" },
       cell: ({ row: { original: c } }) => <Badge tone={STATUS_TONE[c.client_status]}>{c.client_status}</Badge> },
-    { id: "category", header: "Category", accessorFn: (c) => c.category?.name ?? "", meta: { className: "w-36", from: 47 },
+    { id: "category", header: "Category", accessorFn: (c) => c.category?.name ?? "", meta: { className: "w-36", drop: 3, moved: true },
       cell: ({ getValue }) => <span className={cn(cut, "max-w-[9rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "city", header: "City", accessorFn: (c) => c.city ?? "", meta: { className: "w-32", from: 55 },
+    { id: "city", header: "City", accessorFn: (c) => c.city ?? "", meta: { className: "w-32", drop: 1, moved: true },
       cell: ({ getValue }) => <span className={cn(cut, "max-w-[8rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "people", header: "People", accessorFn: (c) => c.people?.[0]?.count ?? 0, meta: { align: "right", className: "w-20", from: 52 } },
-    { id: "projects", header: "Projects", accessorFn: (c) => c.projects?.[0]?.count ?? 0, meta: { align: "right", className: "w-20", from: 38 } },
-    { id: "last", header: "Last contacted", accessorFn: (c) => c.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32", from: 32 },
+    { id: "people", header: "People", accessorFn: (c) => c.people?.[0]?.count ?? 0, meta: { align: "right", className: "w-20", drop: 2 } },
+    { id: "projects", header: "Projects", accessorFn: (c) => c.projects?.[0]?.count ?? 0, meta: { align: "right", className: "w-20", drop: 4 } },
+    { id: "last", header: "Last contacted", accessorFn: (c) => c.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32", drop: 5 },
       cell: ({ row: { original: c } }) => ago(c.last_contacted) },
     editCol<Company>((c) => setEditing({ kind: "company", record: c })),
   ];
@@ -100,15 +100,15 @@ export function ClientsList() {
         <span className={cn(cut, "font-medium")}>{p.name}</span>
         {under([!table.getColumn("title")?.getIsVisible() && p.title, !table.getColumn("company")?.getIsVisible() && p.client?.name])}
       </> },
-    { id: "title", header: "Job title", accessorFn: (p) => p.title ?? "", meta: { className: "min-w-36 max-w-0 w-[16%]", from: 60 },
+    { id: "title", header: "Job title", accessorFn: (p) => p.title ?? "", meta: { className: "min-w-36 max-w-0 w-[16%]", drop: 1, moved: true },
       cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "company", header: "Company", accessorFn: (p) => p.client?.name ?? "", meta: { className: "min-w-32 max-w-0 w-[28%]", from: 16 },
+    { id: "company", header: "Company", accessorFn: (p) => p.client?.name ?? "", meta: { className: "min-w-32 max-w-0 w-[28%]", drop: 10, moved: true },
       cell: ({ getValue }) => <span className={cut}>{getValue() as string}</span> },
-    { id: "email", header: "Email", accessorFn: (p) => p.email ?? "", meta: { className: "min-w-40 max-w-0 w-[36%]", from: 32 },
+    { id: "email", header: "Email", accessorFn: (p) => p.email ?? "", meta: { className: "min-w-40 max-w-0 w-[36%]", drop: 5 },
       cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "phone", header: "Phone", accessorFn: (p) => p.phone ?? "", meta: { className: "w-32", from: 41 },
+    { id: "phone", header: "Phone", accessorFn: (p) => p.phone ?? "", meta: { className: "w-32", drop: 4 },
       cell: ({ getValue }) => <span className={cn(cut, "max-w-[8rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "last", header: "Last contacted", accessorFn: (p) => p.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32", from: 50 },
+    { id: "last", header: "Last contacted", accessorFn: (p) => p.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32", drop: 2 },
       cell: ({ row: { original: p } }) => ago(p.last_contacted) },
     editCol<Person>((p) => setEditing({ kind: "person", record: p })),
   ];
