@@ -142,7 +142,7 @@ function Grid({ days, today, entries, me, onCell }: {
   }
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full min-w-[47.5rem] border-collapse text-sm">
+      <table className="w-full min-w-[31rem] border-collapse text-sm">
         <thead>
           <tr className="border-b border-border bg-bg/60">
             <th className="px-4 py-2.5 text-left text-[0.71875rem] font-medium uppercase tracking-wide text-ink-faint">Project</th>

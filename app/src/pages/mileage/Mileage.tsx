@@ -67,19 +67,19 @@ export function Mileage() {
 
   const columns: ColumnDef<Trip, unknown>[] = [
     { id: "date", header: "Date", accessorFn: (t) => t.trip_date, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
-    { id: "who", header: "", enableSorting: false, meta: { className: "w-8" }, cell: ({ row: { original: t } }) => {
+    { id: "who", header: "", enableSorting: false, meta: { drop: 1, className: "w-8" }, cell: ({ row: { original: t } }) => {
       const p = t.created_by ? staff.get(t.created_by) : undefined;
       return p ? <span title={p.name}><StaffAvatar person={p} /></span> : null;
     } },
     { id: "desc", header: "Purpose", accessorFn: (t) => t.description ?? "", cell: ({ row: { original: t } }) => <div>{t.description || "—"}{enteredLater(t) && <div className="text-[0.75rem] text-ink-faint">Entered {date(enteredLater(t))}</div>}</div> },
-    { id: "route", header: "Route", accessorFn: (t) => `${t.trip_from ?? ""} ${t.trip_to ?? ""}`, cell: ({ row: { original: t } }) => (
+    { id: "route", header: "Route", accessorFn: (t) => `${t.trip_from ?? ""} ${t.trip_to ?? ""}`, meta: { drop: 3 }, cell: ({ row: { original: t } }) => (
       <span className="text-[0.8125rem] text-ink-soft" title={[t.trip_from, t.trip_to].filter(Boolean).join(" → ")}>
         {t.trip_from || t.trip_to ? `${place(t.trip_from) || "?"} → ${place(t.trip_to) || "?"}${t.round_trip ? " ↺" : ""}` : "—"}
       </span>
     ) },
-    { id: "project", header: "Client / Project", accessorFn: (t) => t.project?.title ?? "", cell: ({ row: { original: t } }) => <span className="text-[0.8125rem] text-ink-soft">{t.project ? [t.project.number, t.project.title].filter(Boolean).join(" · ") : "—"}</span> },
+    { id: "project", header: "Client / Project", accessorFn: (t) => t.project?.title ?? "", meta: { drop: 2 }, cell: ({ row: { original: t } }) => <span className="text-[0.8125rem] text-ink-soft">{t.project ? [t.project.number, t.project.title].filter(Boolean).join(" · ") : "—"}</span> },
     { id: "km", header: "Distance", accessorFn: (t) => Number(t.km), meta: { align: "right" }, cell: ({ getValue }) => <span className="whitespace-nowrap tabular-nums">{km(getValue() as number)}</span> },
-    { id: "del", header: "", enableSorting: false, meta: { className: "w-10" }, cell: ({ row: { original: t } }) => <button title="Delete" onClick={(e) => { e.stopPropagation(); remove(t); }} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
+    { id: "del", header: "", enableSorting: false, meta: { drop: 4, className: "w-10" }, cell: ({ row: { original: t } }) => <button title="Delete" onClick={(e) => { e.stopPropagation(); remove(t); }} className="text-ink-faint hover:text-bad"><Trash2 className="size-3.5" /></button> },
   ];
 
   return (
@@ -104,7 +104,7 @@ export function Mileage() {
 
       {error ? <EmptyState title="Couldn't load trips">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable name="trips" dense data={trips} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
+        : <DataTable fit name="trips" dense data={trips} columns={columns} initialSort={[{ id: "date", desc: true }]} onRowClick={setEditing}
             empty={<EmptyState title={who === "mine" ? `No trips of yours in ${year}` : `No trips in ${year}`}>Log each business drive: where, why and how far.</EmptyState>} />}
 
       {(adding || editing) && <TripDialog trip={editing ?? undefined} start={adding ?? undefined} onClose={() => { setAdding(null); setEditing(null); }} />}
