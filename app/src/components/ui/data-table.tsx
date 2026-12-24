@@ -126,7 +126,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
                 return (
                   <th key={h.id} data-col={h.column.id}
                       className={cn("relative whitespace-nowrap py-2 text-left", fixed && "overflow-hidden text-ellipsis", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[0.75rem] font-medium text-ink-faint",
-                        meta.align === "right" && "text-right", meta.className)}>
+                        meta.align === "right" && "text-right", meta.className, fixed && "w-auto! min-w-0!")}   /* the dragged widths decide */>
                     {h.isPlaceholder ? null : h.column.getCanSort() ? (
                       <button type="button" onClick={h.column.getToggleSortingHandler()}
                               className={cn("inline-flex items-center gap-1 hover:text-ink", sorted && "text-ink")}>
