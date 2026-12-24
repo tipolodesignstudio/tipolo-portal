@@ -123,13 +123,19 @@ export async function invoicesByNumber(numbers: string[]) {
 /* ---- labour: every hour logged, at the internal base rate of whoever logged it ----
    The charge-out rate a client pays carries overhead; the base rate (profiles.cost_rate,
    copied onto each entry when logged) is what the hour costs the studio. */
-export type LabourEntry = { entry_date: string; minutes: number; cost_rate: number | null; project_id: string };
+export type LabourEntry = { entry_date: string; minutes: number; cost_rate: number | null; project_id: string; created_by: string | null };
 export const labourQuery = queryOptions({
   queryKey: ["time", "labour"],
-  queryFn: async () => unwrap(await supabase.from("time_entries").select("entry_date, minutes, cost_rate, project_id")) as LabourEntry[],
+  queryFn: async () => unwrap(await supabase.from("time_entries").select("entry_date, minutes, cost_rate, project_id, created_by")) as LabourEntry[],
 });
 export const labourCost = (l: { minutes: number; cost_rate: number | null }[]) =>
   l.reduce((s, e) => s + (e.minutes / 60) * (Number(e.cost_rate) || 0), 0);
+/* The owner's own hours cost the studio nothing: they're paid from what's left, not a wage.
+   Whose they are is set by profiles.role = 'owner', the same for everyone who looks. */
+export const ownersQuery = queryOptions({
+  queryKey: ["staff", "owners"],
+  queryFn: async () => unwrap(await supabase.from("profiles").select("id").eq("role", "owner")).map((p) => p.id),
+});
 export const unratedMinutes = (l: { minutes: number; cost_rate: number | null }[]) =>
   l.reduce((s, e) => s + (e.cost_rate == null ? e.minutes : 0), 0);
 

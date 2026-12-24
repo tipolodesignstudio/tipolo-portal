@@ -179,7 +179,7 @@ const db: Record<string, Row[]> = {
       default_line_items: [{ description: "Discovery", qty: 1, unit_price: 600 }] },
   ],
   profiles: [
-    { id: "u-mock", email: "jim@example.com", full_name: "jim", cost_rate: 45, color: null },
+    { id: "u-mock", email: "jim@example.com", full_name: "jim", role: "owner", cost_rate: 45, color: null },
     { id: "u-other", email: "staff@example.com", full_name: "staff", cost_rate: null, color: null },
   ],
   staff_tiers: [{ id: "st1", name: "Principal Designer", hourly_rate: 85, is_default: true, sort_order: 0 }],
