@@ -7,8 +7,10 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn, rem, uiScale } from "@/lib/utils";
 
 /* A sortable table. Click a header to sort; click a row to open it. Columns can set
-   meta.className (applied to both header and cells) and meta.align = "right". */
-type Meta = { className?: string; align?: "right" };
+   meta.className (applied to both header and cells) and meta.align = "right".
+   In a table that has `fit`, meta.from is how wide the table has to be, in rem, for the
+   column to show, so the table never scrolls sideways. */
+type Meta = { className?: string; align?: "right"; from?: number };
 type Widths = Record<string, number>;
 type Saved = { w: Widths };
 
@@ -31,7 +33,7 @@ function useWidths(name?: string) {
       e.preventDefault(); e.stopPropagation();
       const el = e.currentTarget, x0 = e.clientX, scale = uiScale();
       // every column at the width it has now, so only the dragged one changes
-      const start: Widths = {};
+      const start: Widths = { ...saved?.w };
       table()?.querySelectorAll<HTMLTableCellElement>("thead th[data-col]").forEach((th) => { start[th.dataset.col!] = th.offsetWidth / scale; });
       const w0 = start[col];
       let next: Saved = { w: start };
@@ -47,7 +49,7 @@ function useWidths(name?: string) {
   return { saved, grip };
 }
 
-export function DataTable<T>({ name, data, columns, onRowClick, initialSort, empty, dense }: {
+export function DataTable<T>({ name, data, columns, onRowClick, initialSort, empty, dense, fit }: {
   name?: string;     // turns on column resizing, remembered under this name
   data: T[];
   columns: ColumnDef<T, unknown>[];
@@ -55,10 +57,23 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
   initialSort?: SortingState;
   empty?: React.ReactNode;
   dense?: boolean;   // tighter cells, for wide tables
+  fit?: boolean;     // always as wide as the page: drops columns by meta.from instead of scrolling
 }) {
   const [sorting, setSorting] = React.useState<SortingState>(initialSort ?? []);
+  const [box, setBox] = React.useState<HTMLDivElement | null>(null);
+  const [room, setRoom] = React.useState(Infinity);          // the table's width in rem
+  React.useLayoutEffect(() => {
+    if (!fit || !box) return;
+    const measure = () => setRoom(box.clientWidth / (16 * uiScale()));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [fit, box]);
+  const columnVisibility = React.useMemo(() => Object.fromEntries(columns.filter((c) => c.id)
+    .map((c) => [c.id!, !fit || room >= ((c.meta as Meta | undefined)?.from ?? 0)])), [columns, fit, room]);
   const table = useReactTable({
-    data, columns, state: { sorting }, onSortingChange: setSorting,
+    data, columns, state: { sorting, columnVisibility }, onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
   });
 
@@ -68,13 +83,15 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
   const w = saved?.w ?? {};
   const fixed = !!saved && cols.every((c) => w[c.id]);
   const minWidth = fixed ? cols.reduce((n, c) => n + w[c.id], 0) : undefined;
+  // dragged wider than the page: shrink every column by the same proportion
+  const squeeze = fit && fixed && minWidth! / 16 > room;
 
   if (!data.length && empty) return <>{empty}</>;
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table ref={ref} className="w-full border-collapse text-sm" style={fixed ? { tableLayout: "fixed", minWidth: rem(minWidth!) } : undefined}>
-        {fixed && <colgroup>{cols.map((c) => <col key={c.id} style={{ width: rem(w[c.id]) }} />)}<col /></colgroup>}
+    <div ref={setBox} className="overflow-x-auto rounded-lg border border-border bg-card">
+      <table ref={ref} className="w-full border-collapse text-sm" style={fixed ? { tableLayout: "fixed", minWidth: squeeze ? undefined : rem(minWidth!) } : undefined}>
+        {fixed && <colgroup>{cols.map((c) => <col key={c.id} style={{ width: squeeze ? `${(w[c.id] / minWidth!) * 100}%` : rem(w[c.id]) }} />)}<col style={squeeze ? { width: 0 } : undefined} /></colgroup>}
         <thead>
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id} className="border-b border-border bg-card">

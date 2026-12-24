@@ -31,10 +31,12 @@ export const validateClientsSearch = (s: Record<string, unknown>): ClientsSearch
 });
 
 const cut = "block truncate";
+// what a narrow window has no column for, under the name
+const under = (v: (string | null | undefined | false)[]) => { const t = v.filter(Boolean).join(" · "); return t && <span className={cn(cut, "text-[0.75rem] text-ink-faint")}>{t}</span>; };
 const ago = (d: string | null) => (d ? <span className="text-ink-soft">{relTime(d)}</span> : <span className="text-ink-faint">—</span>);
 function editCol<T>(onEdit: (r: T) => void): ColumnDef<T, unknown> {
   return {
-    id: "edit", header: "", enableSorting: false, meta: { className: "w-16 text-right" },
+    id: "edit", header: "", enableSorting: false, meta: { className: "w-16 text-right", from: 24 },
     cell: ({ row }) => <button type="button" onClick={() => onEdit(row.original)} className="rounded-md px-2 py-1 text-[0.78125rem] text-ink-soft hover:bg-bg-alt hover:text-ink">Edit</button>,
   };
 }
@@ -75,32 +77,38 @@ export function ClientsList() {
   const shownPeople = people.filter((p) => (archived || !archivedIds.has(p.client_id)) && has(p.name, p.email, p.title, p.client?.name));
 
   const companyCols: ColumnDef<Company, unknown>[] = [
-    { id: "name", header: "Company", accessorFn: (c) => c.name, meta: { className: "min-w-40 max-w-0 w-[30%]" },
-      cell: ({ row: { original: c } }) => <span className={cn(cut, "font-medium")}>{c.name}{c.status === "archived" && <Badge className="ml-2">archived</Badge>}</span> },
+    { id: "name", header: "Company", accessorFn: (c) => c.name, meta: { className: "min-w-36 max-w-0 w-full" },
+      cell: ({ row: { original: c }, table }) => <>
+        <span className={cn(cut, "font-medium")}>{c.name}{c.status === "archived" && <Badge className="ml-2">archived</Badge>}</span>
+        {under([!table.getColumn("category")?.getIsVisible() && c.category?.name, !table.getColumn("city")?.getIsVisible() && c.city])}
+      </> },
     { id: "status", header: "Status", accessorFn: (c) => CLIENT_STATUSES.indexOf(c.client_status as never), meta: { className: "w-28" },
       cell: ({ row: { original: c } }) => <Badge tone={STATUS_TONE[c.client_status]}>{c.client_status}</Badge> },
-    { id: "category", header: "Category", accessorFn: (c) => c.category?.name ?? "", meta: { className: "w-36" },
+    { id: "category", header: "Category", accessorFn: (c) => c.category?.name ?? "", meta: { className: "w-36", from: 47 },
       cell: ({ getValue }) => <span className={cn(cut, "max-w-[9rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "city", header: "City", accessorFn: (c) => c.city ?? "", meta: { className: "w-32" },
+    { id: "city", header: "City", accessorFn: (c) => c.city ?? "", meta: { className: "w-32", from: 55 },
       cell: ({ getValue }) => <span className={cn(cut, "max-w-[8rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "people", header: "People", accessorFn: (c) => c.people?.[0]?.count ?? 0, meta: { align: "right", className: "w-20" } },
-    { id: "projects", header: "Projects", accessorFn: (c) => c.projects?.[0]?.count ?? 0, meta: { align: "right", className: "w-20" } },
-    { id: "last", header: "Last contacted", accessorFn: (c) => c.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32" },
+    { id: "people", header: "People", accessorFn: (c) => c.people?.[0]?.count ?? 0, meta: { align: "right", className: "w-20", from: 52 } },
+    { id: "projects", header: "Projects", accessorFn: (c) => c.projects?.[0]?.count ?? 0, meta: { align: "right", className: "w-20", from: 38 } },
+    { id: "last", header: "Last contacted", accessorFn: (c) => c.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32", from: 32 },
       cell: ({ row: { original: c } }) => ago(c.last_contacted) },
     editCol<Company>((c) => setEditing({ kind: "company", record: c })),
   ];
   const personCols: ColumnDef<Person, unknown>[] = [
-    { id: "name", header: "Name", accessorFn: (p) => p.name, meta: { className: "min-w-40 max-w-0 w-[22%]" },
-      cell: ({ row: { original: p } }) => <span className={cn(cut, "font-medium")}>{p.name}</span> },
-    { id: "title", header: "Job title", accessorFn: (p) => p.title ?? "", meta: { className: "min-w-40 max-w-0 w-[16%]" },
+    { id: "name", header: "Name", accessorFn: (p) => p.name, meta: { className: "min-w-32 max-w-0 w-[30%]" },
+      cell: ({ row: { original: p }, table }) => <>
+        <span className={cn(cut, "font-medium")}>{p.name}</span>
+        {under([!table.getColumn("title")?.getIsVisible() && p.title, !table.getColumn("company")?.getIsVisible() && p.client?.name])}
+      </> },
+    { id: "title", header: "Job title", accessorFn: (p) => p.title ?? "", meta: { className: "min-w-36 max-w-0 w-[16%]", from: 60 },
       cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "company", header: "Company", accessorFn: (p) => p.client?.name ?? "", meta: { className: "min-w-40 max-w-0 w-[20%]" },
+    { id: "company", header: "Company", accessorFn: (p) => p.client?.name ?? "", meta: { className: "min-w-32 max-w-0 w-[28%]", from: 16 },
       cell: ({ getValue }) => <span className={cut}>{getValue() as string}</span> },
-    { id: "email", header: "Email", accessorFn: (p) => p.email ?? "", meta: { className: "min-w-40 max-w-0 w-[22%]" },
+    { id: "email", header: "Email", accessorFn: (p) => p.email ?? "", meta: { className: "min-w-40 max-w-0 w-[36%]", from: 32 },
       cell: ({ getValue }) => <span className={cn(cut, "text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "phone", header: "Phone", accessorFn: (p) => p.phone ?? "", meta: { className: "w-32" },
+    { id: "phone", header: "Phone", accessorFn: (p) => p.phone ?? "", meta: { className: "w-32", from: 41 },
       cell: ({ getValue }) => <span className={cn(cut, "max-w-[8rem] text-ink-soft")}>{(getValue() as string) || "—"}</span> },
-    { id: "last", header: "Last contacted", accessorFn: (p) => p.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32" },
+    { id: "last", header: "Last contacted", accessorFn: (p) => p.last_contacted ?? "", sortDescFirst: true, meta: { className: "w-32", from: 50 },
       cell: ({ row: { original: p } }) => ago(p.last_contacted) },
     editCol<Person>((p) => setEditing({ kind: "person", record: p })),
   ];
@@ -146,9 +154,9 @@ export function ClientsList() {
       {error ? <EmptyState title="Couldn't load clients">{error.message}</EmptyState>
         : loading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
         : tab === "companies"
-          ? <DataTable name="companies" data={shownCompanies} columns={companyCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(c) => go({ kind: "company", id: c.id })}
+          ? <DataTable fit name="companies" data={shownCompanies} columns={companyCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(c) => go({ kind: "company", id: c.id })}
               empty={<EmptyState title={filtered ? "No companies match" : "No companies yet"}>{filtered ? "Try a different search or filter." : ""}</EmptyState>} />
-          : <DataTable name="people" data={shownPeople} columns={personCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(p) => go({ kind: "person", id: p.id })}
+          : <DataTable fit name="people" data={shownPeople} columns={personCols} initialSort={[{ id: "name", desc: false }]} onRowClick={(p) => go({ kind: "person", id: p.id })}
               empty={<EmptyState title={term ? "No one matches" : "No people yet"}>{term ? "Try a different search." : ""}</EmptyState>} />}
 
       {openCompany && <CompanyPanel key={openCompany.id} company={openCompany} guard={guard} onClose={() => go(null)} onOpen={go} />}
