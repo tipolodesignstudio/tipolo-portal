@@ -75,24 +75,24 @@ export function SharedCosts() {
 
   const right = { align: "right" as const };
   const columns: ColumnDef<SharedCost, unknown>[] = [
-    { id: "charged", header: "Charged", accessorFn: (c) => c.charged_date ?? `9999${c.due}`, meta: { className: "w-28" }, footer: "Confirmed", cell: ({ row: { original: c } }) => c.charged_date ? <span className="whitespace-nowrap text-[0.8125rem]">{date(c.charged_date)}</span> : <Badge tone="amber">expected</Badge> },
-    { id: "cost", header: "Cost", accessorFn: (c) => c.cost, cell: ({ row: { original: c } }) => <div><div>{c.cost}</div><div className="text-[0.75rem] text-ink-faint">{c.payee}</div></div> },
-    { id: "due", header: "Due / period", accessorFn: (c) => c.due ?? "", cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{getValue() ? dueLabel(getValue() as string) : "—"}</span> },
-    { id: "source", header: "Payment", accessorFn: (c) => c.source ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    { id: "base", header: "Amount", accessorFn: (c) => Number(c.base_amount), meta: right, footer: () => money(sum(confirmed, (c) => Number(c.base_amount))), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "fee", header: "Card fee", accessorFn: (c) => Number(c.fee), meta: right, footer: () => money(sum(confirmed, (c) => Number(c.fee))), cell: ({ getValue }) => getValue() ? money(getValue() as number) : <span className="text-ink-faint">—</span> },
+    { id: "charged", header: "Charged", accessorFn: (c) => c.charged_date ?? `9999${c.due}`, meta: { drop: 8, className: "w-28" }, footer: "Confirmed", cell: ({ row: { original: c } }) => c.charged_date ? <span className="whitespace-nowrap text-[0.8125rem]">{date(c.charged_date)}</span> : <Badge tone="amber">expected</Badge> },
+    { id: "cost", header: "Cost", accessorFn: (c) => c.cost, meta: { className: "sm:min-w-32" }, cell: ({ row: { original: c } }) => <div><div>{c.cost}</div><div className="text-[0.75rem] text-ink-faint">{c.payee}</div></div> },
+    { id: "due", header: "Due / period", meta: { drop: 4 }, accessorFn: (c) => c.due ?? "", cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{getValue() ? dueLabel(getValue() as string) : "—"}</span> },
+    { id: "source", header: "Payment", meta: { drop: 3 }, accessorFn: (c) => c.source ?? "", cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "base", header: "Amount", accessorFn: (c) => Number(c.base_amount), meta: { ...right, drop: 2 }, footer: () => money(sum(confirmed, (c) => Number(c.base_amount))), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "fee", header: "Card fee", accessorFn: (c) => Number(c.fee), meta: { ...right, drop: 1 }, footer: () => money(sum(confirmed, (c) => Number(c.fee))), cell: ({ getValue }) => getValue() ? money(getValue() as number) : <span className="text-ink-faint">—</span> },
     { id: "total", header: "Total", accessorFn: costTotal, meta: right, footer: () => money(sum(confirmed, costTotal)), cell: ({ getValue }) => <strong className="font-medium">{money(getValue() as number)}</strong> },
-    { id: "rule", header: "Share", accessorFn: (c) => c.share_rule, cell: ({ row: { original: c } }) => {
+    { id: "rule", header: "Share", meta: { drop: 5 }, accessorFn: (c) => c.share_rule, cell: ({ row: { original: c } }) => {
       const pct = sharePct(c, km);
       return <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{RULES[c.share_rule as Rule]}{c.share_rule !== "none" && pct != null && ` ${Math.round(pct * 10) / 10}%`}</span>;
     } },
-    { id: "share", header: "Tipolo's share", accessorFn: (c) => (c.confirmed ? shareOf(c, km) ?? -1 : -2), meta: right, footer: () => money(sum(confirmed, (c) => shareOf(c, km) ?? 0)),
+    { id: "share", header: "Tipolo's share", accessorFn: (c) => (c.confirmed ? shareOf(c, km) ?? -1 : -2), meta: { ...right, drop: 6 }, footer: () => money(sum(confirmed, (c) => shareOf(c, km) ?? 0)),
       cell: ({ row: { original: c } }) => {
         if (!c.confirmed) return <span className="text-ink-faint">—</span>;
         const share = shareOf(c, km);
         return share == null ? <span className="whitespace-nowrap text-[0.8125rem] text-warn">needs kilometres</span> : money(share);
       } },
-    { id: "books", header: "In Expenses", accessorFn: (c) => c.inExpenses, meta: right, footer: () => money(sum(shown, (c) => c.inExpenses)),
+    { id: "books", header: "In Expenses", accessorFn: (c) => c.inExpenses, meta: { ...right, drop: 7 }, footer: () => money(sum(shown, (c) => c.inExpenses)),
       cell: ({ row: { original: c } }) => {
         const left = missing(c, km);
         return <div className="flex items-center justify-end gap-2">
@@ -148,7 +148,7 @@ export function SharedCosts() {
         ))}
       </div>
 
-      <DataTable name="shared-costs" dense data={shown} columns={columns} initialSort={[{ id: "charged", desc: true }]} onRowClick={setEditing}
+      <DataTable fit name="shared-costs" dense data={shown} columns={columns} initialSort={[{ id: "charged", desc: true }]} onRowClick={setEditing}
         empty={<EmptyState title={`No shared costs in ${year}`}>Record rent, car and other payments that are only partly the business's.</EmptyState>} />
 
       {(adding || editing) && <SharedDialog key={editing?.id ?? "new"} cost={editing} onClose={() => { setEditing(null); setAdding(false); }} />}

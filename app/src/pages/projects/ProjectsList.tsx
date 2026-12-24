@@ -120,17 +120,20 @@ const amount = (v: number | null, cls = "") => v == null ? none : <span classNam
 
 const columns: ColumnDef<Row, unknown>[] = [
   {
-    id: "number", header: "No.", accessorFn: (p) => p.number ?? "", meta: { className: "w-16" },
+    id: "number", header: "No.", accessorFn: (p) => p.number ?? "", meta: { drop: 10, className: "w-16" },
     cell: ({ getValue }) => <span className="tabular-nums text-ink-faint">{(getValue() as string) || "—"}</span>,
     footer: "Total",
   },
-  { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span>,
+  { id: "title", header: "Project", accessorFn: (p) => p.title, meta: { className: "min-w-36" }, cell: ({ row: { original: p }, table }) => <>
+      <span className="font-medium">{p.title}</span>
+      {!table.getColumn("client")?.getIsVisible() && p.client?.name && <div className="text-[0.75rem] text-ink-faint">{p.client.name}</div>}
+    </>,
     footer: ({ table }) => { return <span className="text-ink-soft">{counted(table.getCoreRowModel().rows.map((r) => r.original))}</span>; } },
-  { id: "client", header: "Client", accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[0.8125rem] text-ink-soft">{getValue() as string}</span> : none) },
+  { id: "client", header: "Client", meta: { drop: 1, moved: true }, accessorFn: (p) => p.client?.name ?? "", cell: ({ getValue }) => (getValue() ? <span className="text-[0.8125rem] text-ink-soft">{getValue() as string}</span> : none) },
   { id: "status", header: "Status", accessorFn: (p) => STATUS_ORDER.indexOf(p.status), meta: { className: "w-28" },
     cell: ({ row: { original: p } }) => <StatusBadge proposal={!!p.proposal} status={p.status} /> },
   {
-    id: "phase", header: "Current phase", accessorFn: (p) => p.rollup.progress.total ? p.rollup.progress.done / p.rollup.progress.total : -1, meta: { className: "w-36" },
+    id: "phase", header: "Current phase", accessorFn: (p) => p.rollup.progress.total ? p.rollup.progress.done / p.rollup.progress.total : -1, meta: { drop: 6, className: "w-36" },
     cell: ({ row: { original: p } }) => <PhaseBar p={p} />,
     footer: ({ table }) => {
       const rows = all(table).filter((p) => p.rollup.progress.total);
@@ -140,7 +143,7 @@ const columns: ColumnDef<Row, unknown>[] = [
     },
   },
   {
-    id: "due", header: "Projected completion", accessorFn: (p) => p.due_date ?? "", meta: { className: "w-28 whitespace-normal" },
+    id: "due", header: "Projected completion", accessorFn: (p) => p.due_date ?? "", meta: { drop: 3, className: "w-28 whitespace-normal" },
     cell: ({ row: { original: p } }) => {
       if (!p.due_date) return none;
       const late = OPEN.has(p.status) && p.due_date < localISO();
@@ -148,7 +151,7 @@ const columns: ColumnDef<Row, unknown>[] = [
     },
   },
   {
-    id: "health", header: "Budget health", accessorFn: (p) => p.rollup.budget ? p.rollup.accrued / p.rollup.budget : -1, meta: { className: "w-36" },
+    id: "health", header: "Budget health", accessorFn: (p) => p.rollup.budget ? p.rollup.accrued / p.rollup.budget : -1, meta: { drop: 4, className: "w-36" },
     cell: ({ row: { original: p } }) => p.proposal ? none : <HealthBar p={p} />,
     footer: ({ table }) => {
       const rows = all(table).filter((p) => p.rollup.budget);
@@ -159,17 +162,17 @@ const columns: ColumnDef<Row, unknown>[] = [
     },
   },
   {
-    id: "budget", header: "Budget", accessorFn: (p) => p.proposal ? Number(p.proposal.subtotal) || 0 : p.rollup.budget ?? -1, meta: { align: "right", className: "w-24" },
+    id: "budget", header: "Budget", accessorFn: (p) => p.proposal ? Number(p.proposal.subtotal) || 0 : p.rollup.budget ?? -1, meta: { drop: 8, align: "right", className: "w-24" },
     cell: ({ row: { original: p } }) => p.proposal ? <span title="The fee proposed, not in the total">{amount(Number(p.proposal.subtotal) || null, "text-ink-faint")}</span> : amount(p.rollup.budget),
     footer: ({ table }) => sumOf(table, (p) => p.rollup.budget),
   },
   {
-    id: "invoiced", header: "Invoiced", accessorFn: (p) => p.rollup.billed, meta: { align: "right", className: "w-24" },
+    id: "invoiced", header: "Invoiced", accessorFn: (p) => p.rollup.billed, meta: { drop: 5, align: "right", className: "w-24" },
     cell: ({ row: { original: p } }) => p.rollup.billed ? <span title={`${money(p.rollup.paid)} paid`}>{amount(p.rollup.billed)}</span> : none,
     footer: ({ table }) => sumOf(table, (p) => p.rollup.billed),
   },
   {
-    id: "variance", header: "Variance", accessorFn: (p) => p.rollup.budget == null ? null : p.rollup.budget - p.rollup.billed, meta: { align: "right", className: "w-24" },
+    id: "variance", header: "Variance", accessorFn: (p) => p.rollup.budget == null ? null : p.rollup.budget - p.rollup.billed, meta: { drop: 2, align: "right", className: "w-24" },
     cell: ({ row: { original: p } }) => {
       if (p.rollup.budget == null) return none;
       const v = p.rollup.budget - p.rollup.billed;
@@ -178,7 +181,7 @@ const columns: ColumnDef<Row, unknown>[] = [
     footer: ({ table }) => sumOf(table, (p) => p.rollup.budget == null ? null : p.rollup.budget - p.rollup.billed),
   },
   {
-    id: "owing", header: "Amount owing", accessorFn: (p) => p.rollup.owing.amount, meta: { align: "right", className: "w-28" },
+    id: "owing", header: "Amount owing", accessorFn: (p) => p.rollup.owing.amount, meta: { drop: 9, align: "right", className: "w-28" },
     cell: ({ row: { original: p } }) => {
       const { amount: owed, count, due } = p.rollup.owing;
       if (owed < 0.5) return none;
@@ -187,7 +190,7 @@ const columns: ColumnDef<Row, unknown>[] = [
     footer: ({ table }) => sumOf(table, (p) => p.rollup.owing.amount),
   },
   {
-    id: "invoiceDue", header: "Invoice due", accessorFn: (p) => p.rollup.owing.due ?? "9999", meta: { align: "right", className: "w-32" },
+    id: "invoiceDue", header: "Invoice due", accessorFn: (p) => p.rollup.owing.due ?? "9999", meta: { drop: 7, align: "right", className: "w-32" },
     cell: ({ row: { original: p } }) => <NextDue p={p} />,
     footer: ({ table }) => {
       const rows = all(table).filter((p) => p.rollup.owing.due && daysTo(p.rollup.owing.due) < 0);
@@ -282,7 +285,7 @@ export function ProjectsList() {
 
       {error ? <EmptyState title="Couldn't load projects">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable name="projects" dense data={rows} columns={columns}
+        : <DataTable fit name="projects" dense data={rows} columns={columns}
             onRowClick={(p) => navigate({ to: p.proposal ? "/proposals/$id" : "/projects/$id", params: { id: p.id } })}
             empty={<EmptyState title="No projects here">Every project starts as a proposal. <button className="text-accent underline" onClick={() => setCreating(true)}>Write one</button> or <Link to="/proposals/import" className="text-accent underline">import a PDF</Link>.</EmptyState>} />}
 

@@ -45,16 +45,16 @@ export function FfeTab() {
 
   const columns: ColumnDef<FfeItem, unknown>[] = [
     { id: "name", header: "Item", accessorFn: (i) => i.name, footer: "Total", cell: ({ row: { original: i } }) => <span className={cn(!isClass(i.cls) && "text-ink-faint")}>{i.name}{i.sold && <span className="ml-1.5 text-[0.75rem] text-ink-faint">sold {date(i.sold)}</span>}</span> },
-    { id: "acquired", header: "Acquired", accessorFn: (i) => i.acquired, meta: { className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
-    { id: "class", header: "CCA class", accessorFn: (i) => i.cls, meta: { className: "w-64" }, cell: ({ row: { original: i } }) => (
+    { id: "acquired", header: "Acquired", accessorFn: (i) => i.acquired, meta: { drop: 3, className: "w-28" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem]">{date(getValue() as string)}</span> },
+    { id: "class", header: "CCA class", accessorFn: (i) => i.cls, meta: { drop: 6, className: "w-64" }, cell: ({ row: { original: i } }) => (
       <Select className="h-8 text-[0.8125rem]" value={i.cls} aria-label={`CCA class for ${i.name}`} onChange={(e) => run(() => saveFfe(i, { cca_class: e.target.value }))}><ClassOptions /></Select>
     ) },
-    { id: "rule", header: "First year", accessorFn: firstYearLabel, meta: { className: "w-32" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
-    { id: "cost", header: "Cost", accessorFn: (i) => i.cost, meta: { align: "right" }, footer: () => money(sum(counted, (i) => i.cost)), cell: ({ getValue }) => money(getValue() as number) },
-    { id: "use", header: "Business use", accessorFn: (i) => i.businessPct, meta: { align: "right" }, cell: ({ getValue }) => `${getValue()}%` },
+    { id: "rule", header: "First year", accessorFn: firstYearLabel, meta: { drop: 1, className: "w-32" }, cell: ({ getValue }) => <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{(getValue() as string) || "—"}</span> },
+    { id: "cost", header: "Cost", accessorFn: (i) => i.cost, meta: { drop: 5, align: "right" }, footer: () => money(sum(counted, (i) => i.cost)), cell: ({ getValue }) => money(getValue() as number) },
+    { id: "use", header: "Business use", accessorFn: (i) => i.businessPct, meta: { drop: 2, align: "right" }, cell: ({ getValue }) => `${getValue()}%` },
     { id: "cca", header: `CCA ${year}`, accessorFn: (i) => byItem.get(i.id)?.cca ?? 0, meta: { align: "right" }, footer: () => money(sum(classes, (c) => c.claimed)),
       cell: ({ row: { original: i }, getValue }) => isClass(i.cls) ? <strong className="font-medium">{money(getValue() as number)}</strong> : <span className="text-ink-faint">—</span> },
-    { id: "left", header: "Left to claim", accessorFn: (i) => byItem.get(i.id)?.left ?? 0, meta: { align: "right" }, footer: () => money(sum(classes, (c) => c.closing)),
+    { id: "left", header: "Left to claim", accessorFn: (i) => byItem.get(i.id)?.left ?? 0, meta: { drop: 4, align: "right" }, footer: () => money(sum(classes, (c) => c.closing)),
       cell: ({ row: { original: i }, getValue }) => isClass(i.cls) ? money(getValue() as number) : <span className="text-ink-faint">—</span> },
   ];
 
@@ -89,7 +89,7 @@ export function FfeTab() {
       </div>
       {recapture > 0 && <p className="text-sm text-warn">{money(recapture)} of recapture in {year}: sold for more than was left in the class, so it's added to income.</p>}
 
-      <DataTable name="ffe" dense data={shown} columns={columns} initialSort={[{ id: "acquired", desc: true }]} onRowClick={setEditing}
+      <DataTable fit name="ffe" dense data={shown} columns={columns} initialSort={[{ id: "acquired", desc: true }]} onRowClick={setEditing}
         empty={<EmptyState title={`No FF&E in ${year}`}>Expenses in Furniture, Fixtures &amp; Equipment show up here.</EmptyState>} />
 
       {classes.length > 0 && <ClassTable year={year} classes={classes} onClaim={(cls, v) => run(() => saveClaim(year, cls, v))} />}
@@ -100,6 +100,8 @@ export function FfeTab() {
 
 /* the year's CCA by class, in the order of the tax form */
 function ClassTable({ year, classes, onClaim }: { year: number; classes: ClassYear[]; onClaim: (cls: CcaClass, v: number | null) => void }) {
+  // a narrow window keeps the claim itself in columns and puts the rest under the class name
+  const wide = "@max-[56rem]:hidden", mid = "@max-[34rem]:hidden";
   const th = "px-3 py-2.5 text-right font-medium", td = "px-3 py-2 text-right tabular-nums";
   const commit = (c: ClassYear, el: HTMLInputElement) => {
     const raw = el.value.trim(), n = Math.max(0, Number(raw));
@@ -108,26 +110,30 @@ function ClassTable({ year, classes, onClaim }: { year: number; classes: ClassYe
   };
   const sales = classes.some((c) => c.sales), ended = classes.some((c) => c.terminal);
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full min-w-[47.5rem] text-sm">
+    <div className="@container overflow-hidden rounded-lg border border-border bg-card">
+      <table className="w-full text-sm">
         <thead><tr className="border-b border-border bg-bg/60 text-[0.75rem] font-medium text-ink-faint">
-          <th className="px-4 py-2.5 text-left font-medium">Class</th><th className={th}>Rate</th><th className={th}>Start of {year}</th><th className={th}>Added</th>
-          {sales && <th className={th}>Sold</th>}<th className={th}>Most you can claim</th><th className={cn(th, "w-36")}>Claimed</th>
-          {ended && <th className={th}>Terminal loss</th>}<th className={th}>End of {year}</th>
+          <th className="px-4 py-2.5 text-left font-medium">Class</th><th className={cn(th, wide)}>Rate</th><th className={cn(th, wide)}>Start of {year}</th><th className={cn(th, wide)}>Added</th>
+          {sales && <th className={cn(th, wide)}>Sold</th>}<th className={cn(th, mid)}>Most you can claim</th><th className={cn(th, "w-36")}>Claimed</th>
+          {ended && <th className={cn(th, wide)}>Terminal loss</th>}<th className={cn(th, mid)}>End of {year}</th>
         </tr></thead>
         <tbody>
           {classes.map((c) => (
             <tr key={c.cls} className="border-b border-border/60 last:border-0">
-              <td className="px-4 py-2">{c.cls} <span className="text-ink-soft">· {CCA_CLASSES[c.cls].name}</span></td>
-              <td className={td}>{Math.round(CCA_CLASSES[c.cls].rate * 100)}%</td>
-              <td className={td}>{money(c.opening)}</td><td className={td}>{money(c.additions)}</td>
-              {sales && <td className={td}>{money(c.sales)}</td>}
-              <td className={td}>{money(c.max)}</td>
+              <td className="px-4 py-2">{c.cls} <span className="text-ink-soft">· {CCA_CLASSES[c.cls].name}</span>
+                <div className="text-[0.75rem] text-ink-faint @min-[56rem]:hidden">
+                  {Math.round(CCA_CLASSES[c.cls].rate * 100)}% · start {money(c.opening)} · added {money(c.additions)}{c.sales ? ` · sold ${money(c.sales)}` : ""}{c.terminal ? ` · terminal loss ${money(c.terminal)}` : ""}
+                  <span className="@min-[34rem]:hidden"> · most {money(c.max)} · end {money(c.closing)}</span>
+                </div></td>
+              <td className={cn(td, wide)}>{Math.round(CCA_CLASSES[c.cls].rate * 100)}%</td>
+              <td className={cn(td, wide)}>{money(c.opening)}</td><td className={cn(td, wide)}>{money(c.additions)}</td>
+              {sales && <td className={cn(td, wide)}>{money(c.sales)}</td>}
+              <td className={cn(td, mid)}>{money(c.max)}</td>
               <td className="px-3 py-1"><Input key={`${year}-${c.claimed}-${c.max}`} className={cn("h-8 text-right tabular-nums", c.claimed < c.max && "border-warn")} type="number" min="0" step="0.01"
                 defaultValue={c.claimed.toFixed(2)} disabled={!c.max} aria-label={`Claimed for class ${c.cls}`} title="Claim less to keep more for later years. Clear it for the most."
                 onBlur={(e) => commit(c, e.currentTarget)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></td>
-              {ended && <td className={td}>{money(c.terminal)}</td>}
-              <td className={td}>{money(c.closing)}</td>
+              {ended && <td className={cn(td, wide)}>{money(c.terminal)}</td>}
+              <td className={cn(td, mid)}>{money(c.closing)}</td>
             </tr>
           ))}
         </tbody>

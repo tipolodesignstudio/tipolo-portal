@@ -27,14 +27,14 @@ export function MyPay({ items, employee }: { items: PayItem[]; employee: Employe
   const right = { align: "right" as const };
   const columns: ColumnDef<PayItem, unknown>[] = [
     { id: "paid", header: "Payday", accessorFn: (i) => i.run.pay_date, cell: ({ getValue }) => date(getValue() as string) },
-    { id: "period", header: "Pay period", accessorFn: (i) => i.run.period_start, cell: ({ row: { original: i } }) => <span className="text-ink-soft">{runPeriod(i.run)}</span> },
-    { id: "hours", header: "Hours", accessorFn: (i) => i.hours, meta: right, cell: ({ getValue }) => hoursLabel(getValue() as number) },
-    { id: "gross", header: "Gross", accessorFn: (i) => i.gross, meta: right, cell: ({ getValue }) => money(getValue() as number) },
-    { id: "ded", header: "Deductions", accessorFn: deductionsOf, meta: right, cell: ({ getValue }) => money(getValue() as number) },
+    { id: "period", header: "Pay period", meta: { drop: 1 }, accessorFn: (i) => i.run.period_start, cell: ({ row: { original: i } }) => <span className="text-ink-soft">{runPeriod(i.run)}</span> },
+    { id: "hours", header: "Hours", accessorFn: (i) => i.hours, meta: { ...right, drop: 2 }, cell: ({ getValue }) => hoursLabel(getValue() as number) },
+    { id: "gross", header: "Gross", accessorFn: (i) => i.gross, meta: { ...right, drop: 4 }, cell: ({ getValue }) => money(getValue() as number) },
+    { id: "ded", header: "Deductions", accessorFn: deductionsOf, meta: { ...right, drop: 3 }, cell: ({ getValue }) => money(getValue() as number) },
     { id: "net", header: "Net pay", accessorFn: (i) => i.net, meta: right, cell: ({ getValue }) => <strong className="font-medium">{money(getValue() as number)}</strong> },
   ];
   return <>
-    <DataTable name="my-pay" dense data={items} columns={columns} initialSort={[{ id: "paid", desc: true }]} onRowClick={setOpen}
+    <DataTable fit name="my-pay" dense data={items} columns={columns} initialSort={[{ id: "paid", desc: true }]} onRowClick={setOpen}
       empty={<EmptyState title="No paydays yet">Your wage statement for each payday will be here.</EmptyState>} />
     {open && <StatementDialog item={open} items={items} employee={employee} onClose={() => setOpen(null)} />}
   </>;
