@@ -18,7 +18,7 @@ import { proposalsQuery } from "@/lib/data/proposals";
 import { pipelineProjectsQuery } from "@/lib/data/pipeline";
 import { groupOf, openTasksQuery, type Task } from "@/lib/data/tasks";
 import { QuickAdd, TaskDialog, TaskRow } from "@/components/tasks/TaskList";
-import { expensesQuery, incomeQuery, labourCost, labourQuery } from "@/lib/data/books";
+import { expensesQuery, incomeQuery, labourCost, labourQuery, ownersQuery } from "@/lib/data/books";
 import { capitalIds, ffeQuery } from "@/lib/data/ffe";
 import { weekStartOf, weekQuery } from "@/lib/data/time";
 import { BudgetBar } from "@/pages/projects/ProjectsList";
@@ -54,6 +54,7 @@ export function Home() {
   const expenses = useQuery(expensesQuery({ ...NO_FILTER }));
   const ffe = useQuery(ffeQuery);
   const labour = useQuery(labourQuery);
+  const owners = useQuery(ownersQuery);
   const week = useQuery(weekQuery(weekStart, { projectId: "", billable: "", billed: "", mine: false }, session?.user.id));
 
   const inv = invoices.data ?? [];
@@ -75,13 +76,14 @@ export function Home() {
   const weekMin = sum(week.data ?? [], (e) => e.minutes);
   const weekBillable = sum((week.data ?? []).filter((e) => e.billable), (e) => e.minutes);
   const incomeYear = sum(inc, (i) => i.amount);
-  const lab = (labour.data ?? []).filter((e) => e.entry_date.startsWith(year));
+  // staff only: the owner's hours aren't a cost here
+  const lab = (owners.data ? labour.data ?? [] : []).filter((e) => e.entry_date.startsWith(year) && !owners.data!.includes(e.created_by ?? ""));
   const labourYear = labourCost(lab);
   const expenseYear = sum(exp, (e) => e.amount) + labourYear;
 
   const monthly = MONTH.map((m, k) => {
     const key = `${year}-${String(k + 1).padStart(2, "0")}`;
-    return { month: m, Income: sum(inc.filter((i) => i.income_date.startsWith(key)), (i) => i.amount), Expenses: sum(exp.filter((e) => e.expense_date.startsWith(key)), (e) => e.amount), Labour: labourCost(lab.filter((e) => e.entry_date.startsWith(key))) };
+    return { month: m, Income: sum(inc.filter((i) => i.income_date.startsWith(key)), (i) => i.amount), Expenses: sum(exp.filter((e) => e.expense_date.startsWith(key)), (e) => e.amount), "Staff labour": labourCost(lab.filter((e) => e.entry_date.startsWith(key))) };
   }).slice(0, now.getMonth() + 1);
 
   const active = (projects.data ?? []).filter((p) => p.status === "active" || p.status === "lead" || p.status === "on_hold")
@@ -99,7 +101,7 @@ export function Home() {
   const myTasks = (tasks.data ?? []).filter((t) => (!t.assigned_to || t.assigned_to === session?.user.id) && ["Overdue", "Today", "This week"].includes(groupOf(t.due_date, today)));
   const handle = session?.user.email?.split("@")[0] ?? "";
   const first = handle ? handle[0].toUpperCase() + handle.slice(1) : "";
-  const err = [projects, invoices, proposals, allProjects, income, expenses, ffe, labour].find((q) => q.error)?.error as Error | undefined;
+  const err = [projects, invoices, proposals, allProjects, income, expenses, ffe, labour, owners].find((q) => q.error)?.error as Error | undefined;
   const shortDate = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 
   return (
@@ -143,14 +145,14 @@ export function Home() {
                 <Legend iconType="circle" wrapperStyle={{ fontSize: rem(12) }} />
                 <Bar dataKey="Income" fill={CHART.income} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 <Bar dataKey="Expenses" stackId="out" fill={CHART.expenses} isAnimationActive={false} />
-                <Bar dataKey="Labour" stackId="out" fill={CHART.labour} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="Staff labour" stackId="out" fill={CHART.labour} radius={[3, 3, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
         <div className="grid gap-4">
           <Stat label={`Income ${year}`} value={money(incomeYear)} to="/expenses" colour={CHART.income} />
-          <Stat label={`Expenses ${year}`} value={money(expenseYear)} sub={labourYear ? `incl. ${money(labourYear)} staff time` : undefined} to="/expenses" colour={CHART.expenses} />
+          <Stat label={`Expenses ${year}`} value={money(expenseYear)} sub={labourYear ? `incl. ${money(labourYear)} staff labour` : undefined} to="/expenses" colour={CHART.expenses} />
           <Stat label="Net" value={money(incomeYear - expenseYear)} sub="income − expenses" colour={incomeYear < expenseYear ? "#B42318" : CHART.income} />
         </div>
       </div>
