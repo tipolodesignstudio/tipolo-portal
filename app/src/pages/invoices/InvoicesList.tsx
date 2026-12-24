@@ -24,21 +24,22 @@ type Filter = "" | "draft" | "sent" | "overdue" | "paid";
 
 const columns: ColumnDef<Invoice, unknown>[] = [
   {
-    id: "number", header: "Invoice", accessorFn: (i) => i.number ?? "", meta: { className: "w-32" },
+    id: "number", header: "Invoice", accessorFn: (i) => i.number ?? "", meta: { drop: 4, moved: true, className: "w-32" },
     cell: ({ getValue }) => <span className="tabular-nums">{(getValue() as string) || <span className="text-ink-faint">Draft</span>}</span>,
   },
   {
     id: "project", header: "Project", accessorFn: (i) => i.project?.title ?? "",
-    cell: ({ row: { original: i } }) => (
+    cell: ({ row: { original: i }, table }) => (
       <div>
+        {!table.getColumn("number")?.getIsVisible() && <div className="text-[0.78125rem] tabular-nums text-ink-soft">{i.number || "Draft"}</div>}
         <div className="font-medium">{i.project?.title ?? "—"}</div>
         <div className="mt-0.5 text-[0.78125rem] text-ink-faint">{i.project?.client?.name ?? ""}</div>
       </div>
     ),
   },
-  { id: "issued", header: "Issued", accessorFn: (i) => i.issue_date ?? "", meta: { className: "w-28" },
+  { id: "issued", header: "Issued", accessorFn: (i) => i.issue_date ?? "", meta: { drop: 1, className: "w-28" },
     cell: ({ getValue }) => <span className="text-[0.8125rem] text-ink-soft">{date(getValue() as string) || "—"}</span> },
-  { id: "due", header: "Due", accessorFn: (i) => i.due_date ?? "", meta: { className: "w-28" },
+  { id: "due", header: "Due", accessorFn: (i) => i.due_date ?? "", meta: { drop: 2, className: "w-28" },
     cell: ({ row: { original: i } }) => <span className={effectiveStatus(i) === "overdue" ? "text-[0.8125rem] text-bad" : "text-[0.8125rem] text-ink-soft"}>{date(i.due_date) || "—"}</span> },
   { id: "total", header: "Total", accessorFn: (i) => Number(i.total) || 0, meta: { align: "right", className: "w-32" },
     cell: ({ getValue }) => money(getValue() as number) },
@@ -95,7 +96,7 @@ export function InvoicesList() {
 
       {error ? <EmptyState title="Couldn't load invoices">{(error as Error).message}</EmptyState>
         : isLoading ? <div className="h-64 animate-pulse rounded-lg border border-border bg-card" />
-        : <DataTable name="invoices" data={rows} columns={columns}
+        : <DataTable fit name="invoices" data={rows} columns={columns}
             onRowClick={(i) => navigate({ to: "/invoices/$id", params: { id: i.id } })}
             empty={<EmptyState title={status ? `No ${status} invoices` : "No invoices yet"}>Invoice a project against the fee schedule it was sold on.</EmptyState>} />}
 

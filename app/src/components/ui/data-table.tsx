@@ -125,7 +125,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
                 const sorted = h.column.getIsSorted();
                 return (
                   <th key={h.id} data-col={h.column.id}
-                      className={cn("relative whitespace-nowrap py-2 text-left", fixed && "overflow-hidden text-ellipsis", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-4", " text-[0.75rem] font-medium text-ink-faint",
+                      className={cn("relative whitespace-nowrap py-2 text-left", fixed && "overflow-hidden text-ellipsis", dense ? "px-2.5 first:pl-4 last:pr-4" : "px-3 sm:px-4", " text-[0.75rem] font-medium text-ink-faint",
                         meta.align === "right" && "text-right", meta.className, fixed && "w-auto! min-w-0!")}   /* the dragged widths decide */>
                     {h.isPlaceholder ? null : h.column.getCanSort() ? (
                       <button type="button" onClick={h.column.getToggleSortingHandler()}
@@ -157,7 +157,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
               {row.getVisibleCells().map((cell) => {
                 const meta = (cell.column.columnDef.meta ?? {}) as Meta;
                 return (
-                  <td key={cell.id} className={cn("align-top", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "whitespace-nowrap text-right tabular-nums", meta.className)}>
+                  <td key={cell.id} className={cn("align-top", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-3 py-2.5 sm:px-4", meta.align === "right" && "whitespace-nowrap text-right tabular-nums", meta.className)}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 );
@@ -173,7 +173,7 @@ export function DataTable<T>({ name, data, columns, onRowClick, initialSort, emp
               {fg.headers.map((h) => {
                 const meta = (h.column.columnDef.meta ?? {}) as Meta;
                 return (
-                  <td key={h.id} className={cn("align-top text-[0.8125rem] font-medium", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-4 py-2.5", meta.align === "right" && "whitespace-nowrap text-right tabular-nums", meta.className)}>
+                  <td key={h.id} className={cn("align-top text-[0.8125rem] font-medium", fixed && "overflow-hidden", dense ? "px-2.5 py-2 first:pl-4 last:pr-4" : "px-3 py-2.5 sm:px-4", meta.align === "right" && "whitespace-nowrap text-right tabular-nums", meta.className)}>
                     {h.column.columnDef.footer ? flexRender(h.column.columnDef.footer, h.getContext()) : null}
                   </td>
                 );
