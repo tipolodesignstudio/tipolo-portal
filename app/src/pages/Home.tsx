@@ -5,7 +5,7 @@ import { CHART } from "@/lib/chart";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, BarStack, CartesianGrid, DefaultLegendContent, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn, rem } from "@/lib/utils";
@@ -25,6 +25,10 @@ import { BudgetBar } from "@/pages/projects/ProjectsList";
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const NO_FILTER = { projectId: "", categoryId: "", billable: "", billed: "" } as const;
+
+const RECEIVABLE = "Accounts receivable";
+const GHOST = { fill: CHART.income, fillOpacity: 0.16, stroke: CHART.income, strokeOpacity: 0.55, strokeDasharray: "3 3" } as const;
+const GhostDot = () => <circle cx={16} cy={16} r={14} {...GHOST} strokeWidth={3} strokeDasharray="6 5" />;
 
 function Stat({ label, value, sub, to, tone, colour }: { label: string; value: React.ReactNode; sub?: React.ReactNode; to?: string; tone?: "bad" | "warn"; colour?: string }) {
   const body = (
@@ -81,9 +85,15 @@ export function Home() {
   const labourYear = labourCost(lab);
   const expenseYear = sum(exp, (e) => e.amount) + labourYear;
 
+  // unpaid invoices sit in the month they were issued; ones from an earlier year are carried
+  // into January, so the ghosted bars always add up to "Owed to the studio"
+  const owedMonth = (i: (typeof sent)[number]) => {
+    const month = (i.issue_date ?? i.sent_date ?? today).slice(0, 7);
+    return month < `${year}-01` ? `${year}-01` : month > today.slice(0, 7) ? today.slice(0, 7) : month;
+  };
   const monthly = MONTH.map((m, k) => {
     const key = `${year}-${String(k + 1).padStart(2, "0")}`;
-    return { month: m, Income: sum(inc.filter((i) => i.income_date.startsWith(key)), (i) => i.amount), Expenses: sum(exp.filter((e) => e.expense_date.startsWith(key)), (e) => e.amount), "Staff labour": labourCost(lab.filter((e) => e.entry_date.startsWith(key))) };
+    return { month: m, [RECEIVABLE]: sum(sent.filter((i) => owedMonth(i) === key), (i) => i.total) || undefined, Income: sum(inc.filter((i) => i.income_date.startsWith(key)), (i) => i.amount), Expenses: sum(exp.filter((e) => e.expense_date.startsWith(key)), (e) => e.amount), "Staff labour": labourCost(lab.filter((e) => e.entry_date.startsWith(key))) };
   }).slice(0, now.getMonth() + 1);
 
   const active = (projects.data ?? []).filter((p) => p.status === "active" || p.status === "lead" || p.status === "on_hold")
@@ -142,8 +152,13 @@ export function Home() {
                 <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: "#8B8B93", fontSize: rem(12) }} />
                 <YAxis tickLine={false} axisLine={false} width={68} tick={{ fill: "#8B8B93", fontSize: rem(12) }} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
                 <Tooltip formatter={(v) => money(Number(v))} cursor={{ fill: "rgba(0,0,0,0.04)" }} contentStyle={{ borderRadius: 8, border: "1px solid #E6E6E3", fontSize: rem(13) }} />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: rem(12) }} />
-                <Bar dataKey="Income" fill={CHART.income} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                <Legend iconType="circle" itemSorter={null} wrapperStyle={{ fontSize: rem(12) }} content={(p) => (
+                  <DefaultLegendContent {...p} payload={p.payload?.map((e) => (e.value === RECEIVABLE ? { ...e, legendIcon: <GhostDot /> } : e))} />
+                )} />
+                <BarStack stackId="in" radius={[3, 3, 0, 0]}>
+                  <Bar dataKey="Income" fill={CHART.income} isAnimationActive={false} />
+                  <Bar dataKey={RECEIVABLE} {...GHOST} isAnimationActive={false} />
+                </BarStack>
                 <Bar dataKey="Expenses" stackId="out" fill={CHART.expenses} isAnimationActive={false} />
                 <Bar dataKey="Staff labour" stackId="out" fill={CHART.labour} radius={[3, 3, 0, 0]} isAnimationActive={false} />
               </BarChart>
