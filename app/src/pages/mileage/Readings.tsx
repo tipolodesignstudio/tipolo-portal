@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,13 +7,14 @@ import { Field } from "@/components/ui/fields";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
 import { date, localISO } from "@/lib/format";
-import { addReading, deleteReading, tripKeys } from "@/lib/data/trips";
+import { useCarChanged } from "@/pages/books/sync";
+import { addReading, deleteReading } from "@/lib/data/trips";
 import type { Reading } from "@/lib/vehicle";
 
 const km = (n: number) => `${n.toLocaleString("en-CA", { maximumFractionDigits: 1 })} km`;
 
 export function ReadingsDialog({ readings, onClose }: { readings: Reading[]; onClose: () => void }) {
-  const qc = useQueryClient();
+  const carChanged = useCarChanged();
   const confirm = useConfirm();
   const [f, setF] = React.useState({ day: localISO(), km: "", note: "" });
   const [error, setError] = React.useState("");
@@ -29,12 +29,12 @@ export function ReadingsDialog({ readings, onClose }: { readings: Reading[]; onC
     if (before && value < Number(before.km)) return setError(`That's less than ${km(Number(before.km))} on ${date(before.read_on)}.`);
     if (after && value > Number(after.km)) return setError(`That's more than ${km(Number(after.km))} on ${date(after.read_on)}.`);
     setBusy(true); setError("");
-    try { await addReading({ read_on: f.day, km: value, note: f.note.trim() || null }); await qc.invalidateQueries({ queryKey: tripKeys.all }); toast.success("Reading saved"); onClose(); }
+    try { await addReading({ read_on: f.day, km: value, note: f.note.trim() || null }); await carChanged(); toast.success("Reading saved"); onClose(); }
     catch (e) { setError((e as Error).message); setBusy(false); }
   };
   const remove = async (r: Reading) => {
     if (!(await confirm({ title: "Delete reading", message: `Delete ${km(Number(r.km))} on ${date(r.read_on)}? The business share is worked out from these.`, confirm: "Delete", danger: true }))) return;
-    try { await deleteReading(r.read_on); await qc.invalidateQueries({ queryKey: tripKeys.all }); } catch (e) { toast.error((e as Error).message); }
+    try { await deleteReading(r.read_on); await carChanged(); } catch (e) { toast.error((e as Error).message); }
   };
 
   return (

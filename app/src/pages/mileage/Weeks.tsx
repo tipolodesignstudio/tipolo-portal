@@ -1,12 +1,12 @@
 // The weekly check: every week needs a trip, or a "no business driving". Weeks stay here
 // until they're answered, so a missed one is never lost.
 import * as React from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { date, localISO } from "@/lib/format";
-import { deleteTrip, markNoDriving, saveTrip, tripKeys, unmarkNoDriving, type Trip } from "@/lib/data/trips";
+import { useCarChanged } from "@/pages/books/sync";
+import { deleteTrip, markNoDriving, saveTrip, unmarkNoDriving, type Trip } from "@/lib/data/trips";
 import type { Week } from "@/lib/vehicle";
 
 const SHOWN = 4;
@@ -24,12 +24,11 @@ function usualTrips(trips: Trip[]) {
 }
 
 export function Weeks({ weeks, trips, hints, onAdd }: { weeks: Week[]; trips: Trip[]; hints: { date: string; text: string }[]; onAdd: (start: Partial<Trip>) => void }) {
-  const qc = useQueryClient();
   const [all, setAll] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const usual = usualTrips(trips);
   const today = localISO();
-  const refresh = () => qc.invalidateQueries({ queryKey: tripKeys.all });
+  const refresh = useCarChanged();
   const act = async (run: () => Promise<void>) => {
     setBusy(true);
     try { await run(); await refresh(); } catch (e) { toast.error((e as Error).message); }

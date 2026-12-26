@@ -184,7 +184,7 @@ const db: Record<string, Row[]> = {
   ],
   staff_tiers: [{ id: "st1", name: "Principal Designer", hourly_rate: 85, is_default: true, sort_order: 0 }],
   app_settings: [{ id: "1", geoapify_key: "mock-key", business_name: "Tipolo Design Studio", email: "hello@tipolo.ca", phone: "604.729.0597",
-    address: "Port Moody, BC", hours_per_day: 8, currency: "CAD", gst_number: "", pst_number: "",
+    address: "Port Moody, BC", hours_per_day: 8, locked_car_years: [], currency: "CAD", gst_number: "", pst_number: "",
     business_start: "2026-09-01", job_seq_year: 2026, job_seq_next: 104, job_seq_start: 101, logo_url: null, signature_url: null,
     tax_lines: [{ label: "GST", rate: 5, enabled: true }, { label: "PST", rate: 7, enabled: true }],
     income_payment_methods: ["Business card", "E-transfer", "Cheque"],
@@ -383,6 +383,21 @@ async function driveApi(url: URL) {
   return json({ files });
 }
 
+/* stands in for the database's sync_car_share (0056) */
+const carLinked = (id: unknown) => { const e = db.expenses.filter((x) => x.shared_cost_id === id); return e.length ? e.reduce((s, x) => s + Number(x.amount), 0) : null; };
+async function syncCar() {
+  const [{ kilometresIn }, { costYear, shareNote, shareOf }] = await Promise.all([import("@/lib/vehicle"), import("@/lib/data/shared")]);
+  for (const c of db.shared_costs as never as (import("@/lib/data/shared").SharedCost & Row)[]) {
+    if (c.share_rule !== "vehicle" || !c.confirmed || (db.app_settings[0].locked_car_years as number[]).includes(costYear(c))) continue;
+    const km = kilometresIn(costYear(c), db.trips as never, db.vehicle_readings as never), target = shareOf(c, km), inBooks = carLinked(c.id);
+    if (target == null || inBooks !== (c.posted_share ?? null)) continue;
+    const e = db.expenses.find((x) => x.shared_cost_id === c.id);
+    if (e) Object.assign(e, { amount: target, notes: shareNote(c, km) });
+    else db.expenses.push({ id: uid(), description: `${c.cost}: business share`, amount: target, expense_date: c.charged_date, category_id: db.expense_categories.find((k) => k.vehicle)?.id, payment_method: c.source, shared_cost_id: c.id, notes: shareNote(c, km), created_at: now() });
+    c.posted_share = target;
+  }
+}
+const CAR = ["trips", "vehicle_readings", "shared_costs"];
 const uploads = new Map<string, Blob>();
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, location.href);
@@ -432,6 +447,13 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
     }
     if (table === "start_gmail_check") { db.gmail_check = [{ id: "gc", only_row: true, key_hash: "mock", checked_at: null, created_at: now() }]; return json("mock-key"); }
     if (table === "stop_gmail_check") { db.gmail_check = []; return new Response(null, { status: 204 }); }
+    if (table === "use_car_share") { db.shared_costs.find((c) => c.id === args.p_cost)!.posted_share = carLinked(args.p_cost); await syncCar(); return new Response(null, { status: 204 }); }
+    if (table === "lock_car_year") {
+      const s = db.app_settings[0], years = (s.locked_car_years as number[]).filter((y) => y !== args.p_year);
+      s.locked_car_years = args.p_locked ? [...years, args.p_year] : years;
+      await syncCar();
+      return new Response(null, { status: 204 });
+    }
     if (table === "undo_pay_run") {
       const gone = db.pay_items.filter((i) => i.run_id === args.p_run).map((i) => i.id);
       db.employee_timesheets.filter((t) => gone.includes(String(t.pay_item_id))).forEach((t) => { t.pay_item_id = null; });
@@ -466,6 +488,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (method === "POST") {
     const added = (Array.isArray(body) ? body : [body]).map((b) => ({ id: uid(), created_at: now(), ...b }));
     rows.push(...added);
+    if (CAR.includes(table)) await syncCar();
     if (table === "client_notes") for (const n of added) {        // the trigger the real database has
       const c = db.clients.find((x) => x.id === n.client_id);
       if (c) Object.assign(c, { latest_note: n.body, latest_note_at: n.created_at });
@@ -476,12 +499,14 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (method === "PATCH") {
     const hit = pick();
     hit.forEach((r) => Object.assign(r, body, { updated_at: now() }));
+    if (CAR.includes(table)) await syncCar();
     const shaped = hit.map((r) => project(table, r, sel));
     return json(single ? shaped[0] : shaped);
   }
   if (method === "DELETE") {
     const hit = pick();
     db[table] = rows.filter((r) => !hit.includes(r));
+    if (CAR.includes(table)) await syncCar();
     return json(hit.map((r) => project(table, r, sel)));
   }
   return json({ message: "mock: unhandled" }, 400);

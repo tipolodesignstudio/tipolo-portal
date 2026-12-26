@@ -4,7 +4,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { money } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import type { Tables, TablesInsert } from "@/lib/database.types";
-import { saveExpense, unwrap } from "@/lib/data/books";
+import { unwrap } from "@/lib/data/books";
 import type { Kilometres } from "@/lib/vehicle";
 
 // `source` holds the payment method it was paid with, from the same list as an expense's.
@@ -54,19 +54,14 @@ export const shareNote = (c: SharedCost, km: Kilometres | undefined) =>
   `${Math.round(sharePct(c, km)! * 100) / 100}% of ${money(costTotal(c))} paid to ${c.payee}. Full payment is in Shared costs.`;
 export const shareDate = (c: SharedCost) => (c.due?.length === 10 ? c.due : c.charged_date!);
 
-/* Brings each payment's expense in line with its share now: adds it if it's missing, and
-   corrects it if the kilometres have changed since. Safe to run again. */
-export async function postVehicleShare(costs: SharedCost[], km: Kilometres, categoryId: string | null) {
-  const linked = unwrap(await supabase.from("expenses").select("id, amount, shared_cost_id").in("shared_cost_id", costs.map((c) => c.id)).order("created_at"));
-  for (const c of costs) {
-    const mine = linked.filter((e) => e.shared_cost_id === c.id);
-    const left = cents(shareOf(c, km)! - mine.reduce((s, e) => s + Number(e.amount), 0));
-    if (!left) continue;
-    const last = mine.at(-1);
-    const notes = shareNote(c, km);
-    if (last && Number(last.amount) + left >= 0) await saveExpense(last.id, { amount: cents(Number(last.amount) + left), notes });
-    else await saveExpense(undefined, {
-      description: `${c.cost}: business share`, amount: left, expense_date: shareDate(c), category_id: categoryId, payment_method: c.source, shared_cost_id: c.id, notes,
-    });
-  }
-}
+/* The car's share is put in Expenses by the database (0056), after any change to a trip, an
+   odometer reading or a car payment. It leaves alone an expense that was changed by hand,
+   which shows as one that no longer matches what the database last put there. */
+export const changedByHand = (c: SharedCost) =>
+  c.share_rule === "vehicle" && c.confirmed && cents(Number(c.posted_share ?? 0)) !== c.inExpenses;
+export const resetCarShare = async (id: string) => { const { error } = await supabase.rpc("use_car_share", { p_cost: id }); if (error) throw new Error(error.message); };
+export const lockCarYear = async (year: number, locked: boolean) => { const { error } = await supabase.rpc("lock_car_year", { p_year: year, p_locked: locked }); if (error) throw new Error(error.message); };
+export const lockedCarYearsQuery = queryOptions({
+  queryKey: [...sharedKeys.all, "locked"],
+  queryFn: async () => unwrap(await supabase.from("app_settings").select("locked_car_years").eq("id", 1).single()).locked_car_years,
+});

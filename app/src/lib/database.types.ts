@@ -168,6 +168,7 @@ export type Database = {
           expense_payment_methods: Json
           gst_number: string | null
           hours_per_day: number
+          locked_car_years: number[]
           id: number
           income_payment_methods: Json
           job_seq_next: number
@@ -201,6 +202,7 @@ export type Database = {
           expense_payment_methods?: Json
           gst_number?: string | null
           hours_per_day?: number
+          locked_car_years?: number[]
           id?: number
           income_payment_methods?: Json
           job_seq_next?: number
@@ -234,6 +236,7 @@ export type Database = {
           expense_payment_methods?: Json
           gst_number?: string | null
           hours_per_day?: number
+          locked_car_years?: number[]
           id?: number
           income_payment_methods?: Json
           job_seq_next?: number
@@ -1010,6 +1013,7 @@ export type Database = {
           confirmed: boolean
           share_rule: string
           share_pct: number | null
+          posted_share: number | null
           notes: string | null
           created_at: string
           updated_at: string
@@ -1026,6 +1030,7 @@ export type Database = {
           confirmed?: boolean
           share_rule: string
           share_pct?: number | null
+          posted_share?: number | null
           notes?: string | null
           created_at?: string
           updated_at?: string
@@ -1042,6 +1047,7 @@ export type Database = {
           confirmed?: boolean
           share_rule?: string
           share_pct?: number | null
+          posted_share?: number | null
           notes?: string | null
           created_at?: string
           updated_at?: string
@@ -1859,12 +1865,14 @@ export type Database = {
     Functions: {
       answer_invoice_email: { Args: { p_message: string; p_invoice: string }; Returns: undefined }
       ensure_internal_project: { Args: never; Returns: string }
+      lock_car_year: { Args: { p_year: number; p_locked: boolean }; Returns: undefined }
       next_invoice_number: { Args: { p_project_id: string }; Returns: string }
       next_job_number: { Args: never; Returns: string }
       record_pay_run: { Args: { p_start: string; p_end: string; p_pay_date: string; p_items: Json }; Returns: string }
       start_gmail_check: { Args: never; Returns: string }
       stop_gmail_check: { Args: never; Returns: undefined }
       undo_pay_run: { Args: { p_run: string }; Returns: undefined }
+      use_car_share: { Args: { p_cost: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
