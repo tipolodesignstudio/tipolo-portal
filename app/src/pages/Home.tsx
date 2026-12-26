@@ -1,5 +1,5 @@
 // Dashboard: where the studio stands. Money owed and waiting to be billed, the proposal
-// pipeline (draft and sent) kept apart from approved and active work, this week's hours, the year's income against expenses, and how each active
+// pipeline (draft and sent) kept apart from approved and active work, this week's hours, the fiscal year's income against expenses, and how each active
 // project is doing against its budget.
 import { CHART } from "@/lib/chart";
 import * as React from "react";
@@ -10,6 +10,7 @@ import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn, rem } from "@/lib/utils";
 import { hours, localISO, money } from "@/lib/format";
+import { fiscalYear } from "@/lib/fiscal";
 import { Card, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import { projectsQuery } from "@/lib/data/projects";
@@ -45,7 +46,7 @@ export function Home() {
   const { session } = useAuth();
   const [now] = React.useState(() => new Date());
   const today = localISO(now);
-  const year = String(now.getFullYear());
+  const fy = fiscalYear(now);
   const weekStart = localISO(weekStartOf(now));
 
   const projects = useQuery(projectsQuery({ search: "", status: "open" }));
@@ -73,37 +74,36 @@ export function Home() {
   const quoted = new Map((proposals.data ?? []).filter((p) => p.converted_project_id).map((p) => [p.converted_project_id!, Number(p.subtotal) || 0]));
   const decided = (proposals.data ?? []).filter((p) => p.status === "accepted" || p.status === "declined");
   const won = decided.filter((p) => p.status === "accepted").length;
-  const inc = (income.data ?? []).filter((i) => i.income_date.startsWith(year));
+  const inc = (income.data ?? []).filter((i) => fy.has(i.income_date));
   // FF&E is written off through CCA (Income & Expenses → FF&E), so it isn't counted here
   const capital = capitalIds(ffe.data ?? []);
-  const exp = (ffe.data ? expenses.data ?? [] : []).filter((e) => e.expense_date.startsWith(year) && !capital.has(e.id));
+  const exp = (ffe.data ? expenses.data ?? [] : []).filter((e) => fy.has(e.expense_date) && !capital.has(e.id));
   const weekMin = sum(week.data ?? [], (e) => e.minutes);
   const weekBillable = sum((week.data ?? []).filter((e) => e.billable), (e) => e.minutes);
   const incomeYear = sum(inc, (i) => i.amount);
   // staff only: the owner's hours aren't a cost here
-  const lab = (owners.data ? labour.data ?? [] : []).filter((e) => e.entry_date.startsWith(year) && !owners.data!.includes(e.created_by ?? ""));
+  const lab = (owners.data ? labour.data ?? [] : []).filter((e) => fy.has(e.entry_date) && !owners.data!.includes(e.created_by ?? ""));
   const labourYear = labourCost(lab);
   const expenseYear = sum(exp, (e) => e.amount) + labourYear;
 
-  // unpaid invoices sit in the month they were issued; ones from an earlier year are carried
-  // into January, so the ghosted bars always add up to "Owed to the studio"
+  // unpaid invoices sit in the month they were issued; ones from an earlier fiscal
+  // year are carried into September, so the ghosted bars always add up to "Owed to the studio"
   const owedMonth = (i: (typeof sent)[number]) => {
     const month = (i.issue_date ?? i.sent_date ?? today).slice(0, 7);
-    return month < `${year}-01` ? `${year}-01` : month > today.slice(0, 7) ? today.slice(0, 7) : month;
+    return month < fy.months[0] ? fy.months[0] : month > today.slice(0, 7) ? today.slice(0, 7) : month;
   };
-  const monthly = MONTH.map((m, k) => {
-    const key = `${year}-${String(k + 1).padStart(2, "0")}`;
-    return { month: m, [RECEIVABLE]: sum(sent.filter((i) => owedMonth(i) === key), (i) => i.total) || undefined, Income: sum(inc.filter((i) => i.income_date.startsWith(key)), (i) => i.amount), Expenses: sum(exp.filter((e) => e.expense_date.startsWith(key)), (e) => e.amount), "Staff labour": labourCost(lab.filter((e) => e.entry_date.startsWith(key))) };
-  }).slice(0, now.getMonth() + 1);
+  const monthly = fy.months.filter((key) => key <= today.slice(0, 7)).map((key) => {
+    return { month: MONTH[Number(key.slice(5)) - 1], [RECEIVABLE]: sum(sent.filter((i) => owedMonth(i) === key), (i) => i.total) || undefined, Income: sum(inc.filter((i) => i.income_date.startsWith(key)), (i) => i.amount), Expenses: sum(exp.filter((e) => e.expense_date.startsWith(key)), (e) => e.amount), "Staff labour": labourCost(lab.filter((e) => e.entry_date.startsWith(key))) };
+  });
 
   const active = (projects.data ?? []).filter((p) => p.status === "active" || p.status === "lead" || p.status === "on_hold")
     .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
   // pending: sent and waiting on the client
   const pending = open.filter((p) => p.status === "sent");
   const drafts = open.length - pending.length;
-  // approved: won work this year — accepted proposals not yet a project, projects under way,
-  // and projects completed this year (a completed project is still approved work)
-  const work = (allProjects.data ?? []).filter((p) => p.status !== "cancelled" && (p.status !== "complete" || (p.closed_at ?? p.updated_at ?? "").startsWith(year)));
+  // approved: won work this fiscal year — accepted proposals not yet a project, projects under way,
+  // and projects completed in it (a completed project is still approved work)
+  const work = (allProjects.data ?? []).filter((p) => p.status !== "cancelled" && (p.status !== "complete" || fy.has(p.closed_at ?? p.updated_at)));
   const doneThisYear = work.filter((p) => p.status === "complete").length;
   const approvedValue = sum(approved, (p) => p.subtotal) + sum(work, (p) => p.budget ?? quoted.get(p.id) ?? 0);
 
@@ -135,14 +135,14 @@ export function Home() {
         <Stat label="Owed to the studio" value={money(sum(sent, (i) => i.total))} sub={`${sent.length} invoice${sent.length === 1 ? "" : "s"} sent, unpaid`} to="/invoices" tone={overdue.length ? "bad" : undefined} />
         <Stat label="Not yet invoiced" value={money(unbilled)} sub="billable time on open projects" to="/projects" tone={unbilled > 0 ? "warn" : undefined} />
         <Stat label="Proposal pipeline" value={money(sum(pending, (p) => p.subtotal))} sub={`${pending.length} pending${drafts ? ` · ${drafts} draft${drafts === 1 ? "" : "s"}` : ""}${decided.length ? ` · ${Math.round((won / decided.length) * 100)}% won` : ""}`} to="/pipeline" />
-        <Stat label={`Approved ${year}`} value={money(approvedValue)} sub={[`${work.length - doneThisYear} active`, doneThisYear && `${doneThisYear} completed`, approved.length && `${approved.length} not started`].filter(Boolean).join(" · ")} to="/projects" />
+        <Stat label={`Approved ${fy.label}`} value={money(approvedValue)} sub={[`${work.length - doneThisYear} active`, doneThisYear && `${doneThisYear} completed`, approved.length && `${approved.length} not started`].filter(Boolean).join(" · ")} to="/projects" />
         <Stat label="Hours this week" value={hours(weekMin)} sub={weekMin ? `${Math.round((weekBillable / weekMin) * 100)}% billable` : "nothing logged yet"} to="/timesheets" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
         <Card>
           <div className="flex items-baseline justify-between">
-            <CardTitle>Income and expenses, {year}</CardTitle>
+            <CardTitle>Income and expenses, {fy.span}</CardTitle>
             <Link to="/expenses" className="text-[0.78125rem] text-accent hover:underline">Income &amp; Expenses</Link>
           </div>
           <div className="mt-3 h-60">
@@ -166,8 +166,8 @@ export function Home() {
           </div>
         </Card>
         <div className="grid gap-4">
-          <Stat label={`Income ${year}`} value={money(incomeYear)} to="/expenses" colour={CHART.income} />
-          <Stat label={`Expenses ${year}`} value={money(expenseYear)} sub={labourYear ? `incl. ${money(labourYear)} staff labour` : undefined} to="/expenses" colour={CHART.expenses} />
+          <Stat label={`Income ${fy.label}`} value={money(incomeYear)} to="/expenses" colour={CHART.income} />
+          <Stat label={`Expenses ${fy.label}`} value={money(expenseYear)} sub={labourYear ? `incl. ${money(labourYear)} staff labour` : undefined} to="/expenses" colour={CHART.expenses} />
           <Stat label="Net" value={money(incomeYear - expenseYear)} sub="income − expenses" colour={incomeYear < expenseYear ? "#B42318" : CHART.income} />
         </div>
       </div>
